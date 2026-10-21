@@ -16,7 +16,7 @@ import { Bill, DEFAULT_BILL, billErrors, billLines, calibrate } from './lib/bill
 import { Settings } from './lib/sim';
 import { DEFAULT_PRICES, Prices } from './lib/optimise';
 import { buildReport } from './lib/report';
-import { buildLeadNotes } from './lib/crm';
+import { buildLeadNotes, buildLeadEnergy } from './lib/crm';
 import { renderReport } from 'zitejs/api';
 
 document.title = 'Watts Better — solar & battery planner';
@@ -106,6 +106,7 @@ export default function App() {
             reportDone={reportDone} billDaily={total / Math.max(1, bill.days)} reportBusy={reportBusy} bookingUrl={lead?.bookingUrl}
             portal={<PortalPanel lead={lead} onLead={setLead} getPayload={() => ({
               notes: buildLeadNotes({ bill, calib: calib!, home, prices, rec: chosen, cur: sim }),
+              energy: buildLeadEnergy({ bill, calib: calib!, rec: chosen, cur: sim }),
               reportHtml: buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim }),
             })} />}
             onViewReport={() => {

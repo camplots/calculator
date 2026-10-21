@@ -3,9 +3,31 @@ import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { ZitePdf } from 'zitejs/pdf';
 
 const CRM_BASE_URL = 'https://4uerqvd3fb.zite.so';
-const BOOKING_URL = 'https://4uerqvd3fb.zite.so/scheduling';
+/** The CRM's "Initial Conversation" meeting type — a 15-minute phone chat. */
+const CHAT_MEETING_TYPE_ID = '7c69615f-188e-4295-90bf-6f02ee96963b';
 
 const sorry = (message: string) => new ZiteError({ code: 'INTERNAL_ERROR', message, userFacingMessage: 'We couldn’t save your details just now. Please try again in a moment.' });
+
+const num = z.number().finite();
+/** The figures the CRM portal's energy simulator reads (units as the CRM expects: daily kWh, $/kWh, $/day). */
+const energySchema = z.object({
+  dailyUsageKwh: num,
+  quarterlyBill: num,
+  tariffType: z.enum(['Flat', 'TOU']),
+  peakUsageKwh: num.optional(),
+  shoulderUsageKwh: num.optional(),
+  offPeakUsageKwh: num.optional(),
+  peakRate: num.optional(),
+  shoulderRate: num.optional(),
+  offPeakRate: num.optional(),
+  dailySupplyCharge: num,
+  dailyElectricityCost: num,
+  existingSolar: z.boolean(),
+  existingSystemSize: z.string().max(20).optional(),
+  estimatedProductionKwh: num.optional(),
+  exportToGridKwh: num.optional(),
+  batteryInterest: z.boolean(),
+});
 
 export default createEndpoint({
   description: 'Saves the visitor’s details, energy profile and report to the Watts Better CRM and returns their portal and report links',
@@ -16,6 +38,7 @@ export default createEndpoint({
     address: z.string().trim().max(250).optional(),
     consentText: z.string().trim().min(10).max(1200),
     notes: z.string().max(9000),
+    energy: energySchema.optional(),
     reportHtml: z.string().max(400_000).optional(),
   }),
   outputSchema: z.object({
@@ -27,12 +50,13 @@ export default createEndpoint({
     bookingUrl: z.string(),
   }),
   execute: async ({ input }) => {
-    const apiKey = process.env.ZITE_CRM_API_KEY;
+    // ZITE_CRM is the name the imported app first declared; ZITE_CRM_API_KEY matches the CRM's own secret.
+    const apiKey = (process.env.ZITE_CRM_API_KEY || process.env.ZITE_CRM || '').trim();
     if (!apiKey) {
-      console.error('createLead: ZITE_CRM_API_KEY is not set');
+      console.error('createLead: the CRM API key secret (ZITE_CRM_API_KEY) is not set');
       throw sorry('CRM API key is not configured');
     }
-    const base = (process.env.ZITE_CRM_BASE_URL || CRM_BASE_URL).replace(/\/+$/, '');
+    const base = CRM_BASE_URL;
 
     // the report they were shown, rendered once so the CRM can link to it
     let reportUrl: string | null = null;
@@ -56,7 +80,10 @@ export default createEndpoint({
       res = await fetch(`${base}/api/ingestLead`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes }),
+        body: JSON.stringify({
+          apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
+          ...(input.energy ?? {}),
+        }),
       });
     } catch (e) {
       console.error('createLead: CRM unreachable', e instanceof Error ? e.message : e);
@@ -66,8 +93,11 @@ export default createEndpoint({
     try { data = await res.json(); } catch { /* handled below */ }
     if (!res.ok || !data?.success || !data.leadId) {
       console.error('createLead: ingestLead failed', res.status, data?.error, data?.message);
-      throw sorry(`CRM rejected the lead (${res.status})`);
+      throw sorry(res.status === 401 ? 'CRM rejected the API key (401) — check the ZITE_CRM_API_KEY secret' : `CRM rejected the lead (${res.status})`);
     }
+
+    // the CRM's public booking page matches the lead by email, then phone, and opens on the 15-minute chat
+    const bookingUrl = `${base}/book?name=${encodeURIComponent(input.name)}&email=${encodeURIComponent(input.email)}&phone=${encodeURIComponent(input.phone)}&meetingTypeId=${CHAT_MEETING_TYPE_ID}`;
 
     return {
       leadId: data.leadId,
@@ -75,7 +105,7 @@ export default createEndpoint({
       portalUrl: data.portalUrl || null,
       reportUrl,
       emailSent: !!data.emailSent,
-      bookingUrl: `${BOOKING_URL}?leadId=${encodeURIComponent(data.leadId)}`,
+      bookingUrl,
     };
   },
 });

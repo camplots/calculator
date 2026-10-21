@@ -29,6 +29,34 @@ function systemBlock(title: string, s: Settings, home: Home, prices: Prices) {
   ].join('\n');
 }
 
+const fin = (v: number, d = 2) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : 0);
+
+/** The figures the CRM portal's energy simulator reads, in the units the CRM expects (daily kWh, $/kWh, $/day, 91-day quarter). */
+export function buildLeadEnergy(p: { bill: Bill; calib: Calibration; rec: Settings; cur: Settings }) {
+  const { bill, calib, rec, cur } = p;
+  const t = bill.tariff;
+  const days = Math.max(1, bill.days);
+  const b = billLines(bill);
+  const tou = t.mode === 'tou';
+  const perDay = (k: 'peak' | 'shoulder' | 'offpeak') => fin(bill.use[k] / days);
+  const flatRate = fin(t.flat / 100, 4);
+  const hasPv = bill.existingPv > 0;
+  return {
+    dailyUsageKwh: fin(calib.totals.load),
+    quarterlyBill: fin((b.total / days) * 91, 0),
+    tariffType: tou ? ('TOU' as const) : ('Flat' as const),
+    ...(tou ? { peakUsageKwh: perDay('peak'), shoulderUsageKwh: perDay('shoulder'), offPeakUsageKwh: perDay('offpeak') } : {}),
+    peakRate: tou ? fin(t.peak / 100, 4) : flatRate,
+    shoulderRate: tou ? fin(t.shoulder / 100, 4) : flatRate,
+    offPeakRate: tou ? fin(t.offpeak / 100, 4) : flatRate,
+    dailySupplyCharge: fin(t.supply / 100),
+    dailyElectricityCost: fin(b.total / days),
+    existingSolar: hasPv,
+    ...(hasPv ? { existingSystemSize: String(fin(bill.existingPv, 1)), estimatedProductionKwh: fin(calib.totals.pv), exportToGridKwh: fin(calib.totals.exportE) } : {}),
+    batteryInterest: rec.cap > 0 || cur.cap > 0,
+  };
+}
+
 /** Plain-text summary of everything the visitor entered and was shown — goes into the CRM lead's notes. */
 export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings }) {
   const { bill, calib, home, prices, rec, cur } = p;

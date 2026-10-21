@@ -6,7 +6,7 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { createLead } from 'zitejs/api';
+import { createLead, CreateLeadInputType } from 'zitejs/api';
 
 /** Wording shown next to the consent tick, and saved with the lead. */
 export const CONSENT_TEXT = 'I agree to Watts Better contacting me about my solar and battery options by phone, SMS and email, and to my bill figures, energy profile and report being saved to my Watts Better portal. I can opt out at any time.';
@@ -27,7 +27,7 @@ function Field({ id, label, err, children }: { id: string; label: string; err?: 
 export default function PortalPanel({ lead, onLead, getPayload }: {
   lead: Lead | null;
   onLead: (l: Lead) => void;
-  getPayload: () => { notes: string; reportHtml: string };
+  getPayload: () => { notes: string; reportHtml: string; energy: CreateLeadInputType['energy'] };
 }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
@@ -43,8 +43,8 @@ export default function PortalPanel({ lead, onLead, getPayload }: {
     if (!check.success || !agree) return;
     setBusy(true);
     try {
-      const { notes, reportHtml } = getPayload();
-      const r = await createLead({ ...f, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, reportHtml });
+      const { notes, reportHtml, energy } = getPayload();
+      const r = await createLead({ ...f, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, reportHtml });
       onLead({ ...r, name: f.name.trim(), email: f.email.trim() });
       setOpen(false);
       toast.success('Your details are saved');

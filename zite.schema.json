@@ -51,22 +51,22 @@
             "template": {
               "options": [
                 {
-                  "value": "bCVu",
+                  "value": "jvMr",
                   "label": "Weekday morning",
                   "color": "purple"
                 },
                 {
-                  "value": "8v4k",
+                  "value": "2MKP",
                   "label": "Weekday afternoon",
                   "color": "orange"
                 },
                 {
-                  "value": "hJQc",
+                  "value": "bU2K",
                   "label": "Weekday evening",
                   "color": "blue"
                 },
                 {
-                  "value": "x84P",
+                  "value": "hwvw",
                   "label": "Saturday",
                   "color": "gray"
                 }
@@ -115,22 +115,22 @@
             "template": {
               "options": [
                 {
-                  "value": "nBiU",
+                  "value": "d9B3",
                   "label": "New",
                   "color": "purple"
                 },
                 {
-                  "value": "nCRU",
+                  "value": "8jLH",
                   "label": "Contacted",
                   "color": "orange"
                 },
                 {
-                  "value": "66Y5",
+                  "value": "mgmf",
                   "label": "Booked",
                   "color": "blue"
                 },
                 {
-                  "value": "oKoq",
+                  "value": "v6Y2",
                   "label": "Closed",
                   "color": "gray"
                 }
