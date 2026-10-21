@@ -1,0 +1,283 @@
+export const STEPS = 48; // 30-minute steps
+export const DT = 24 / STEPS;
+export const MAX_PV = 13.3; // largest total array (existing + new) when there is no battery
+export const MAX_PV_BATT = 15; // largest total array when a battery is part of the system
+export const maxPv = (hasBattery: boolean) => (hasBattery ? MAX_PV_BATT : MAX_PV);
+export const EXPORT_LIMIT = 5;
+export const BATT_EFF = 0.92; // round-trip efficiency, applied when charging
+const SUNRISE = 6.2; // effective generation window — panels make little in the first/last hour of daylight
+const SUNSET = 17.6;
+const SUN_SHAPE = 2.2; // higher = more concentrated around midday
+
+export type Period = 'peak' | 'shoulder' | 'offpeak';
+export type Tariff = {
+  mode: 'flat' | 'tou';
+  flat: number; // c/kWh
+  peak: number;
+  shoulder: number;
+  offpeak: number;
+  hours: Period[]; // 24 entries
+  feedIn: number; // c/kWh (first tier when feedInTier is set)
+  feedInTier?: { firstKwh: number; rate2: number }; // two-stage feed-in: feedIn for the first kWh each day, rate2 after
+  supply: number; // c/day
+  gridChargeRate?: number; // c/kWh charged for imports (incl. battery top-ups) inside the grid-charging window
+  window?: { start: number; end: number }; // grid-charging window, whole hours (defaults to the 11am–2pm Solar Sharer window)
+  freeCapKwh?: number; // kWh a day that get the window price; anything above it is billed at the normal bracket rate
+};
+
+export const DEFAULT_WINDOW = { start: 11, end: 14 };
+export const windowOf = (t: Tariff) => t.window ?? DEFAULT_WINDOW;
+export const hourLabel = (h: number) => {
+  const x = ((h % 24) + 24) % 24;
+  return x === 0 ? '12am' : x === 12 ? '12pm' : x < 12 ? `${x}am` : `${x - 12}pm`;
+};
+export const windowLabel = (t: Tariff) => `${hourLabel(windowOf(t).start)}–${hourLabel(windowOf(t).end)}`;
+
+/** Default time-of-use hours: the standard Energex residential TOU (tariff 6900) — peak 4pm–9pm, off-peak 11am–4pm, shoulder 9pm–11am. */
+export const DEFAULT_HOURS: Period[] = Array.from({ length: 24 }, (_, h) =>
+  h >= 16 && h < 21 ? 'peak' : h >= 11 && h < 16 ? 'offpeak' : 'shoulder',
+);
+
+export const SUN_HOURS = 4.2; // annual average kWh per kW of panels per day (Brisbane)
+export const SEASONS = [
+  { key: 'summer', label: 'Summer', sun: 5.0 },
+  { key: 'autumn', label: 'Autumn', sun: 3.9 },
+  { key: 'winter', label: 'Winter', sun: 3.4 },
+  { key: 'spring', label: 'Spring', sun: 4.7 },
+] as const;
+export type SeasonKey = (typeof SEASONS)[number]['key'];
+
+export type Settings = {
+  existingPv: number;
+  newPv: number;
+  cap: number;
+  cloud: number;
+  gridCharge: boolean;
+  inverter: number; // kW, battery charge/discharge rate
+  loadScale?: number[]; // 24 hourly multipliers calibrated from the bill
+  sunHours?: number; // kWh per kW for the simulated day
+  tariff: Tariff;
+  exportLimit?: number; // kW — 5 kW on single-phase homes
+  threePhase?: boolean; // 3-phase supply: batteries over 24 kWh step up to a 20 kW inverter, and the export limit is higher
+};
+
+export type Step = {
+  hour: number; pv: number; load: number;
+  sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number;
+  exportKw: number; curtailed: number; chargeSun: number; chargeGrid: number;
+  socOld: number; socSun: number; socGrid: number; price: number;
+};
+
+export const periodAt = (t: Tariff, hour: number): Period => t.hours[Math.floor(hour) % 24];
+export function rateAt(t: Tariff, hour: number) {
+  return t.mode === 'flat' ? t.flat : t[periodAt(t, hour)];
+}
+export const chargeRate = (t: Tariff) => t.gridChargeRate ?? rateAt(t, windowOf(t).start);
+export const inWindowHour = (t: Tariff, hour: number) => hour >= windowOf(t).start && hour < windowOf(t).end;
+/** Price of grid power at this hour — a special window price (e.g. free) applies to all imports in the window when the plan has one. */
+export const priceAt = (t: Tariff, hour: number) => (t.gridChargeRate !== undefined && inWindowHour(t, hour) ? t.gridChargeRate : rateAt(t, hour));
+
+/** Cost in cents of importing `kWh` in this step. Window imports share one daily cap (`acc`): kWh beyond it are billed at the normal bracket rate. */
+function importCents(t: Tariff, hour: number, kWh: number, acc: { used: number }) {
+  if (kWh <= 0) return 0;
+  if (t.gridChargeRate !== undefined && inWindowHour(t, hour)) {
+    const cheap = Math.max(0, Math.min(kWh, (t.freeCapKwh ?? Infinity) - acc.used));
+    acc.used += kWh;
+    return cheap * t.gridChargeRate + (kWh - cheap) * rateAt(t, hour);
+  }
+  return kWh * rateAt(t, hour);
+}
+
+const SUN_NORM = SUN_HOURS / Array.from({ length: 1000 }, (_, i) => {
+  const p = (i + 0.5) / 1000;
+  return Math.pow(Math.sin(Math.PI * p), SUN_SHAPE) * ((SUNSET - SUNRISE) / 1000);
+}).reduce((a, b) => a + b, 0);
+
+function solarAt(hour: number, pv: number, cloud: number, i: number, sunHours: number) {
+  if (hour <= SUNRISE || hour >= SUNSET) return 0;
+  const p = (hour - SUNRISE) / (SUNSET - SUNRISE);
+  const clear = Math.pow(Math.sin(Math.PI * p), SUN_SHAPE) * pv * SUN_NORM * (sunHours / SUN_HOURS);
+  const wobble = 0.5 + 0.5 * Math.sin(i * 1.7);
+  return Math.max(0, clear * (1 - (cloud / 100) * (0.45 + 0.35 * wobble)));
+}
+
+export function loadAt(hour: number) {
+  const morning = 1.3 * Math.exp(-Math.pow((hour - 7.2) / 1.1, 2));
+  const evening = 2.6 * Math.exp(-Math.pow((hour - 18.8) / 1.8, 2));
+  const midday = 0.35 * Math.exp(-Math.pow((hour - 13) / 2.5, 2));
+  return 0.4 + morning + evening + midday;
+}
+
+/** Hourly load multipliers are knots at each hour's centre, joined by straight lines — so the day's load curve has no steps or spikes at hour or bracket edges. */
+export function scaleAt(sc: number[] | undefined, h: number) {
+  if (!sc) return 1;
+  const x = h - 0.5;
+  const i0 = Math.floor(x);
+  const f = x - i0;
+  const a = sc[((i0 % 24) + 24) % 24];
+  const b = sc[(((i0 + 1) % 24) + 24) % 24];
+  return a + (b - a) * f;
+}
+const loadFor = (s: Settings, h: number) => loadAt(h) * scaleAt(s.loadScale, h);
+
+function runDay(s: Settings, startOld: number) {
+  const pvSize = s.existingPv + s.newPv;
+  const sunHours = s.sunHours ?? SUN_HOURS;
+  let old = startOld, sun = 0, grid = 0;
+  const out: Step[] = [];
+  const rateE = s.inverter * DT;
+  for (let i = 0; i < STEPS; i++) {
+    const hour = i * DT;
+    const pv = solarAt(hour + DT / 2, pvSize, s.cloud, i, sunHours);
+    const load = loadFor(s, hour + DT / 2);
+    // solar always covers the home first, then fills the battery, then exports
+    const sunHome = Math.min(pv, load);
+    let surplus = pv - sunHome;
+    let deficit = load - sunHome;
+
+    const room = () => Math.max(0, s.cap - (old + sun + grid));
+    const inWindow = s.gridCharge && s.cap > 0 && inWindowHour(s.tariff, hour);
+    const cE = Math.max(0, Math.min(surplus * DT, room() / BATT_EFF, rateE));
+    sun += cE * BATT_EFF;
+    surplus -= cE / DT;
+    // grid only tops up whatever room solar leaves in the grid-charging window (no export while it's charging)
+    let chargeGrid = 0;
+    if (inWindow) {
+      const e = Math.max(0, Math.min(rateE - cE, room() / BATT_EFF));
+      grid += e * BATT_EFF;
+      chargeGrid = e / DT;
+    }
+
+    let battSun = 0, battOld = 0, battGrid = 0;
+    const soc = old + sun + grid;
+    const dE = inWindow ? 0 : Math.min(deficit * DT, soc, rateE);
+    if (dE > 0) {
+      const fo = old / soc, fs = sun / soc, fg = grid / soc;
+      old -= dE * fo; sun -= dE * fs; grid -= dE * fg;
+      battOld = (dE * fo) / DT; battSun = (dE * fs) / DT; battGrid = (dE * fg) / DT;
+      deficit -= dE / DT;
+    }
+    const exportKw = Math.min(surplus, s.exportLimit ?? EXPORT_LIMIT);
+    out.push({
+      hour, pv, load, sunHome, battSun, battOld, battGrid,
+      gridHome: Math.max(0, deficit), exportKw, curtailed: Math.max(0, surplus - exportKw),
+      chargeSun: cE / DT, chargeGrid,
+      socOld: old, socSun: sun, socGrid: grid, price: priceAt(s.tariff, hour),
+    });
+  }
+  return out;
+}
+
+export { runDay };
+export function simulate(s: Settings): Step[] {
+  // warm up until the overnight battery level settles, so a bigger battery isn't credited/penalised by its starting charge
+  let start = s.cap * 0.3;
+  for (let i = 0; i < 4; i++) {
+    const last = runDay(s, start)[STEPS - 1];
+    const next = last.socOld + last.socSun + last.socGrid;
+    if (Math.abs(next - start) < 0.01) break;
+    start = next;
+  }
+  return runDay(s, start);
+}
+
+export type Totals = {
+  load: number; pv: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
+  gridHome: number; exportE: number; curtailed: number; chargeGrid: number; chargeSun: number;
+  importCost: number; gridChargeCost: number; exportCredit: number; supplyCost: number; noSolarCost: number;
+  byPeriod: Record<Period, number>; maxSoc: number;
+};
+
+export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
+  const r: Totals = {
+    load: 0, pv: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0, exportE: 0, curtailed: 0,
+    chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0,
+    byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
+  };
+  const n = Math.min(idx + 1, steps.length);
+  const bought = { used: 0 }, noSolar = { used: 0 }; // window imports share a daily cap (home + battery top-ups)
+  for (let i = 0; i < n; i++) {
+    const s = steps[i];
+    r.load += s.load * DT; r.pv += s.pv * DT; r.sunHome += s.sunHome * DT;
+    r.battSun += s.battSun * DT; r.battOld += s.battOld * DT; r.battGrid += s.battGrid * DT;
+    r.gridHome += s.gridHome * DT; r.exportE += s.exportKw * DT; r.curtailed += s.curtailed * DT;
+    r.chargeGrid += s.chargeGrid * DT; r.chargeSun += s.chargeSun * DT;
+    r.importCost += importCents(t, s.hour, s.gridHome * DT, bought) / 100;
+    r.gridChargeCost += importCents(t, s.hour, s.chargeGrid * DT, bought) / 100;
+    const e = s.exportKw * DT;
+    if (t.feedInTier) {
+      const first = Math.max(0, Math.min(e, t.feedInTier.firstKwh - r.exportE + e));
+      r.exportCredit += (first * t.feedIn + (e - first) * t.feedInTier.rate2) / 100;
+    } else r.exportCredit += (e * t.feedIn) / 100;
+    r.noSolarCost += importCents(t, s.hour, s.load * DT, noSolar) / 100;
+    r.byPeriod[periodAt(t, s.hour)] += (s.gridHome + s.chargeGrid) * DT;
+    r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
+  }
+  r.importCost += r.gridChargeCost;
+  r.supplyCost = (t.supply / 100) * (n / STEPS);
+  r.noSolarCost += r.supplyCost;
+  return r;
+}
+
+export const netCost = (t: Totals) => t.importCost - t.exportCredit + t.supplyCost;
+
+export type Milestone = { hour: number; label: string; tone: 'sun' | 'battery' | 'grid' | 'night' };
+
+export function milestones(steps: Step[], cap: number): Milestone[] {
+  const m: Milestone[] = [];
+  const soc = (s: Step) => s.socOld + s.socSun + s.socGrid;
+  const first = steps.findIndex((s) => s.pv > 0.05);
+  const lastIdx = steps.length - 1 - [...steps].reverse().findIndex((s) => s.pv > 0.05);
+  if (first >= 0) m.push({ hour: steps[first].hour, label: 'Solar production starts', tone: 'sun' });
+  const cover = steps.findIndex((s) => s.pv >= s.load && s.load > 0);
+  if (cover >= 0) m.push({ hour: steps[cover].hour, label: 'Solar covers the whole home', tone: 'sun' });
+  const exp = steps.findIndex((s) => s.exportKw > 0.05);
+  if (exp >= 0) m.push({ hour: steps[exp].hour, label: 'Exporting to the grid begins', tone: 'grid' });
+  const cl = steps.findIndex((s) => s.curtailed > 0.05);
+  if (cl >= 0) m.push({ hour: steps[cl].hour, label: 'Export limit hit — extra solar is spilled', tone: 'grid' });
+  const gc = steps.findIndex((s) => s.chargeGrid > 0.05);
+  if (gc >= 0) m.push({ hour: steps[gc].hour, label: 'Battery starts charging from the grid', tone: 'grid' });
+  if (cap > 0) {
+    const full = steps.findIndex((s) => soc(s) >= cap * 0.995);
+    m.push(full >= 0
+      ? { hour: steps[full].hour + DT, label: 'Battery reaches full charge', tone: 'battery' }
+      : { hour: -1, label: 'Battery never reaches full today', tone: 'battery' });
+  }
+  if (lastIdx >= 0 && first >= 0) m.push({ hour: steps[lastIdx].hour + DT, label: 'Solar production finishes', tone: 'sun' });
+  const startDis = steps.findIndex((s, i) => i > (first < 0 ? 0 : first) && s.battSun + s.battOld + s.battGrid > 0.05 && s.pv < s.load);
+  if (startDis >= 0 && steps[startDis].hour > 12) m.push({ hour: steps[startDis].hour, label: 'Battery takes over the evening load', tone: 'battery' });
+  if (cap > 0) {
+    const empty = steps.findIndex((s, i) => i > 0 && soc(s) < 0.05 && soc(steps[i - 1]) >= 0.05);
+    m.push(empty >= 0
+      ? { hour: steps[empty].hour + DT, label: 'Battery fully depleted — grid takes over', tone: 'night' }
+      : { hour: -1, label: 'Battery lasts through the night', tone: 'battery' });
+  }
+  return m.sort((a, b) => (a.hour < 0 ? 99 : a.hour) - (b.hour < 0 ? 99 : b.hour));
+}
+
+export function fmtTime(hour: number) {
+  const hh = ((hour % 24) + 24) % 24;
+  const h = Math.floor(hh);
+  const m = Math.round((hh - h) * 60);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+export const kw = (v: number) => `${v.toFixed(1)} kW`;
+export const kwh = (v: number) => `${v.toFixed(1)} kWh`;
+export const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`;
+export const dollars = (v: number) => `${v < 0 ? '−' : ''}$${Math.round(Math.abs(v)).toLocaleString()}`;
+
+export const SOURCES = [
+  { key: 'sunHome', label: 'Sun, straight to home', color: 'hsl(var(--chart-1))' },
+  { key: 'battSun', label: 'Sun, via battery', color: 'hsl(var(--chart-2))' },
+  { key: 'battOld', label: 'Left from yesterday', color: 'hsl(var(--chart-3))' },
+  { key: 'battGrid', label: 'Grid, via battery', color: 'hsl(var(--chart-4))' },
+  { key: 'gridHome', label: 'Grid, straight to home', color: 'hsl(var(--chart-5))' },
+] as const;
+
+export const PERIOD_META: Record<Period | 'flat', { label: string; cls: string; color: string }> = {
+  peak: { label: 'Peak', cls: 'bg-rose-300', color: '#fda4af' },
+  shoulder: { label: 'Shoulder', cls: 'bg-amber-200', color: '#fde68a' },
+  offpeak: { label: 'Off-peak', cls: 'bg-emerald-300', color: '#6ee7b7' },
+  flat: { label: 'All day', cls: 'bg-sky-300', color: '#7dd3fc' },
+};

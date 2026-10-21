@@ -1,0 +1,162 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2 } from 'lucide-react';
+import CompareReport from './CompareReport';
+import { Home, Prices, fmtKw, panelKw } from '../lib/optimise';
+import { Slider } from './TouchSlider';
+import { Button } from '@project/components/ui/button';
+import Scene, { Part } from './Scene';
+import SystemControls from './SystemControls';
+import TariffControls from './TariffControls';
+import { SupplyChart, BatteryChart } from './Charts';
+import { Timeline, CostCard, FitCard } from './Panels';
+import LiveStats from './LiveStats';
+import BookChat from './BookChat';
+import DetailCard, { liveSentence } from './DetailCard';
+import { DT, STEPS, Settings, fmtTime, milestones, simulate, totalsUpTo } from '../lib/sim';
+
+export function Section({ title, note, tone = 'chart-4', children }: { title: string; note?: string; tone?: string; children: React.ReactNode }) {
+  return (
+    <section className="relative overflow-hidden rounded-2xl bg-card border p-3.5 sm:p-4 lg:p-5 shadow-[var(--shadow-soft)]" style={{ borderColor: `hsl(var(--${tone}) / 0.55)` }}>
+      <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, hsl(var(--${tone})), hsl(var(--${tone}) / 0.3))` }} />
+      <h2 className="font-serif text-lg sm:text-xl font-bold">{title}</h2>
+      {note ? <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3 sm:mb-4">{note}</p> : <div className="mb-3 sm:mb-4" />}
+      {children}
+    </section>
+  );
+}
+
+function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () => void; className?: string }) {
+  return (
+    <Button size="icon" className={`rounded-full shrink-0 ${className ?? ''}`} onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+      {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+    </Button>
+  );
+}
+
+export default function Explorer({ s, setS, onReset, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, portal, bookingUrl }: {
+  s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
+  onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
+  portal?: React.ReactNode; bookingUrl?: string;
+}) {
+  const [report, setReport] = useState(false);
+  const tweaked = s.newPv !== rec.newPv || s.cap !== rec.cap || s.inverter !== rec.inverter || s.gridCharge !== rec.gridCharge || !!s.threePhase !== !!rec.threePhase
+    || s.existingPv !== rec.existingPv || JSON.stringify(s.tariff) !== JSON.stringify(rec.tariff);
+  const START = 14; // 7:00 am
+  const [idx, setIdx] = useState(START);
+  const [playing, setPlaying] = useState(true);
+  const [played, setPlayed] = useState(0); // steps advanced in this run
+  const ended = !playing && played >= STEPS - 1;
+  const [part, setPart] = useState<Part>('home');
+  const [tab, setTab] = useState<'live' | 'setup' | 'results' | 'charts'>('live');
+  const show = (t: string) => (tab === t ? '' : 'hidden lg:block');
+  const set = (p: Partial<Settings>) => setS((prev) => ({ ...prev, ...p }));
+  const toggle = () => { if (ended) { setIdx(START); setPlayed(0); } setPlaying((p) => !p); };
+  const replay = () => { setIdx(START); setPlayed(0); setPlaying(true); };
+
+  const steps = useMemo(() => simulate(s), [s]);
+  const step = steps[idx];
+  // the day runs 7am → 7am, so totals accumulate from 7am
+  const rotated = useMemo(() => [...steps.slice(START), ...steps.slice(0, START)], [steps]);
+  const pos = (idx - START + STEPS) % STEPS;
+  const sofar = useMemo(() => totalsUpTo(rotated, pos, s.tariff), [rotated, pos, s.tariff]);
+  const day = useMemo(() => totalsUpTo(steps, STEPS - 1, s.tariff), [steps, s.tariff]);
+  const stages = useMemo(() => milestones(steps, s.cap), [steps, s.cap]);
+
+  useEffect(() => {
+    if (!playing) return;
+    if (played >= STEPS - 1) { setPlaying(false); return; }
+    const id = setTimeout(() => { setIdx((i) => (i + 1) % STEPS); setPlayed((n) => n + 1); }, 450);
+    return () => clearTimeout(id);
+  }, [playing, played]);
+
+  const scrub = <div className="flex-1 min-w-0">
+    <Slider min={0} max={STEPS - 1} step={1} value={[pos]} onValueChange={([v]) => { setIdx((v + START) % STEPS); setPlaying(false); setPlayed(0); }} aria-label="Time of day" />
+    <div className="hidden sm:flex justify-between text-[10px] text-muted-foreground mt-1 tnum"><span>7am</span><span>1pm</span><span>7pm</span><span>1am</span><span>7am</span></div>
+  </div>;
+
+  return (
+    <>
+      <div className="grid lg:grid-cols-[minmax(0,440px)_1fr] gap-3 lg:gap-6 items-start pb-6 lg:pb-24">
+        <div className="contents lg:block lg:sticky lg:top-24 lg:space-y-4">
+          <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>
+          <div className="sticky top-14 z-20 -mx-4 px-4 py-2 bg-background/95 backdrop-blur lg:static lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent space-y-2">
+            <div className="flex items-center gap-3 lg:hidden">
+              <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
+              {scrub}
+              <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(step.hour)}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 lg:hidden">
+              {([['live', 'House'], ['charts', 'Charts'], ['setup', 'Tweak'], ['results', 'Results']] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setTab(k)} className={`rounded-lg py-1.5 text-xs font-semibold transition ${tab === k ? 'bg-background shadow text-foreground' : 'text-muted-foreground'}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <div className={`relative max-w-[260px] w-full mx-auto lg:max-w-none ${show('live')}`}>
+            <Scene step={step} cap={s.cap} existingPv={s.existingPv} newPv={s.newPv} selected={part} onSelect={setPart} />
+            <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur pl-1 pr-3 py-1 shadow">
+              <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
+              <span className="text-sm font-semibold tabular-nums">{fmtTime(step.hour)}</span>
+            </div>
+            {ended && (
+              <div className="absolute inset-0 grid place-items-center bg-background/40 backdrop-blur-[2px] rounded-2xl">
+                <div className="text-center space-y-2">
+                  <Button onClick={replay} className="rounded-full shadow-lg"><RotateCcw className="w-4 h-4 mr-1.5" />Play again</Button>
+                  <p className="text-xs font-medium bg-background/90 rounded-full px-3 py-1">Or drag the timeline to jump to any time</p>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className={tab === 'live' ? '' : 'hidden lg:block'}><LiveStats step={step} t={sofar} cap={s.cap} /></div>
+          <div className={show('live')}><DetailCard part={part} s={step} t={sofar} cap={s.cap} /></div>
+        </div>
+
+        <div className="space-y-4 lg:space-y-6">
+          {tweaked && (
+            <div className="flex items-center gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-3">
+              <FileBarChart className="w-5 h-5 text-accent shrink-0" />
+              <p className="text-sm flex-1 leading-snug">You’ve changed the system. See how savings and ROI compare.</p>
+              <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
+            </div>
+          )}
+          <div className="flex items-center gap-3 rounded-2xl border bg-card p-3">
+            <FileDown className="w-5 h-5 text-primary shrink-0" />
+            <p className="text-sm flex-1 leading-snug">{tweaked ? 'Full Watts Better report for both systems — the recommendation and your changes, each with a 10-year outlook, seasons and a typical day, plus a head-to-head.' : 'Full Watts Better report — bill, profile, recommendation, 10-year outlook, seasons and a typical day.'}</p>
+            <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
+              <Button size="sm" onClick={onViewReport}>View report</Button>
+              <Button size="sm" variant="outline" onClick={onFullReport} disabled={reportBusy}>{reportBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Download PDF'}</Button>
+            </div>
+          </div>
+          {s.gridCharge && <p className="rounded-xl border border-amber-400/60 bg-amber-500/10 p-3 text-sm"><b>Bi-directional charging note:</b> not all battery brands work with all energy plans that offer midday grid charging. Save your results below, then schedule a 15-min chat so we can confirm the right battery and plan combination for you.</p>}
+          {portal}
+          <BookChat bookingUrl={bookingUrl} highlight={reportDone || s.gridCharge} billYear={billDaily * 365}
+            summary={`${s.existingPv > 0 ? `Existing ${s.existingPv} kW solar. ` : ''}Chosen: +${fmtKw(s.newPv)} kW solar, ${fmtKw(s.cap)} kWh battery${s.cap > 0 ? `, ${s.inverter} kW inverter` : ''}${s.gridCharge ? ', midday grid charging' : ''}. Recommended: +${fmtKw(rec.newPv)} kW solar, ${fmtKw(rec.cap)} kWh battery${rec.cap > 0 ? `, ${rec.inverter} kW inverter` : ''}. Current cost ~$${billDaily.toFixed(2)}/day.`} />
+          <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
+          <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('results')}`}>
+            <Section tone="chart-1" title="Daily cost" note="Full-day result including supply charge."><CostCard t={day} billDaily={billDaily} /></Section>
+            <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
+          </div>
+          <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
+            <Timeline items={stages} hour={step.hour} onJump={(h) => { setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
+          </Section></div>
+          <div className={`space-y-6 ${show('charts')}`}>
+            <Section tone="chart-2" title="Where power was sourced" note="Demand through the day, coloured by source."><SupplyChart steps={steps} hour={step.hour} /></Section>
+            <Section tone="chart-3" title="Battery state of charge" note="Stored energy by origin. The dashed line marks full capacity."><BatteryChart steps={steps} hour={step.hour} cap={s.cap} /></Section>
+          </div>
+          <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('setup')}`}>
+            <Section tone="chart-4" title="Tweak the system" note="Try different solar and battery sizes."><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></Section>
+            <Section tone="chart-1" title="Tariff"><TariffControls t={s.tariff} set={(tariff) => set({ tariff })} /></Section>
+          </div>
+          <div className={`flex justify-end ${show('setup')}`}><Button variant="outline" onClick={onReset}>Reset to recommended</Button></div>
+        </div>
+      </div>
+
+      <div className="hidden lg:block fixed inset-x-0 bottom-0 border-t bg-background/90 backdrop-blur px-4 py-3 z-10">
+        <div className="max-w-6xl mx-auto flex items-center gap-4">
+          <PlayBtn playing={playing} toggle={toggle} />
+          {scrub}
+          <span className="tnum font-bold w-20 text-right">{fmtTime(step.hour)}</span>
+        </div>
+      </div>
+    </>
+  );
+}

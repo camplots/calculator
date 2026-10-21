@@ -1,0 +1,171 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Manrope:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Auto-restored theme variables */
+    --shadow-x: 0px;
+    --shadow-y: 1px;
+    --shadow-blur: 4px;
+    --shadow-spread: 0px;
+    --shadow-opacity: 0.2;
+    --shadow-color: #000000;
+    --shadow-2xs: var(--shadow-x) var(--shadow-y) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+    --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+    --shadow-sm: var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 1.5) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+    --shadow-md: calc(var(--shadow-x) * 2) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+    --shadow-lg: calc(var(--shadow-x) * 4) calc(var(--shadow-y) * 4) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 3px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+    --shadow-xl: calc(var(--shadow-x) * 6) calc(var(--shadow-y) * 6) calc(var(--shadow-blur) * 7) calc(var(--shadow-spread) - 5px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
+    --shadow-2xl: calc(var(--shadow-x) * 8) calc(var(--shadow-y) * 8) calc(max(0px, var(--shadow-blur) * 9 - 8px)) calc(var(--shadow-spread) - 12px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 250%), transparent);
+    --shadow: var(--shadow-md);
+
+    --background: 40 60% 97%;
+    --foreground: 200 35% 18%;
+    --muted: 190 40% 93%;
+    --muted-foreground: 200 15% 40%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 232 38% 15%;
+    --border: 190 25% 85%;
+    --input: 190 25% 85%;
+    --card: 0 0% 100%;
+    --card-foreground: 232 38% 15%;
+    --primary: 192 45% 28%;
+    --primary-foreground: 40 60% 97%;
+    --secondary: 150 45% 92%;
+    --secondary-foreground: 200 35% 18%;
+    --accent: 16 85% 66%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 8 75% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 16 85% 66%;
+    --radius: 0.9rem;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+    --chart-1: 16 90% 76%;
+    --chart-2: 44 95% 70%;
+    --chart-3: 152 50% 66%;
+    --chart-4: 205 80% 76%;
+    --chart-5: 262 55% 80%;
+    --font-sans: 'Manrope', system-ui, sans-serif;
+    --font-serif: 'Fraunces', Georgia, serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --chart-1-ink: 16 70% 42%;
+    --chart-2-ink: 36 85% 34%;
+    --chart-3-ink: 155 55% 30%;
+    --chart-4-ink: 208 65% 38%;
+    --chart-5-ink: 262 40% 45%;
+    --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 3px rgb(30 25 60 / 0.06), 0 12px 28px -10px rgb(30 25 60 / 0.22);
+  }
+
+  .dark {
+    --background: 232 38% 9%;
+    --foreground: 36 40% 95%;
+    --muted: 232 25% 16%;
+    --muted-foreground: 232 12% 65%;
+    --accent: 28 95% 58%;
+    --accent-foreground: 0 0% 100%;
+    --popover: 232 38% 11%;
+    --popover-foreground: 36 40% 95%;
+    --border: 232 20% 22%;
+    --input: 232 20% 22%;
+    --card: 232 32% 12%;
+    --card-foreground: 36 40% 95%;
+    --primary: 36 40% 95%;
+    --primary-foreground: 232 38% 12%;
+    --secondary: 232 25% 16%;
+    --secondary-foreground: 36 40% 95%;
+    --destructive: 8 75% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 28 95% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.flow-line {
+  stroke-dasharray: 2 10;
+  animation: flow 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-line { animation: none; }
+}
+
+/* ---------- Depth & 3D aesthetic ---------- */
+body {
+  background:
+    radial-gradient(1100px 600px at 0% -10%, hsl(16 100% 90% / 0.6), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, hsl(205 90% 88% / 0.6), transparent 60%),
+    radial-gradient(900px 600px at 50% 110%, hsl(152 60% 88% / 0.5), transparent 60%),
+    hsl(var(--background));
+  background-attachment: fixed;
+}
+.bg-card {
+  background-image: linear-gradient(180deg, hsl(0 0% 100%), hsl(190 40% 98.5%));
+  box-shadow:
+    0 1px 0 hsl(0 0% 100%) inset,
+    0 -1px 0 hsl(190 30% 85% / 0.6) inset,
+    0 2px 4px hsl(232 40% 20% / 0.06),
+    0 14px 30px -12px hsl(232 40% 20% / 0.25);
+}
+.bg-muted, .bg-secondary {
+  box-shadow: inset 0 2px 4px hsl(232 40% 20% / 0.07);
+}
+button[class*="bg-primary"], button[class*="bg-accent"] {
+  background-image: linear-gradient(180deg, hsl(0 0% 100% / 0.18), transparent 55%);
+  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.25) inset, 0 3px 0 hsl(232 50% 10% / 0.35), 0 8px 16px -6px hsl(232 50% 10% / 0.4);
+  transition: transform .12s, box-shadow .12s;
+}
+button[class*="bg-primary"]:active, button[class*="bg-accent"]:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 hsl(232 50% 10% / 0.35), 0 3px 8px -4px hsl(232 50% 10% / 0.4);
+}
+
+/* Touch slider */
+.slider-track {
+  background: linear-gradient(180deg, hsl(190 25% 82%), hsl(190 35% 92%));
+  box-shadow: inset 0 2px 3px hsl(232 40% 20% / 0.25);
+}
+.slider-range {
+  background: linear-gradient(90deg, hsl(var(--chart-3)), hsl(var(--chart-4)), hsl(var(--chart-5)));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.45);
+}
+.slider-thumb {
+  background: radial-gradient(circle at 35% 30%, hsl(0 0% 100%), hsl(36 30% 90%) 70%);
+  border: 3px solid hsl(var(--primary));
+  box-shadow: 0 2px 0 hsl(192 45% 18% / 0.5), 0 6px 12px -2px hsl(232 40% 20% / 0.35);
+}
+
+/* Slow fluoro glow for questions that need an answer */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #ff8a00, 0 0 10px 2px rgba(255, 138, 0, 0.35); border-color: #ff8a00; }
+  50% { box-shadow: 0 0 0 3px #ffe600, 0 0 34px 10px rgba(255, 200, 0, 0.75); border-color: #ffd000; }
+}
+.glow-pulse { animation: glow-pulse 3.2s ease-in-out infinite; border-color: #ff8a00; }
+@media (prefers-reduced-motion: reduce) { .glow-pulse { animation: none; box-shadow: 0 0 0 3px #ff8a00; } }

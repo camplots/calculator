@@ -1,0 +1,159 @@
+{
+  "tables": [
+    {
+      "id": "t7ytWeW1pMm",
+      "sdkName": "chatRequests",
+      "name": "Chat Requests",
+      "primaryFieldId": "f4cUYsRNHVA",
+      "fields": [
+        {
+          "id": "f4cUYsRNHVA",
+          "sdkName": "name",
+          "definition": {
+            "name": "Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9vqH9FJSGi",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "faPXzAsApav",
+          "sdkName": "phone",
+          "definition": {
+            "name": "Phone",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2fyx1thTW1",
+          "sdkName": "suburb",
+          "definition": {
+            "name": "Suburb",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3eD14Vz9wF",
+          "sdkName": "preferredTime",
+          "definition": {
+            "name": "Preferred Time",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "bCVu",
+                  "label": "Weekday morning",
+                  "color": "purple"
+                },
+                {
+                  "value": "8v4k",
+                  "label": "Weekday afternoon",
+                  "color": "orange"
+                },
+                {
+                  "value": "hJQc",
+                  "label": "Weekday evening",
+                  "color": "blue"
+                },
+                {
+                  "value": "x84P",
+                  "label": "Saturday",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fnDFhLSE5cy",
+          "sdkName": "questions",
+          "definition": {
+            "name": "Questions",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foYA2jeJFP8",
+          "sdkName": "systemSummary",
+          "definition": {
+            "name": "System Summary",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f287WbnGgSR",
+          "sdkName": "currentBillPerYear",
+          "definition": {
+            "name": "Current Bill Per Year",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0,
+              "currencySymbol": "$"
+            }
+          }
+        },
+        {
+          "id": "fgmHRs2ZP9V",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "nBiU",
+                  "label": "New",
+                  "color": "purple"
+                },
+                {
+                  "value": "nCRU",
+                  "label": "Contacted",
+                  "color": "orange"
+                },
+                {
+                  "value": "66Y5",
+                  "label": "Booked",
+                  "color": "blue"
+                },
+                {
+                  "value": "oKoq",
+                  "label": "Closed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fnYgAxfLuVL",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "hqmfh7ywn6",
+  "accessMode": "external",
+  "pwaSettings": {
+    "enabled": true,
+    "title": "Watts Better",
+    "appIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/6218c20ff2580196/source-44bb5f38fae3f02a47fd7478d363f6a9",
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/6218c20ff2580196/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/6218c20ff2580196/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/6218c20ff2580196/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/6218c20ff2580196/favicon-32.png"
+    },
+    "backgroundColor": "#b5e2ff"
+  },
+  "seoSettings": {
+    "title": "Watts Better",
+    "description": "Solar & Battery Solutions",
+    "thumbnailUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/o6qwHWe59VyeMLpdRn3wf3/IMG_7548.jpeg",
+    "faviconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/7qVrMta1rvmv2scPKASx6k/IMG_7548.jpeg"
+  },
+  "envVars": {
+    "ZITE_CRM": {
+      "description": "API key for CRM"
+    }
+  }
+}
