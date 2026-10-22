@@ -1,0 +1,31 @@
+
+/** One kWh in a pile. `fill` below 1 draws a partly filled (or empty) slot, used for the battery. */
+type Dot = { color: string; fill?: number };
+const DOT_R = 9;
+const DOT_PITCH = 24;
+const dotRows = (n: number, cols: number, maxRows: number) => Math.min(maxRows, Math.ceil(n / cols));
+/** Height of a label card whose figures take `head`, with room underneath for its pile of dots. */
+const cardHeight = (head: number, n: number, cols: number, maxRows: number) => head + (n > 0 ? dotRows(n, cols, maxRows) * DOT_PITCH + 10 : 0);
+
+/** The pile: one dot per kWh, filling left to right and top to bottom. Past `cols × maxRows` the last slot becomes "+N". */
+function DotField({ x, y, cols, maxRows, dots }: { x: number; y: number; cols: number; maxRows: number; dots: Dot[] }) {
+  const cap = cols * maxRows;
+  const over = dots.length > cap;
+  const shown = over ? dots.slice(0, cap - 1) : dots;
+  const at = (i: number): P => [x + DOT_R + (i % cols) * DOT_PITCH, y + 5 + DOT_R + Math.floor(i / cols) * DOT_PITCH];
+  return (
+    <g>
+      {shown.map((d, i) => {
+        const [cx, cy] = at(i);
+        const f = d.fill ?? 1;
+        return (
+          <g key={i}>
+            <circle cx={cx} cy={cy} r={DOT_R} fill={CARD} stroke={NAVY} strokeWidth={2.5} strokeOpacity={f <= 0 ? 0.3 : 1} />
+            {f > 0 && <circle cx={cx} cy={cy} r={DOT_R - 1} fill={d.color} fillOpacity={Math.max(0.25, f)} />}
+          </g>
+        );
+      })}
+      {over && <text x={at(cap - 1)[0] - DOT_R} y={at(cap - 1)[1] + 7} fontSize={20} style={smallText}>{`+${dots.length - cap + 1}`}</text>}
+    </g>
+  );
+}

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CSSProperties, ReactNode } from 'react';
-import { Moon, Pause, Play, RotateCcw, Sun } from 'lucide-react';
+import { Maximize2, Moon, Pause, Play, RotateCcw, Sun, X } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { BATT_EFF, DT, NAVY, PERIOD_META, STEPS, Step, Tariff, fmtTime, hourLabel, periodAt } from '../lib/sim';
 import { RateDial } from './RateClock';
@@ -61,6 +62,9 @@ type Token = { id: number; link: LinkKey; age: number };
 
 const kwTxt = (v: number) => `${v.toFixed(1)} kW`;
 
+type Orientation = { lock?: (o: string) => Promise<void>; unlock?: () => void };
+const orient = (): Orientation | undefined => (typeof screen !== 'undefined' ? (screen.orientation as unknown as Orientation | undefined) : undefined);
+
 /* ------------------------------------------------------------------ narration */
 function narrate(s: Step, hasSolar: boolean): { head: string; body: string } {
   const bat = s.battSun + s.battOld + s.battGrid;
@@ -113,6 +117,37 @@ function FitText({ x, y, size, maxW, style, children }: { x: number; y: number; 
     document.fonts?.ready.then(fit);
   }, [label, size, maxW]);
   return <text ref={ref} x={x} y={y} fontSize={size} style={style}>{children}</text>;
+}
+
+/** One kWh in a pile. `fill` below 1 draws a partly filled (or empty) slot, used for the battery. */
+type Dot = { color: string; fill?: number };
+const DOT_R = 9;
+const DOT_PITCH = 24;
+const dotRows = (n: number, cols: number, maxRows: number) => Math.min(maxRows, Math.ceil(n / cols));
+/** Height of a label card whose figures take `head`, with room underneath for its pile of dots. */
+const cardHeight = (head: number, n: number, cols: number, maxRows: number) => head + (n > 0 ? dotRows(n, cols, maxRows) * DOT_PITCH + 10 : 0);
+
+/** The pile: one dot per kWh, filling left to right and top to bottom. Past `cols × maxRows` the last slot becomes "+N". */
+function DotField({ x, y, cols, maxRows, dots }: { x: number; y: number; cols: number; maxRows: number; dots: Dot[] }) {
+  const cap = cols * maxRows;
+  const over = dots.length > cap;
+  const shown = over ? dots.slice(0, cap - 1) : dots;
+  const at = (i: number): P => [x + DOT_R + (i % cols) * DOT_PITCH, y + 5 + DOT_R + Math.floor(i / cols) * DOT_PITCH];
+  return (
+    <g>
+      {shown.map((d, i) => {
+        const [cx, cy] = at(i);
+        const f = d.fill ?? 1;
+        return (
+          <g key={i}>
+            <circle cx={cx} cy={cy} r={DOT_R} fill={CARD} stroke={NAVY} strokeWidth={2.5} strokeOpacity={f <= 0 ? 0.3 : 1} />
+            {f > 0 && <circle cx={cx} cy={cy} r={DOT_R - 1} fill={d.color} fillOpacity={Math.max(0.25, f)} />}
+          </g>
+        );
+      })}
+      {over && <text x={at(cap - 1)[0] - DOT_R} y={at(cap - 1)[1] + 7} fontSize={20} style={smallText}>{`+${dots.length - cap + 1}`}</text>}
+    </g>
+  );
 }
 
 function Dots({ n, color }: { n: number; color: string }) {
@@ -217,6 +252,48 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
+  // Full screen: the page goes full screen where the browser allows it, otherwise the picture fills the window.
+  // On a phone held upright the picture is turned on its side so it can use the long edge of the screen.
+  const [full, setFull] = useState(false);
+  const [vp, setVp] = useState({ w: 0, h: 0 });
+  const openFull = () => {
+    setVp({ w: window.innerWidth, h: window.innerHeight });
+    setFull(true);
+    const el = document.documentElement;
+    if (el.requestFullscreen) {
+      el.requestFullscreen({ navigationUI: 'hide' })
+        .then(() => { if (Math.min(window.screen.width, window.screen.height) < 600) orient()?.lock?.('landscape')?.catch?.(() => {}); })
+        .catch(() => {});
+    }
+  };
+  const closeFull = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    try { orient()?.unlock?.(); } catch { /* not supported */ }
+    setFull(false);
+  };
+  useEffect(() => {
+    if (!full) return;
+    const measure = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeFull(); };
+    const onFs = () => { if (!document.fullscreenElement) closeFull(); };
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => {
+      document.documentElement.style.overflow = prev;
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFs);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full]);
+  const rotated = full && vp.h > vp.w && Math.min(vp.w, vp.h) < 600;
+  const effW = rotated ? vp.h : vp.w, effH = rotated ? vp.w : vp.h;
+  const rowLayout = full && effW / Math.max(1, effH) > 1.25;
   const sim = useRef({ t: initialHour, tokens: [] as Token[], prev: {} as Record<LinkKey, number>, id: 0 });
   const [frame, setFrame] = useState<{ t: number; tokens: Token[] }>({ t: initialHour, tokens: [] });
 
@@ -291,6 +368,19 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   const pct = cap > 0 ? Math.round((soc / cap) * 100) : null;
   const gridKw = exporting ? s.exportKw : s.gridHome + s.chargeGrid;
   const legend = [{ label: 'Solar', color: SUN }, { label: 'Grid', color: GRID }, ...(hasBattery ? [{ label: 'Battery', color: BATT }] : [])];
+  // The piles of 1 kWh dots at each arm. A dot leaves its node the moment its token sets off and joins the far pile when the token arrives.
+  const spawned = (k: LinkKey) => Math.floor(now[k] + 1e-6);
+  const landed = (k: LinkKey) => Math.max(0, spawned(k) - tokens.filter((x) => x.link === k).length);
+  const many = (n: number, color: string): Dot[] => Array.from({ length: n }, () => ({ color }));
+  const solarMade = now.solarHome + now.solarBatt + now.solarGrid;
+  const solarDots = many(spawned('solarHome') + spawned('solarBatt') + spawned('solarGrid'), SUN);
+  const homeUsed = now.solarHome + now.battHome + now.gridHome;
+  const homeDots = [...many(landed('solarHome'), SUN), ...many(landed('battHome'), BATT), ...many(landed('gridHome'), GRID)];
+  const gridBought = now.gridHome + now.gridBatt;
+  const gridSold = now.solarGrid;
+  const gridDots = [...many(spawned('gridHome') + spawned('gridBatt'), GRID), ...many(landed('solarGrid'), SUN)];
+  const slots = hasBattery && cap > 0 ? Math.ceil(cap) : 0;
+  const battDots: Dot[] = Array.from({ length: slots }, (_, i) => ({ color: BATT, fill: Math.max(0, Math.min(1, soc - i)) }));
 
   const toggle = () => {
     if (playing) { setPlaying(false); return; }
@@ -298,26 +388,29 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     setPlaying(true);
   };
 
-  return (
-    <div className="space-y-4">
-      {/* the stage */}
-      <div className="nb-card bg-[#d6ecff] p-3 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
+  const stageEl = (
+      <div
+        className={cn('nb-card bg-[#d6ecff] p-3 sm:p-5', full && '!rounded-none !border-0 !shadow-none fixed z-[100] overflow-hidden grid gap-2 !p-3 grid-rows-[auto_minmax(0,1fr)_auto]', full && !rotated && 'inset-0', rowLayout ? 'grid-cols-[minmax(0,1fr)_230px]' : full && 'grid-cols-1')}
+        style={rotated ? { top: 0, left: vp.w, width: vp.h, height: vp.w, transform: 'rotate(90deg)', transformOrigin: 'top left' } : undefined}
+        role={full ? 'dialog' : undefined} aria-modal={full || undefined} aria-label={full ? 'Energy flow, full screen' : undefined}>
+        <div className={cn('flex items-start justify-between gap-3', rowLayout && 'col-start-2 row-start-1')}>
           <div className="min-w-0">
-            <span className="nb-pill bg-[#ffc93c]">24 hours in 90 seconds</span>
+            <span className={cn('nb-pill bg-[#ffc93c]', rowLayout && 'hidden')}>24 hours in 90 seconds</span>
             <div className="flex items-center gap-3 mt-2">
               <span className="grid place-items-center w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full border-[3px] border-[#13204b] bg-white">{day ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}</span>
-              <p className="font-display text-4xl sm:text-6xl leading-none tnum text-[#13204b] whitespace-nowrap">{fmtTime(clock)}</p>
+              <p className={cn('font-display text-4xl sm:text-6xl leading-none tnum text-[#13204b] whitespace-nowrap', full && '!text-4xl')}>{fmtTime(clock)}</p>
             </div>
             <p className="mt-2.5 inline-flex items-center gap-2 text-xs sm:text-sm font-bold rounded-full border-[3px] border-[#13204b] bg-white px-3 py-1">
               <i className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#13204b]" style={{ background: PERIOD_META[period].color }} />
               {PERIOD_META[period].label} · {s.price.toFixed(0)}c/kWh
             </p>
           </div>
-          <div className="w-[96px] sm:w-[150px] shrink-0 -mr-1"><RateDial hours={tariff.hours} flat={tariff.mode === 'flat'} hand={clock} label={false} /></div>
+          <div className={cn('w-[96px] sm:w-[150px] shrink-0 -mr-1', rowLayout && 'hidden')}><RateDial hours={tariff.hours} flat={tariff.mode === 'flat'} hand={clock} label={false} /></div>
         </div>
 
-        <div className="rounded-2xl overflow-hidden border-[3px] border-[#13204b] bg-[#6a3fb0] max-w-[680px] mx-auto mt-2">
+        <div className={cn(full ? 'min-h-0 min-w-0 flex items-center justify-center [container-type:size]' : 'contents', rowLayout && 'col-start-1 row-start-1 row-span-3')}>
+        <div className={cn('relative rounded-2xl overflow-hidden border-[3px] border-[#13204b] bg-[#6a3fb0]', !full && 'max-w-[680px] mx-auto mt-2')}
+          style={full ? { width: 'min(100cqw, calc((100cqh - 6px) * 1.3341 + 6px))' } : undefined}>
           <svg viewBox="68 68 476 356.8" className="block w-full h-auto" role="img" aria-label="Animated flow of energy between solar, the home, the grid and the battery">
             <defs dangerouslySetInnerHTML={{ __html: ART_DEFS }} />
             <g dangerouslySetInnerHTML={{ __html: ART_LOWER }} />
@@ -353,18 +446,24 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
               <circle cx={1026} cy={59} r={13} fill={PERIOD_META[period].color} stroke={NAVY} strokeWidth={3} />
               <FitText x={1048} y={72} size={32} maxW={98} style={bigText}>{`${s.price.toFixed(0)}c/kWh`}</FitText>
 
-              {/* solar */}
-              <Card x={690} y={63} w={199} h={55} tab={{ color: '#3ba55d' }} />
-              <FitText x={722} y={104} size={hasSolar ? 40 : 30} maxW={150} style={bigText}>{hasSolar ? kwTxt(s.pv) : 'No solar'}</FitText>
+              {/* solar: a dot for every kWh made so far */}
+              <Card x={690} y={63} w={232} h={cardHeight(84, solarDots.length, 8, 6)} tab={{ color: '#3ba55d', h: 68 }} />
+              <FitText x={722} y={105} size={hasSolar ? 40 : 30} maxW={184} style={bigText}>{hasSolar ? `${solarMade.toFixed(1)} kWh` : 'No solar'}</FitText>
+              {hasSolar && <FitText x={722} y={133} size={22} maxW={184} style={smallText}>{`NOW ${kwTxt(s.pv)}`}</FitText>}
+              <DotField x={722} y={63 + 84} cols={8} maxRows={6} dots={solarDots} />
 
-              {/* home */}
-              <Card x={41} y={541} w={199} h={55} tab={{ color: '#f4a21c' }} />
-              <FitText x={73} y={582} size={40} maxW={150} style={bigText}>{kwTxt(s.load)}</FitText>
+              {/* home: a dot for every kWh used so far, coloured by where it came from */}
+              <Card x={41} y={541} w={212} h={cardHeight(84, homeDots.length, 7, 6)} tab={{ color: '#f4a21c', h: 68 }} />
+              <FitText x={73} y={583} size={40} maxW={166} style={bigText}>{`${homeUsed.toFixed(1)} kWh`}</FitText>
+              <FitText x={73} y={611} size={22} maxW={166} style={smallText}>{`NOW ${kwTxt(s.load)}`}</FitText>
+              <DotField x={73} y={541 + 84} cols={7} maxRows={6} dots={homeDots} />
 
-              {/* grid */}
-              <Card x={958} y={541} w={200} h={84} tab={{ color: '#8b53d6', h: 68 }} />
-              <FitText x={990} y={582} size={40} maxW={150} style={bigText}>{kwTxt(gridKw)}</FitText>
-              <FitText x={990} y={611} size={22} maxW={150} style={smallText}>{exporting ? 'EXPORTING' : importing ? 'IMPORTING' : 'IDLE'}</FitText>
+              {/* grid: dots bought from it, then dots sold to it */}
+              <Card x={940} y={541} w={240} h={cardHeight(104, gridDots.length, 8, 6)} tab={{ color: '#8b53d6', h: 88 }} />
+              <FitText x={972} y={575} size={22} maxW={194} style={smallText}>{`BOUGHT ${gridBought.toFixed(1)} kWh`}</FitText>
+              <FitText x={972} y={603} size={22} maxW={194} style={smallText}>{`SOLD ${gridSold.toFixed(1)} kWh`}</FitText>
+              <FitText x={972} y={631} size={20} maxW={194} style={smallText}>{exporting ? `NOW SELLING ${kwTxt(s.exportKw)}` : importing ? `NOW BUYING ${kwTxt(gridKw)}` : 'NOW IDLE'}</FitText>
+              <DotField x={972} y={541 + 104} cols={8} maxRows={6} dots={gridDots} />
 
               {/* what the dot colours mean */}
               <Card x={263} y={545} w={189} h={110} />
@@ -378,41 +477,57 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
                 );
               })}
 
-              {/* battery */}
-              {hasBattery && (
-                <>
-                  <Card x={690} y={768} w={232} h={84} tab={{ color: '#e5494d', h: 68 }} />
-                  <FitText x={722} y={809} size={40} maxW={184} style={bigText}>{kwTxt(battVal)}</FitText>
-                  <FitText x={722} y={838} size={22} maxW={184} style={smallText}>{pct !== null ? `${pct}% · ${battWord}` : battWord}</FitText>
-                </>
-              )}
+              {/* battery: a slot for every kWh it can hold, filled to what it holds now */}
+              {hasBattery && (() => {
+                const top = 852 - cardHeight(84, battDots.length, 8, 3);
+                return (
+                  <>
+                    <Card x={690} y={top} w={232} h={852 - top} tab={{ color: '#e5494d', h: 68 }} />
+                    <FitText x={722} y={top + 42} size={40} maxW={184} style={bigText}>{pct !== null ? `${pct}%` : `${soc.toFixed(1)} kWh`}</FitText>
+                    <FitText x={722} y={top + 70} size={22} maxW={184} style={smallText}>{battWord === 'IDLE' ? 'IDLE' : `${battWord} ${kwTxt(battVal)}`}</FitText>
+                    <DotField x={722} y={top + 84} cols={8} maxRows={3} dots={battDots} />
+                  </>
+                );
+              })()}
             </g>
           </svg>
+          <button type="button" onClick={full ? closeFull : openFull} aria-label={full ? 'Close full screen' : 'Full screen'}
+            className="absolute right-2 bottom-2 grid place-items-center w-9 h-9 rounded-full border-[3px] border-[#13204b] bg-white/90 hover:bg-[#ffc93c]">
+            {full ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
         </div>
-        <div className="sm:hidden mt-2 grid grid-cols-2 gap-2">
+        </div>
+        <div className={cn('sm:hidden mt-2 grid grid-cols-2 gap-2', full && 'hidden')}>
           {[
-            { color: '#3ba55d', label: 'Solar', value: hasSolar ? kwTxt(s.pv) : 'None yet', wide: false },
-            { color: '#f4a21c', label: 'Home', value: kwTxt(s.load), wide: false },
-            { color: '#8b53d6', label: exporting ? 'Exporting' : importing ? 'Importing' : 'Grid', value: kwTxt(gridKw), wide: !hasBattery },
-            ...(hasBattery ? [{ color: '#e5494d', label: pct !== null ? `Battery ${pct}%` : 'Battery', value: battWord === 'IDLE' ? 'Idle' : `${battWord === 'CHARGING' ? 'Charging' : 'Powering'} ${kwTxt(battVal)}`, wide: true }] : []),
+            { color: '#3ba55d', label: 'Solar', now: hasSolar ? `now ${kwTxt(s.pv)}` : '', value: hasSolar ? `${solarMade.toFixed(1)} kWh` : 'None yet', wide: false },
+            { color: '#f4a21c', label: 'Home', now: `now ${kwTxt(s.load)}`, value: `${homeUsed.toFixed(1)} kWh`, wide: false },
+            { color: '#8b53d6', label: 'Grid', now: exporting ? `selling ${kwTxt(s.exportKw)}` : importing ? `buying ${kwTxt(gridKw)}` : 'idle', value: `${gridBought.toFixed(1)} bought · ${gridSold.toFixed(1)} sold`, wide: true },
+            ...(hasBattery ? [{ color: '#e5494d', label: pct !== null ? `Battery ${pct}%` : 'Battery', now: '', value: battWord === 'IDLE' ? 'Idle' : `${battWord === 'CHARGING' ? 'Charging' : 'Powering'} ${kwTxt(battVal)}`, wide: true }] : []),
           ].map((c) => (
             <p key={c.label} className={cn('flex items-center gap-2 rounded-full border-[3px] border-[#13204b] bg-white px-3 py-1 text-sm font-bold leading-tight', c.wide && 'col-span-2')}>
               <i className="inline-block w-3 h-3 shrink-0 rounded-full border-2 border-[#13204b]" style={{ background: c.color }} />
-              <span className="truncate">{c.label}</span>
+              <span className="truncate">{c.label}{c.now && <span className="ml-1.5 text-xs font-semibold text-[#13204b]/60">{c.now}</span>}</span>
               <span className="ml-auto tnum whitespace-nowrap">{c.value}</span>
             </p>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-3">
+        <div className={cn('flex flex-wrap items-center gap-2 sm:gap-3 mt-3', full && '!mt-0', rowLayout && 'col-start-2 row-start-3')}>
           <button type="button" onClick={toggle} className="nb-btn h-10 px-4 bg-[#ffc93c]">{playing ? <><Pause className="w-4 h-4" />Pause</> : <><Play className="w-4 h-4" />{frame.t >= 24 ? 'Replay' : 'Play'}</>}</button>
           <button type="button" onClick={() => { seek(0); setPlaying(true); }} className="nb-btn h-10 px-4 bg-white"><RotateCcw className="w-4 h-4" />Restart</button>
           <div className="flex rounded-full border-[3px] border-[#13204b] overflow-hidden bg-white" role="group" aria-label="Speed">
             {[1, 2, 4].map((v) => <button key={v} type="button" onClick={() => setSpeed(v)} aria-pressed={speed === v} className={cn('px-3 h-[34px] text-xs font-extrabold tnum', speed === v ? 'bg-[#13204b] text-white' : 'hover:bg-[#ffc93c]/40')}>{v}×</button>)}
           </div>
+          <button type="button" onClick={full ? closeFull : openFull} className="nb-btn h-10 px-3 bg-white">{full ? <><X className="w-4 h-4" />Close</> : <><Maximize2 className="w-4 h-4" /><span className="hidden min-[400px]:inline">Full screen</span></>}</button>
           <input type="range" min={0} max={24} step={0.05} value={t} onChange={(e) => seek(Number(e.target.value))} aria-label="Time of day" className="flow-scrub flex-1 min-w-[160px]" />
         </div>
       </div>
+
+  );
+
+  return (
+    <div className="space-y-4">
+      {full ? createPortal(stageEl, document.body) : stageEl}
 
       {/* narration + where the power came from */}
       <div className="grid md:grid-cols-2 gap-4">

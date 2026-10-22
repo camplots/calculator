@@ -1,0 +1,13 @@
+  // The piles of 1 kWh dots at each arm. A dot leaves its node the moment its token sets off and joins the far pile when the token arrives.
+  const spawned = (k: LinkKey) => Math.floor(now[k] + 1e-6);
+  const landed = (k: LinkKey) => Math.max(0, spawned(k) - tokens.filter((x) => x.link === k).length);
+  const many = (n: number, color: string): Dot[] => Array.from({ length: n }, () => ({ color }));
+  const solarMade = now.solarHome + now.solarBatt + now.solarGrid;
+  const solarDots = many(spawned('solarHome') + spawned('solarBatt') + spawned('solarGrid'), SUN);
+  const homeUsed = now.solarHome + now.battHome + now.gridHome;
+  const homeDots = [...many(landed('solarHome'), SUN), ...many(landed('battHome'), BATT), ...many(landed('gridHome'), GRID)];
+  const gridBought = now.gridHome + now.gridBatt;
+  const gridSold = now.solarGrid;
+  const gridDots = [...many(spawned('gridHome') + spawned('gridBatt'), GRID), ...many(landed('solarGrid'), SUN)];
+  const slots = hasBattery && cap > 0 ? Math.ceil(cap) : 0;
+  const battDots: Dot[] = Array.from({ length: slots }, (_, i) => ({ color: BATT, fill: Math.max(0, Math.min(1, soc - i)) }));

@@ -1,0 +1,43 @@
+              {/* solar: a dot for every kWh made so far */}
+              <Card x={690} y={63} w={232} h={cardHeight(84, solarDots.length, 8, 6)} tab={{ color: '#3ba55d', h: 68 }} />
+              <FitText x={722} y={105} size={hasSolar ? 40 : 30} maxW={184} style={bigText}>{hasSolar ? `${solarMade.toFixed(1)} kWh` : 'No solar'}</FitText>
+              {hasSolar && <FitText x={722} y={133} size={22} maxW={184} style={smallText}>{`NOW ${kwTxt(s.pv)}`}</FitText>}
+              <DotField x={722} y={63 + 84} cols={8} maxRows={6} dots={solarDots} />
+
+              {/* home: a dot for every kWh used so far, coloured by where it came from */}
+              <Card x={41} y={541} w={212} h={cardHeight(84, homeDots.length, 7, 6)} tab={{ color: '#f4a21c', h: 68 }} />
+              <FitText x={73} y={583} size={40} maxW={166} style={bigText}>{`${homeUsed.toFixed(1)} kWh`}</FitText>
+              <FitText x={73} y={611} size={22} maxW={166} style={smallText}>{`NOW ${kwTxt(s.load)}`}</FitText>
+              <DotField x={73} y={541 + 84} cols={7} maxRows={6} dots={homeDots} />
+
+              {/* grid: dots bought from it, then dots sold to it */}
+              <Card x={940} y={541} w={240} h={cardHeight(104, gridDots.length, 8, 6)} tab={{ color: '#8b53d6', h: 88 }} />
+              <FitText x={972} y={575} size={22} maxW={194} style={smallText}>{`BOUGHT ${gridBought.toFixed(1)} kWh`}</FitText>
+              <FitText x={972} y={603} size={22} maxW={194} style={smallText}>{`SOLD ${gridSold.toFixed(1)} kWh`}</FitText>
+              <FitText x={972} y={631} size={20} maxW={194} style={smallText}>{exporting ? `NOW SELLING ${kwTxt(s.exportKw)}` : importing ? `NOW BUYING ${kwTxt(gridKw)}` : 'NOW IDLE'}</FitText>
+              <DotField x={972} y={541 + 104} cols={8} maxRows={6} dots={gridDots} />
+
+              {/* what the dot colours mean */}
+              <Card x={263} y={545} w={189} h={110} />
+              {legend.map((r, i) => {
+                const y = 600 + (i - (legend.length - 1) / 2) * 30;
+                return (
+                  <g key={r.label}>
+                    <circle cx={292} cy={y} r={10} fill={r.color} stroke={NAVY} strokeWidth={3} />
+                    <FitText x={314} y={y + 8} size={24} maxW={126} style={smallText}>{r.label}</FitText>
+                  </g>
+                );
+              })}
+
+              {/* battery: a slot for every kWh it can hold, filled to what it holds now */}
+              {hasBattery && (() => {
+                const top = 852 - cardHeight(84, battDots.length, 8, 3);
+                return (
+                  <>
+                    <Card x={690} y={top} w={232} h={852 - top} tab={{ color: '#e5494d', h: 68 }} />
+                    <FitText x={722} y={top + 42} size={40} maxW={184} style={bigText}>{pct !== null ? `${pct}%` : `${soc.toFixed(1)} kWh`}</FitText>
+                    <FitText x={722} y={top + 70} size={22} maxW={184} style={smallText}>{battWord === 'IDLE' ? 'IDLE' : `${battWord} ${kwTxt(battVal)}`}</FitText>
+                    <DotField x={722} y={top + 84} cols={8} maxRows={3} dots={battDots} />
+                  </>
+                );
+              })()}
