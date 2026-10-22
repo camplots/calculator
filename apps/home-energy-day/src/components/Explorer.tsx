@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2 } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Prices, fmtKw, panelKw } from '../lib/optimise';
 import { Slider } from './TouchSlider';
 import { Button } from '@project/components/ui/button';
 import Scene, { Part } from './Scene';
+import EnergyFlow from './EnergyFlow';
+import { cn } from '@project/components/lib/utils';
 import SystemControls from './SystemControls';
 import TariffControls from './TariffControls';
 import { SupplyChart, BatteryChart } from './Charts';
@@ -33,6 +35,19 @@ function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () 
   );
 }
 
+function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'flow' | 'house') => void }) {
+  return (
+    <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-[3px] shadow-[3px_3px_0_#13204b]" role="group" aria-label="How to show your day">
+      {([['flow', 'Energy flow', Workflow], ['house', 'House view', HouseIcon]] as const).map(([k, label, Icon]) => (
+        <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
+          className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#13204b] text-white' : 'text-[#13204b] hover:bg-[#ffc93c]/50')}>
+          <Icon className="w-4 h-4" />{label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Explorer({ s, setS, onReset, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, portal, bookingUrl }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
@@ -48,6 +63,10 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
   const ended = !playing && played >= STEPS - 1;
   const [part, setPart] = useState<Part>('home');
   const [tab, setTab] = useState<'live' | 'setup' | 'results' | 'charts'>('live');
+  // the Energy Flow view only draws this simulated day — every number comes from the same calculator
+  const [view, setView] = useState<'flow' | 'house'>('flow');
+  const flow = view === 'flow';
+  const [jump, setJump] = useState<{ h: number; k: number }>();
   const show = (t: string) => (tab === t ? '' : 'hidden lg:block');
   const set = (p: Partial<Settings>) => setS((prev) => ({ ...prev, ...p }));
   const toggle = () => { if (ended) { setIdx(START); setPlayed(0); } setPlaying((p) => !p); };
@@ -63,11 +82,11 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
   const stages = useMemo(() => milestones(steps, s.cap), [steps, s.cap]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || flow) return;
     if (played >= STEPS - 1) { setPlaying(false); return; }
     const id = setTimeout(() => { setIdx((i) => (i + 1) % STEPS); setPlayed((n) => n + 1); }, 450);
     return () => clearTimeout(id);
-  }, [playing, played]);
+  }, [playing, played, flow]);
 
   const scrub = <div className="flex-1 min-w-0">
     <Slider min={0} max={STEPS - 1} step={1} value={[pos]} onValueChange={([v]) => { setIdx((v + START) % STEPS); setPlaying(false); setPlayed(0); }} aria-label="Time of day" />
@@ -76,21 +95,29 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
 
   return (
     <>
-      <div className="grid lg:grid-cols-[minmax(0,440px)_1fr] gap-3 lg:gap-6 items-start pb-6 lg:pb-24">
-        <div className="contents lg:block lg:sticky lg:top-24 lg:space-y-4">
-          <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>
+      <div className={cn('grid gap-3 lg:gap-6 items-start pb-6 lg:pb-24', !flow && 'lg:grid-cols-[minmax(0,440px)_1fr]')}>
+        <div className={cn('contents lg:block lg:space-y-4', !flow && 'lg:sticky lg:top-24')}>
+          {!flow && <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>}
           <div className="sticky top-14 z-20 -mx-4 px-4 py-2 bg-background/95 backdrop-blur lg:static lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent space-y-2">
-            <div className="flex items-center gap-3 lg:hidden">
+            {!flow && <div className="flex items-center gap-3 lg:hidden">
               <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
               {scrub}
               <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(step.hour)}</span>
-            </div>
+            </div>}
             <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 lg:hidden">
-              {([['live', 'House'], ['charts', 'Charts'], ['setup', 'Tweak'], ['results', 'Results']] as const).map(([k, l]) => (
+              {([['live', flow ? 'Flow' : 'House'], ['charts', 'Charts'], ['setup', 'Tweak'], ['results', 'Results']] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setTab(k)} className={`rounded-lg py-1.5 text-xs font-semibold transition ${tab === k ? 'bg-background shadow text-foreground' : 'text-muted-foreground'}`}>{l}</button>
               ))}
             </div>
           </div>
+          <div className={cn('flex justify-end', show('live'))}><ViewToggle view={view} setView={setView} /></div>
+          {flow && (
+            <div className={show('live')}>
+              <EnergyFlow steps={rotated} tariff={s.tariff} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} cap={s.cap}
+                startHour={START * DT} jumpTo={jump} onStep={(i) => setIdx((i + START) % STEPS)} />
+            </div>
+          )}
+          {!flow && <>
           <div className={`relative max-w-[260px] w-full mx-auto lg:max-w-none ${show('live')}`}>
             <Scene step={step} cap={s.cap} existingPv={s.existingPv} newPv={s.newPv} selected={part} onSelect={setPart} />
             <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur pl-1 pr-3 py-1 shadow">
@@ -108,6 +135,7 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
           </div>
           <div className={tab === 'live' ? '' : 'hidden lg:block'}><LiveStats step={step} t={sofar} cap={s.cap} /></div>
           <div className={show('live')}><DetailCard part={part} s={step} t={sofar} cap={s.cap} /></div>
+          </>}
         </div>
 
         <div className="space-y-4 lg:space-y-6">
@@ -136,7 +164,7 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
             <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
           </div>
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
-            <Timeline items={stages} hour={step.hour} onJump={(h) => { setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
+            <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
           </Section></div>
           <div className={`space-y-6 ${show('charts')}`}>
             <Section tone="chart-2" title="Where power was sourced" note="Demand through the day, coloured by source."><SupplyChart steps={steps} hour={step.hour} /></Section>
@@ -150,13 +178,13 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
         </div>
       </div>
 
-      <div className="hidden lg:block fixed inset-x-0 bottom-0 border-t bg-background/90 backdrop-blur px-4 py-3 z-10">
+      {!flow && <div className="hidden lg:block fixed inset-x-0 bottom-0 border-t bg-background/90 backdrop-blur px-4 py-3 z-10">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <PlayBtn playing={playing} toggle={toggle} />
           {scrub}
           <span className="tnum font-bold w-20 text-right">{fmtTime(step.hour)}</span>
         </div>
-      </div>
+      </div>}
     </>
   );
 }
