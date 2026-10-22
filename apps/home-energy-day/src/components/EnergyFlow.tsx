@@ -98,7 +98,7 @@ function Card({ x, y, w, h, tab }: { x: number; y: number; w: number; h: number;
 }
 
 const sceneText = { fill: NAVY } as const;
-const bigText = { ...sceneText, fontFamily: FONT_DISPLAY } as const;
+const bigText = { ...sceneText, fontFamily: FONT_DISPLAY, fontWeight: 700 } as const;
 const smallText = { ...sceneText, fontFamily: FONT_MONO, fontWeight: 700 } as const;
 
 /** SVG text that squeezes itself to fit `maxW`, in case the font that loads turns out wider than expected. */
@@ -294,6 +294,12 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   const rotated = full && vp.h > vp.w && Math.min(vp.w, vp.h) < 600;
   const effW = rotated ? vp.h : vp.w, effH = rotated ? vp.w : vp.h;
   const rowLayout = full && effW / Math.max(1, effH) > 1.25;
+  // With no battery there is no bottom arm, so crop the empty strip under the house rather than leave a blank band
+  // (the corner leaves move up with the new bottom edge, and the sky gradient is stretched to the shorter picture).
+  const VB_H = hasBattery ? 356.8 : 329;
+  const artDefs = useMemo(() => ART_DEFS.replace('y2="424.8"', `y2="${68 + VB_H}"`), [VB_H]);
+  const artLower = useMemo(() => hasBattery ? ART_LOWER
+    : ART_LOWER.replace('<use href="#ef-leaf"/>', '<use href="#ef-leaf" transform="translate(0 -62)"/>').replace('translate(1200 0) scale(-1 1)', 'translate(1200 -62) scale(-1 1)'), [hasBattery]);
   const sim = useRef({ t: initialHour, tokens: [] as Token[], prev: {} as Record<LinkKey, number>, id: 0 });
   const [frame, setFrame] = useState<{ t: number; tokens: Token[] }>({ t: initialHour, tokens: [] });
 
@@ -410,10 +416,10 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
 
         <div className={cn(full ? 'min-h-0 min-w-0 flex items-center justify-center [container-type:size]' : 'contents', rowLayout && 'col-start-1 row-start-1 row-span-3')}>
         <div className={cn('relative rounded-2xl overflow-hidden border-[3px] border-[#13204b] bg-[#6a3fb0]', !full && 'max-w-[680px] mx-auto mt-2')}
-          style={full ? { width: 'min(100cqw, calc((100cqh - 6px) * 1.3341 + 6px))' } : undefined}>
-          <svg viewBox="68 68 476 356.8" className="block w-full h-auto" role="img" aria-label="Animated flow of energy between solar, the home, the grid and the battery">
-            <defs dangerouslySetInnerHTML={{ __html: ART_DEFS }} />
-            <g dangerouslySetInnerHTML={{ __html: ART_LOWER }} />
+          style={full ? { width: `min(100cqw, calc((100cqh - 6px) * ${(476 / VB_H).toFixed(4)} + 6px))` } : undefined}>
+          <svg viewBox={`68 68 476 ${VB_H}`} className="block w-full h-auto" role="img" aria-label="Animated flow of energy between solar, the home, the grid and the battery">
+            <defs dangerouslySetInnerHTML={{ __html: artDefs }} />
+            <g dangerouslySetInnerHTML={{ __html: artLower }} />
             {hasBattery && <g dangerouslySetInnerHTML={{ __html: ART_BATT_BEAM }} />}
 
             <g transform={DESIGN}>
@@ -492,7 +498,9 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
             </g>
           </svg>
           <button type="button" onClick={full ? closeFull : openFull} aria-label={full ? 'Close full screen' : 'Full screen'}
-            className="absolute right-2 bottom-2 grid place-items-center w-9 h-9 rounded-full border-[3px] border-[#13204b] bg-white/90 hover:bg-[#ffc93c]">
+            className={cn('absolute bottom-2 grid place-items-center w-9 h-9 rounded-full border-[3px] border-[#13204b] bg-white/90 hover:bg-[#ffc93c]',
+              // with no battery the picture is cropped short, so the corner would sit on the grid card: use the free space under the house
+              hasBattery ? 'right-2' : 'left-1/2 -translate-x-1/2')}>
             {full ? <X className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
         </div>

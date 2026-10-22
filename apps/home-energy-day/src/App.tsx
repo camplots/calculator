@@ -87,6 +87,20 @@ export default function App() {
     if (!chosen) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
     setUnlockOpen(true);
   };
+  /** Forward button: if something still needs an answer, take the visitor to it and shake it, rather than sitting there greyed out. */
+  const next = () => {
+    if (errors.length > 0) {
+      const el = document.querySelector<HTMLElement>('[data-needs-answer]');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge');
+        window.setTimeout(() => el.classList.remove('nudge'), 700);
+      }
+      toast(errors[0]);
+      return;
+    }
+    go(stage + 1);
+  };
   const uploading = stage === 0 && entry === 'upload';
   const toForm = (r: UploadResult | null) => { setSource(r); setEntry('manual'); setVisitedForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const cur = uploading
@@ -164,9 +178,9 @@ export default function App() {
             <div className="flex items-center justify-between gap-3">
               <Button variant="ghost" size="sm" className="sm:h-10 sm:px-4" onClick={() => go(stage - 1)} disabled={stage === 0}><ArrowLeft className="w-4 h-4 mr-1" />Back</Button>
               {stage === 0 && (errors.length > 0
-                ? <p className="text-xs text-destructive text-right flex-1 line-clamp-2">{errors[0]}</p>
+                ? <p className="text-xs sm:text-sm font-bold text-[#b42318] text-right flex-1 line-clamp-2"><span className="uppercase tracking-wide">Still needed: </span>{errors[0]}</p>
                 : <p className="sm:hidden text-xs text-muted-foreground text-center flex-1 tnum">Bill <b className="text-foreground">${total.toFixed(2)}</b></p>)}
-              {stage < 2 && <Button className="sm:h-11 sm:px-8" onClick={() => go(stage + 1)} disabled={errors.length > 0}><span className="sm:hidden">{stage === 0 ? 'Build my profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'Replicate my energy profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
+              {stage < 2 && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'Build my profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'Replicate my energy profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
             </div>
           </div>
         )}

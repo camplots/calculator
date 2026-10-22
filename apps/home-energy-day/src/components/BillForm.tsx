@@ -145,12 +145,14 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
           </div>
         </Block>
 
-        <div className={cn('rounded-2xl border-2 bg-card p-4 sm:p-5', b.hasSolar == null && 'glow-pulse')}>
-          <p className="font-serif text-lg font-bold flex items-center gap-2"><SunMedium className="w-5 h-5 text-amber-500" />Do you have existing solar?</p>
-          <div className="flex gap-2 mt-3">
-            <Button variant={b.hasSolar === true ? 'default' : 'outline'} onClick={() => up({ hasSolar: true, existingPv: b.existingPv || 6.6 })}>Yes</Button>
-            <Button variant={b.hasSolar === false ? 'default' : 'outline'} onClick={() => up({ hasSolar: false, existingPv: 0, exported: 0 })}>No</Button>
+        <div className={cn('rounded-2xl border-[3px] bg-card p-5 sm:p-6 text-center', b.hasSolar == null ? 'glow-pulse bg-[#fff7d1]' : 'border-border')} role="group" aria-label="Do you have existing solar?" aria-required="true" {...(b.hasSolar == null ? { 'data-needs-answer': '' } : {})}>
+          {b.hasSolar == null && <span className="inline-block mb-2 rounded-full bg-[#13204b] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1">Your answer is needed</span>}
+          <p className="font-serif text-xl sm:text-2xl font-bold flex items-center justify-center gap-2"><SunMedium className="w-6 h-6 text-amber-500" />Do you have existing solar?</p>
+          <div className="flex justify-center gap-3 sm:gap-4 mt-4">
+            <Button className="h-14 min-w-[8.5rem] flex-1 max-w-[11rem] text-lg font-bold border-2 border-[#13204b]" variant={b.hasSolar === true ? 'default' : 'outline'} onClick={() => up({ hasSolar: true, existingPv: b.existingPv || 6.6 })}>Yes</Button>
+            <Button className="h-14 min-w-[8.5rem] flex-1 max-w-[11rem] text-lg font-bold border-2 border-[#13204b]" variant={b.hasSolar === false ? 'default' : 'outline'} onClick={() => up({ hasSolar: false, existingPv: 0, exported: 0 })}>No</Button>
           </div>
+          <p className="text-xs text-muted-foreground mt-3">{b.hasSolar == null ? 'Tap Yes or No to carry on.' : 'Tap to change your answer.'}</p>
         </div>
 
         {b.hasSolar && (

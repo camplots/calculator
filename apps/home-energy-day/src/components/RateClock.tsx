@@ -49,6 +49,7 @@ export function RateDial({ hours, flat, onMark, brush, window, hand, className, 
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const dragging = useRef(false);
+  const tap = useRef<{ x: number; y: number; h: number | null } | null>(null);
   const wedges = useRef<(SVGPathElement | null)[]>([]);
   const [hot, setHot] = useState<number | null>(null);
   const [focus, setFocus] = useState(0);
@@ -80,11 +81,25 @@ export function RateDial({ hours, flat, onMark, brush, window, hand, className, 
   return (
     <svg ref={ref} viewBox="0 0 420 420" role={editable ? 'group' : 'img'}
       aria-label={editable ? 'Rate clock — choose a bracket, then tap or drag around the clock to mark its hours' : 'Rate clock showing which bracket each hour of the day is billed in'}
-      className={cn('block w-full h-auto select-none', editable && 'touch-none cursor-pointer', className)}
-      onPointerDown={editable ? (e) => { dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); const h = probe(e); if (h !== null) onMark!(h); } : undefined}
-      onPointerMove={editable ? (e) => { const h = probe(e); if (dragging.current && h !== null) onMark!(h); } : undefined}
-      onPointerUp={editable ? () => { dragging.current = false; } : undefined}
-      onPointerCancel={editable ? () => { dragging.current = false; setHot(null); } : undefined}
+      className={cn('block w-full h-auto select-none', editable && 'touch-manipulation cursor-pointer', className)}
+      // Fingers: a tap marks an hour, but a swipe that starts on the dial scrolls the page (it must never trap the scroll).
+      // Mouse and pen: tap or drag around the dial to paint hours.
+      onPointerDown={editable ? (e) => {
+        if (e.pointerType === 'touch') { tap.current = { x: e.clientX, y: e.clientY, h: hourAt(e) }; return; }
+        dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); const h = probe(e); if (h !== null) onMark!(h);
+      } : undefined}
+      onPointerMove={editable ? (e) => {
+        if (e.pointerType === 'touch') {
+          if (tap.current && Math.hypot(e.clientX - tap.current.x, e.clientY - tap.current.y) > 8) tap.current = null;
+          return;
+        }
+        const h = probe(e); if (dragging.current && h !== null) onMark!(h);
+      } : undefined}
+      onPointerUp={editable ? (e) => {
+        if (e.pointerType === 'touch') { const t = tap.current; tap.current = null; if (t && t.h !== null) onMark!(t.h); return; }
+        dragging.current = false;
+      } : undefined}
+      onPointerCancel={editable ? () => { dragging.current = false; tap.current = null; setHot(null); } : undefined}
       onPointerLeave={editable ? () => { if (!dragging.current) setHot(null); } : undefined}>
       {/* hard shadow under the dial */}
       <circle cx={C + 6} cy={C + 7} r={R_OUT + 1} fill={NAVY} opacity={0.18} />
@@ -136,12 +151,12 @@ export function RateDial({ hours, flat, onMark, brush, window, hand, className, 
       <circle cx={C} cy={C} r={R_HUB - 10} fill="none" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={1.5} strokeDasharray="2 5" />
       {hot !== null && hotP ? (
         <g textAnchor="middle" style={{ pointerEvents: 'none' }}>
-          <text x={C} y={C - 4} fontSize={27} fill="#ffc93c" style={{ fontFamily: 'var(--font-display)' }}>{hourLabel(hot)}</text>
+          <text x={C} y={C - 4} fontSize={27} fontWeight={700} fill="#ffc93c" style={{ fontFamily: 'var(--font-display)' }}>{hourLabel(hot)}</text>
           <text x={C} y={C + 20} fontSize={11} fontWeight={700} fill={PERIOD_META[hotP].color} style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>{PERIOD_META[hotP].label.toUpperCase()}</text>
         </g>
       ) : (
         <g textAnchor="middle" style={{ pointerEvents: 'none' }}>
-          <text x={C} y={C + 6} fontSize={40} fill="#ffc93c" style={{ fontFamily: 'var(--font-display)' }}>24hr</text>
+          <text x={C} y={C + 6} fontSize={40} fontWeight={700} fill="#ffc93c" style={{ fontFamily: 'var(--font-display)' }}>24hr</text>
           <text x={C} y={C + 26} fontSize={10.5} fontWeight={700} fill="#ffffff" style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.2em' }}>RATE CLOCK</text>
         </g>
       )}

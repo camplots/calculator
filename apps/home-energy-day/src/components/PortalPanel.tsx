@@ -72,7 +72,7 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
             <span>{CONSENT_TEXT}</span>
           </label>
           {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
-          <Button className="w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving and preparing your report…</> : 'Unlock my Portal'}</Button>
+          <Button className="btn-go w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving and preparing your report…</> : 'Unlock my Portal'}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -110,7 +110,7 @@ export default function PortalPanel({ lead, onOpen }: { lead: Lead | null; onOpe
           <p className="text-sm text-muted-foreground mt-1">Enter your details and your energy profile, figures and report are saved to your own Watts Better Portal. That opens the battery comparison and the full solution, with your plan, battery and installer details all taken into account.</p>
         </div>
       </div>
-      <Button className="mt-4 w-full sm:w-auto" onClick={onOpen}>Unlock my Portal</Button>
+      <Button className="btn-go mt-4 w-full sm:w-auto" onClick={onOpen}>Unlock my Portal</Button>
     </div>
   );
 }

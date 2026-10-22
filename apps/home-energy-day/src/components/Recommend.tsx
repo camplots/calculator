@@ -34,7 +34,7 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
 function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; main?: boolean; onPick: () => void }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
-    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 shrink-0 w-full snap-start', main ? 'bg-[#fff0a8]' : 'bg-white')}>
+    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 shrink-0 w-full snap-start', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
@@ -159,7 +159,7 @@ export default function Recommend({ home, lead, onExplore, onUnlock, onPreview }
             <p>There are a number of other things to weigh up before choosing a system: <b>battery brands</b>, <b>choice of installer</b>, <b>compatibility with energy plans</b>, <b>your existing set-up</b> (meter box, switchboard, inverter), and more.</p>
             <p className="rounded-xl bg-primary text-primary-foreground p-3"><b className="text-accent">Schedule a 15-min Chat</b> after exploring to go through your options in detail — it’s free, with no obligation.</p>
           </div>
-          <Button className="w-full" onClick={() => { if (pending) onExplore(pending.o, pending.t, prices); setPending(null); }}>
+          <Button className="btn-go w-full" onClick={() => { if (pending) onExplore(pending.o, pending.t, prices); setPending(null); }}>
             Continue to explore <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </DialogContent>

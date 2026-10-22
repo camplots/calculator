@@ -65,7 +65,7 @@ function ChatForm({ summary, billYear, onDone }: { summary: string; billYear: nu
         </Select>
       </Field>
       <Field id="q" label="Anything you’d like to cover? (optional)"><Textarea id="q" rows={3} value={f.questions} onChange={(e) => up({ questions: e.target.value })} /></Field>
-      <Button className="w-full" onClick={submit} disabled={busy || (touched && !check.success)}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continue to pick a time'}</Button>
+      <Button className="btn-go w-full" onClick={submit} disabled={busy || (touched && !check.success)}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continue to pick a time'}</Button>
       <p className="text-[11px] text-muted-foreground text-center">Next, choose a time in our booking calendar. No cost, no obligation.</p>
     </div>
   );

@@ -29,9 +29,9 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift
   const unlocked = !!lead;
   const cta = unlocked
     ? (lead.portalUrl
-      ? <Button asChild className="w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+      ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
       : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>)
-    : <Button className="w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Unlock my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>;
+    : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Unlock my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>;
 
   return (
     <section className="rounded-2xl border-[3px] border-[#13204b] bg-[#ddd2ff] shadow-[5px_5px_0_#13204b] p-4 sm:p-5 space-y-4">

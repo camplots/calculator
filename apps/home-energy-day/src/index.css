@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -56,8 +56,8 @@
     --chart-4: 205 80% 76%;
     --chart-5: 262 55% 80%;
     --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
-    --font-serif: 'Anton', 'Arial Narrow', Impact, sans-serif;
-    --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;
+    --font-serif: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --accent-ink: 340 78% 42%;
     --font-mono: 'Space Mono', ui-monospace, monospace;
     --chart-1-ink: 16 70% 42%;
@@ -127,18 +127,19 @@
 }
 body { font-weight: 500; }
 
-/* Anton only has one weight — never fake a bold */
+/* Headline face: Barlow Condensed Bold — still compact, but with open letter shapes that stay readable at small sizes */
 .font-serif, .font-display {
   font-family: var(--font-display);
-  font-weight: 400 !important;
+  font-weight: 700 !important;
   font-synthesis: none;
-  letter-spacing: 0.01em !important;
+  letter-spacing: 0.025em !important;
   line-height: 1.08;
 }
 .font-mono { letter-spacing: 0.04em; }
 
 /* 3D headline: a hard coloured copy behind the letters */
-.h-3d { text-transform: uppercase; text-shadow: 3px 3px 0 var(--h3d, #ff8fb1); line-height: 1; }
+.h-3d { text-transform: uppercase; line-height: 1; }
+/* only on bigger screens: on a phone the offset copy is too small to read as an effect and just muddies the letters */
 @media (min-width: 768px) { .h-3d { text-shadow: 5px 5px 0 var(--h3d, #ff8fb1); } }
 
 /* eyebrow pill */
@@ -199,6 +200,31 @@ button.inline-flex.bg-primary:disabled { background-color: #8a93b4; border-color
 .nb-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--navy); }
 .nb-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
 .nb-btn svg { width: 1rem; height: 1rem; }
+
+/* The "do this next" button: electric orange with a slow pulse, so it's obvious what to press to carry on.
+   .btn-wait = something still needs answering first: paler and still, but it stays tappable and takes the visitor to the gap. */
+button.inline-flex.btn-go, a.inline-flex.btn-go {
+  background-color: #ff6a13; color: var(--navy);
+  border: 3px solid var(--navy); box-shadow: 4px 4px 0 var(--navy);
+  animation: go-pulse 2.2s ease-out infinite;
+}
+button.inline-flex.btn-go:hover:not(:disabled), a.inline-flex.btn-go:hover { background-color: #ff8238; }
+button.inline-flex.btn-go:disabled { animation: none; }
+button.inline-flex.btn-go.btn-wait { background-color: #ffe3d0; color: rgba(19, 32, 75, 0.7); border-style: dashed; box-shadow: 3px 3px 0 rgba(19, 32, 75, 0.35); animation: none; }
+@keyframes go-pulse {
+  0% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 0 rgba(255, 106, 19, 0.7); }
+  70%, 100% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 14px rgba(255, 106, 19, 0); }
+}
+/* the recommended system: a soft, slow glow so it reads as the pick without shouting */
+@keyframes rec-pulse {
+  0%, 100% { box-shadow: 5px 5px 0 #13204b, 0 0 0 0 rgba(255, 176, 0, 0); transform: scale(1); }
+  50% { box-shadow: 5px 5px 0 #13204b, 0 0 26px 8px rgba(255, 176, 0, 0.55); transform: scale(1.012); }
+}
+.rec-pulse { animation: rec-pulse 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .rec-pulse { animation: none; } }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.nudge { animation: nudge 0.55s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { button.inline-flex.btn-go, a.inline-flex.btn-go, .nudge { animation: none; } }
 
 /* fields */
 input.border-input, textarea.border-input, select.border-input {

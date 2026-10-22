@@ -158,7 +158,7 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
           <div className="flex items-center gap-3 rounded-2xl border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[4px_4px_0_#13204b] p-3 sm:p-3.5">
             <span className="grid place-items-center w-10 h-10 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] shrink-0"><PlugZap className="w-5 h-5" /></span>
             <p className="text-sm flex-1 leading-snug"><b>Next: your electricity plan.</b> These results use the plan you’re on today. See how different plans and batteries could change them.</p>
-            <Button size="sm" onClick={onNext}>Continue<ArrowRight className="w-4 h-4 ml-1" /></Button>
+            <Button size="sm" className="btn-go" onClick={onNext}>Continue<ArrowRight className="w-4 h-4 ml-1" /></Button>
           </div>
           <BookChat bookingUrl={bookingUrl} highlight={reportDone} billYear={billDaily * 365}
             summary={`${s.existingPv > 0 ? `Existing ${s.existingPv} kW solar. ` : ''}Chosen: +${fmtKw(s.newPv)} kW solar, ${fmtKw(s.cap)} kWh battery${s.cap > 0 ? `, ${s.inverter} kW inverter` : ''}. Recommended: +${fmtKw(rec.newPv)} kW solar, ${fmtKw(rec.cap)} kWh battery${rec.cap > 0 ? `, ${rec.inverter} kW inverter` : ''}. Current cost ~$${billDaily.toFixed(2)}/day.`} />
