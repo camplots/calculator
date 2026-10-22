@@ -4,20 +4,7 @@ import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Bill } from '../lib/bill';
 import { UploadResult, useBillUpload } from './BillUpload';
-import { BrandMark, Wordmark } from './Brand';
-
-/** Soft pastel wash behind the landing page (peach, sky, butter, mint and lavender). */
-export function LandingBackdrop() {
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[820px] -z-10 overflow-hidden">
-      <div className="absolute -top-28 -left-24 w-[440px] h-[440px] rounded-full bg-[hsl(var(--chart-1)/0.42)] blur-3xl" />
-      <div className="absolute top-8 -right-24 w-[420px] h-[420px] rounded-full bg-[hsl(var(--chart-4)/0.4)] blur-3xl" />
-      <div className="absolute top-72 left-[18%] w-[380px] h-[380px] rounded-full bg-[hsl(var(--chart-2)/0.32)] blur-3xl" />
-      <div className="absolute top-96 right-[16%] w-[360px] h-[360px] rounded-full bg-[hsl(var(--chart-3)/0.4)] blur-3xl" />
-      <div className="absolute top-[30rem] -left-16 w-[320px] h-[320px] rounded-full bg-[hsl(var(--chart-5)/0.34)] blur-3xl" />
-    </div>
-  );
-}
+import { SunBurst } from './Brand';
 
 const READS = [
   'Usage in each time bracket (kWh)',
@@ -27,10 +14,30 @@ const READS = [
 ];
 
 const STEPS = [
-  { n: 1, icon: FileUp, title: 'Upload your bill', body: 'A PDF or photo of your latest electricity bill.', bg: '--chart-1', ink: '--chart-1-ink' },
-  { n: 2, icon: LineChart, title: 'We map your energy profile', body: 'Built from your own usage and prices.', bg: '--chart-3', ink: '--chart-3-ink' },
-  { n: 3, icon: Sparkles, title: 'See your best upgrade', body: 'Compare systems, savings and payback.', bg: '--chart-4', ink: '--chart-4-ink' },
+  { n: '01', icon: FileUp, title: 'Upload your bill', body: 'A PDF or photo of your latest electricity bill.', bg: 'bg-[#ffd1e0]', sh: 'sh-navy' },
+  { n: '02', icon: LineChart, title: 'We map your energy profile', body: 'Built from your own usage and prices — shown as a chart or as a day of energy flow.', bg: 'bg-[#c9f3dc]', sh: 'sh-navy' },
+  { n: '03', icon: Sparkles, title: 'See your best upgrade', body: 'Compare systems, savings and payback.', bg: 'bg-[#ddd2ff]', sh: 'sh-navy' },
 ];
+
+const BAND = ['Free to use', 'No obligation', 'Brisbane solar consultant', 'Honest numbers', 'Built from your own bill'];
+
+function Marquee() {
+  const items = [...BAND, ...BAND];
+  const run = (k: string) => (
+    <div key={k} className="flex items-center shrink-0" aria-hidden={k === 'b' ? true : undefined}>
+      {items.map((t, i) => (
+        <span key={i} className="flex items-center gap-5 pr-5 font-display uppercase text-xl sm:text-2xl text-[#13204b] whitespace-nowrap">
+          {t}<i className="inline-block w-3 h-3 rounded-full bg-[#13204b]" />
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <div className="bg-[#ffc93c] border-y-4 border-[#13204b] py-2.5 overflow-hidden">
+      <div className="marquee-track">{run('a')}{run('b')}</div>
+    </div>
+  );
+}
 
 /** The first thing a visitor sees: the Watts Better welcome and a bill upload. Typing the figures in is the alternative. */
 export default function UploadStart({ b, set, onResult, onManual, onBack }: {
@@ -39,71 +46,92 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
   const { ref, working, onFile, choose } = useBillUpload(b, set, onResult);
   const [drag, setDrag] = useState(false);
   return (
-    <div className="max-w-4xl mx-auto pb-10">
-      {/* brand hero */}
-      <section className="text-center pt-6 sm:pt-12 pb-7 sm:pb-9">
-        <span className="inline-flex items-center rounded-full bg-[hsl(var(--chart-2)/0.55)] text-[hsl(var(--chart-2-ink))] px-3.5 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em]">Free solar &amp; battery planner</span>
-        <div className="mt-5 flex items-center justify-center gap-3 sm:gap-4">
-          <BrandMark className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl sm:rounded-[1.25rem]" iconClass="w-7 h-7 sm:w-9 sm:h-9" />
-          <Wordmark className="text-4xl sm:text-6xl leading-none" />
-        </div>
-        <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight mt-6 sm:mt-7 leading-snug max-w-2xl mx-auto">See what solar and a battery could save you</h1>
-        <p className="text-sm sm:text-lg text-muted-foreground mt-3 max-w-xl mx-auto">
-          Upload your latest electricity bill. We’ll map your energy profile, then test hundreds of solar and battery combinations to find the best upgrade for your home.
-        </p>
-      </section>
+    <div>
+      {/* hero */}
+      <section className="relative overflow-hidden bg-[#13204b] text-white">
+        <SunBurst className="hidden lg:block pointer-events-none absolute -right-28 -top-24 w-[620px] max-w-none" />
+        <div className="relative max-w-6xl mx-auto px-4 pt-8 pb-14 sm:pt-14 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-9 lg:gap-12 items-center">
+          <div>
+            <span className="nb-pill bg-[#ffc93c]">Free solar &amp; battery planner</span>
+            <h1 className="font-display h-3d on-navy text-[2.9rem] leading-[0.98] sm:text-7xl mt-4 text-white" style={{ ['--h3d' as string]: '#ff8fb1' }}>
+              See what solar and a battery could <span className="text-[#ffc93c]">save you</span>
+            </h1>
+            <p className="text-base sm:text-xl text-white/85 font-semibold mt-5 max-w-xl">
+              Upload your latest electricity bill. We’ll map your energy profile, then test hundreds of solar and battery combinations to find the best upgrade for your home.
+            </p>
+          </div>
 
-      {/* upload */}
-      <div
-        className={cn('rounded-[1.75rem] sm:rounded-[2rem] border-2 border-dashed p-6 sm:p-10 text-center transition-colors max-w-2xl mx-auto bg-white/75 backdrop-blur shadow-[var(--shadow-soft)]',
-          drag ? 'border-[hsl(var(--chart-1-ink))] bg-[hsl(var(--chart-1)/0.25)]' : 'border-[hsl(var(--chart-1)/0.85)]')}
-        onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-        onDrop={(e) => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files?.[0]); }}>
-        <span className="mx-auto grid place-items-center w-16 h-16 rounded-2xl bg-[hsl(var(--chart-1)/0.45)] text-[hsl(var(--chart-1-ink))]"><FileUp className="w-8 h-8" /></span>
-        <h2 className="font-serif text-xl sm:text-2xl font-bold mt-4 leading-tight">Upload your electricity bill</h2>
-        <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-md mx-auto">
-          We’ll read the figures for you — you can check and change anything before we build your energy profile.
-        </p>
-        <button type="button" onClick={choose} disabled={working}
-          className="mt-5 inline-flex items-center justify-center h-12 px-8 rounded-full text-base font-bold bg-[hsl(var(--chart-1))] text-[hsl(16_55%_16%)] shadow-md hover:bg-[hsl(var(--chart-1)/0.82)] active:scale-[0.98] transition disabled:opacity-60">
-          {working ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Reading your bill…</> : <><FileUp className="w-5 h-5 mr-2" />Choose a file</>}
-        </button>
-        <p className="text-xs text-muted-foreground mt-2.5">PDF or photo · or drag and drop it here</p>
-        <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-      </div>
-
-      {/* how it works */}
-      <div className="grid sm:grid-cols-3 gap-3 mt-8 sm:mt-10">
-        {STEPS.map((s) => (
-          <div key={s.n} className="rounded-2xl p-4 flex sm:block items-center gap-3.5 border border-white/70 shadow-sm" style={{ background: `hsl(var(${s.bg}) / 0.28)` }}>
-            <span className="grid place-items-center w-11 h-11 rounded-xl bg-white/80 shrink-0" style={{ color: `hsl(var(${s.ink}))` }}><s.icon className="w-5 h-5" /></span>
-            <div className="sm:mt-3">
-              <p className="font-serif font-bold leading-tight" style={{ color: `hsl(var(${s.ink}))` }}>{s.n}. {s.title}</p>
-              <p className="text-sm text-foreground/70 mt-0.5">{s.body}</p>
+          <div
+            className={cn('relative nb-card bg-white p-5 sm:p-8 text-center transition-transform', drag && '-translate-y-1')}
+            style={{ ['--nb-shadow' as string]: '#ffc93c' }}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files?.[0]); }}>
+            <div className={cn('rounded-2xl border-[3px] border-dashed border-[#13204b] px-4 py-7 sm:py-9 transition-colors', drag ? 'bg-[#fff0a8]' : 'bg-[#fff7d1]')}>
+              <span className="mx-auto grid place-items-center w-16 h-16 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] shadow-[3px_3px_0_#13204b] text-[#13204b]"><FileUp className="w-8 h-8" /></span>
+              <h2 className="font-display text-3xl sm:text-4xl uppercase mt-4 text-[#13204b]">Upload your electricity bill</h2>
+              <p className="text-sm sm:text-base text-[#13204b]/80 font-semibold mt-2 max-w-sm mx-auto">
+                We’ll read the figures for you — you can check and change anything before we build your energy profile.
+              </p>
+              <button type="button" onClick={choose} disabled={working} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base mt-5 disabled:opacity-60">
+                {working ? <><Loader2 className="animate-spin" />Reading your bill…</> : <><FileUp />Choose a file</>}
+              </button>
+              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">PDF or photo · or drag and drop it here</p>
+              <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      </section>
+
+      <Marquee />
+
+      {/* how it works */}
+      <section className="bg-[#c9e8ff]">
+        <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16">
+          <span className="nb-pill">How it works</span>
+          <h2 className="font-display h-3d text-4xl sm:text-6xl mt-3 text-[#13204b]">Three steps to your best upgrade</h2>
+          <div className="grid md:grid-cols-3 gap-5 sm:gap-6 mt-8">
+            {STEPS.map((s) => (
+              <div key={s.n} className={cn('nb-card p-5 sm:p-6', s.bg, s.sh)}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-display text-7xl sm:text-8xl leading-none text-[#13204b]">{s.n}</p>
+                  <span className="grid place-items-center w-12 h-12 rounded-full bg-white border-[3px] border-[#13204b] text-[#13204b]"><s.icon className="w-6 h-6" /></span>
+                </div>
+                <div className="border-t-4 border-[#13204b] mt-3 pt-3">
+                  <p className="font-display text-2xl sm:text-3xl uppercase text-[#13204b]">{s.title}</p>
+                  <p className="text-sm sm:text-base font-semibold text-[#13204b]/80 mt-1.5">{s.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* what we need + manual entry */}
-      <div className="grid sm:grid-cols-2 gap-3 mt-3">
-        <div className="rounded-2xl p-4 sm:p-5 border border-white/70 shadow-sm" style={{ background: 'hsl(var(--chart-3) / 0.22)' }}>
-          <p className="text-sm font-bold text-[hsl(var(--chart-3-ink))]">What we need from your bill</p>
-          <ul className="mt-2 space-y-1.5">
-            {READS.map((r) => <li key={r} className="flex gap-2 text-sm"><span className="grid place-items-center w-5 h-5 rounded-full bg-white/80 text-[hsl(var(--chart-3-ink))] shrink-0 mt-0.5"><Check className="w-3 h-3" /></span>{r}</li>)}
-          </ul>
-          <p className="text-xs text-foreground/65 mt-3">Your bill has personal details on it. We only need the figures above, so feel free to cover your name and address.</p>
-        </div>
-        <div className="rounded-2xl p-4 sm:p-5 border border-white/70 shadow-sm flex flex-col justify-center text-center" style={{ background: 'hsl(var(--chart-5) / 0.26)' }}>
-          <p className="text-sm font-bold text-[hsl(var(--chart-5-ink))]">Don’t have your bill handy?</p>
-          <p className="text-sm text-foreground/70 mt-1">You can type the figures in instead.</p>
-          <div>
-            <Button variant="outline" className="mt-3 rounded-full bg-white/80 border-white hover:bg-white" onClick={onManual}><Pencil className="w-4 h-4 mr-2" />Enter my figures manually</Button>
+      <section className="bg-[#ffd1e0] border-t-4 border-[#13204b]">
+        <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16 grid md:grid-cols-2 gap-5 sm:gap-6">
+          <div className="nb-card bg-white p-5 sm:p-7 sh-navy">
+            <span className="nb-pill bg-[#c9f3dc]">What we need</span>
+            <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">From your bill</h3>
+            <ul className="mt-4 space-y-2.5">
+              {READS.map((r) => <li key={r} className="flex gap-3 text-sm sm:text-base font-semibold"><span className="grid place-items-center w-6 h-6 rounded-full bg-[#6fe0b0] border-2 border-[#13204b] text-[#13204b] shrink-0 mt-0.5"><Check className="w-3.5 h-3.5" strokeWidth={3} /></span>{r}</li>)}
+            </ul>
+            <p className="text-xs sm:text-sm text-[#13204b]/70 font-semibold mt-4">Your bill has personal details on it. We only need the figures above, so feel free to cover your name and address.</p>
           </div>
-          {onBack && <div className="mt-2"><Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="w-4 h-4 mr-1" />Back to the figures I entered</Button></div>}
+          <div className="nb-card bg-[#ffc93c] p-5 sm:p-7 sh-navy flex flex-col justify-center text-center md:text-left">
+            <span className="nb-pill bg-white self-center md:self-start">No bill handy?</span>
+            <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">Type the figures in instead</h3>
+            <p className="text-sm sm:text-base font-semibold text-[#13204b]/85 mt-2">Takes a couple of minutes — you only need the numbers from the usage section of a recent bill.</p>
+            <div className="mt-5 flex flex-wrap gap-3 justify-center md:justify-start">
+              <Button variant="outline" size="lg" className="h-11" onClick={onManual}><Pencil className="w-4 h-4" />Enter my figures manually</Button>
+              {onBack && <Button variant="ghost" size="sm" className="h-11" onClick={onBack}><ArrowLeft className="w-4 h-4" />Back to the figures I entered</Button>}
+            </div>
+          </div>
         </div>
-      </div>
-      <p className="text-center text-xs text-muted-foreground mt-8">Watts Better · Brisbane solar &amp; battery planner</p>
+      </section>
+
+      <footer className="bg-[#13204b] text-white/80">
+        <div className="max-w-6xl mx-auto px-4 py-6 text-center text-xs sm:text-sm font-mono font-bold uppercase tracking-widest">Watts Better · Brisbane solar &amp; battery planner</div>
+      </footer>
     </div>
   );
 }

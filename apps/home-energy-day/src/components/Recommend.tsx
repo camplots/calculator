@@ -32,7 +32,7 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
 function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; main?: boolean; onPick: () => void }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
-    <div className={cn('rounded-2xl border p-3.5 sm:p-4 shrink-0 w-full snap-start', main ? 'border-accent/60 bg-gradient-to-br from-accent/15 to-transparent' : 'bg-muted/40')}>
+    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 shrink-0 w-full snap-start', main ? 'bg-[#fff0a8]' : 'bg-white')}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
@@ -152,9 +152,9 @@ export default function Recommend({ home, onExplore }: { home: Home; onExplore: 
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* step 1: a required choice — the rest of the page appears once it's made */}
-      <section className={cn('rounded-2xl border-[3px] p-4 sm:p-5 lg:p-6 shadow-[var(--shadow-soft)] transition-colors', allowGc ? 'border-sky-500 bg-sky-500/10' : 'border-sky-500/70 bg-gradient-to-br from-sky-500/15 via-sky-500/5 to-transparent', mode === null && 'glow-pulse')}>
+      <section className={cn('rounded-2xl border-[3px] border-[#13204b] p-4 sm:p-5 lg:p-6 shadow-[5px_5px_0_#13204b] transition-colors', allowGc ? 'bg-[#bfe0ff]' : 'bg-[#d6ecff]', mode === null && 'glow-pulse')}>
         <div className="flex gap-3">
-          <span className="grid place-items-center w-11 h-11 rounded-xl bg-sky-500 text-white shrink-0 shadow-md"><PlugZap className="w-6 h-6" /></span>
+          <span className="grid place-items-center w-11 h-11 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] text-[#13204b] shrink-0"><PlugZap className="w-6 h-6" /></span>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-700">{mode === null ? 'Choose one to see your systems' : 'How your battery charges'}</p>
             <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight">Bi-directional charging</h3>
@@ -164,8 +164,8 @@ export default function Recommend({ home, onExplore }: { home: Home; onExplore: 
         <div className="grid sm:grid-cols-2 gap-2.5 mt-4" role="radiogroup" aria-label="Bi-directional charging">
           {OPTIONS.map((x) => (
             <button key={x.m} type="button" role="radio" aria-checked={mode === x.m} onClick={() => choose(x.m)}
-              className={cn('rounded-xl border-2 p-3.5 text-left transition-colors flex gap-3', mode === x.m ? 'border-sky-500 bg-sky-500/15 ring-1 ring-sky-500' : 'border-border bg-card hover:bg-muted')}>
-              <span className={cn('grid place-items-center w-5 h-5 rounded-full border-2 shrink-0 mt-0.5', mode === x.m ? 'border-sky-500 bg-sky-500 text-white' : 'border-muted-foreground/40')}>{mode === x.m && <Check className="w-3 h-3" />}</span>
+              className={cn('rounded-xl border-2 p-3.5 text-left transition-colors flex gap-3', mode === x.m ? 'border-[#13204b] bg-[#fff0a8] shadow-[3px_3px_0_#13204b]' : 'border-[#13204b]/40 bg-card hover:bg-muted')}>
+              <span className={cn('grid place-items-center w-5 h-5 rounded-full border-2 shrink-0 mt-0.5', mode === x.m ? 'border-[#13204b] bg-[#13204b] text-white' : 'border-muted-foreground/40')}>{mode === x.m && <Check className="w-3 h-3" />}</span>
               <span><span className="block font-semibold text-sm">{x.title}</span><span className="block text-xs text-muted-foreground mt-0.5">{x.body}</span></span>
             </button>
           ))}

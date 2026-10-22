@@ -275,9 +275,11 @@ export const SOURCES = [
   { key: 'gridHome', label: 'Grid, straight to home', color: 'hsl(var(--chart-5))' },
 ] as const;
 
+/** Rate colours — the same red / amber / teal everywhere (rate clock, charts, tables and the PDF report). */
 export const PERIOD_META: Record<Period | 'flat', { label: string; cls: string; color: string }> = {
-  peak: { label: 'Peak', cls: 'bg-rose-300', color: '#fda4af' },
-  shoulder: { label: 'Shoulder', cls: 'bg-amber-200', color: '#fde68a' },
-  offpeak: { label: 'Off-peak', cls: 'bg-emerald-300', color: '#6ee7b7' },
-  flat: { label: 'All day', cls: 'bg-sky-300', color: '#7dd3fc' },
+  peak: { label: 'Peak', cls: 'bg-[#ef5b5b]', color: '#ef5b5b' },
+  shoulder: { label: 'Shoulder', cls: 'bg-[#f7b538]', color: '#f7b538' },
+  offpeak: { label: 'Off-peak', cls: 'bg-[#2eb8a6]', color: '#2eb8a6' },
+  flat: { label: 'All day', cls: 'bg-[#7cc4ff]', color: '#7cc4ff' },
 };
+export const NAVY = '#13204b';

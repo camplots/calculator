@@ -19,9 +19,9 @@ export default function LiveStats({ step, t, cap }: Props) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
       {items.map(([label, value, tone]) => (
-        <div key={label} className="rounded-xl border px-2 py-2 text-center min-w-0 flex flex-col justify-center min-h-[56px] shadow-[var(--shadow-soft)]" style={{ background: `linear-gradient(180deg, hsl(var(--${tone}) / 0.35), hsl(var(--${tone}) / 0.15))`, borderColor: `hsl(var(--${tone}) / 0.6)` }}>
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground leading-tight">{label}</div>
-          <div className="text-base font-extrabold tabular-nums whitespace-nowrap mt-0.5" style={{ color: `hsl(var(--${tone}-ink))` }}>{value}</div>
+        <div key={label} className="rounded-xl border-[3px] border-[#13204b] px-2 py-2 text-center min-w-0 flex flex-col justify-center min-h-[62px] shadow-[3px_3px_0_#13204b]" style={{ background: `hsl(var(--${tone}) / 0.7)` }}>
+          <div className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-[#13204b]/75 leading-tight">{label}</div>
+          <div className="font-display text-xl tabular-nums whitespace-nowrap mt-0.5 text-[#13204b]">{value}</div>
         </div>
       ))}
     </div>

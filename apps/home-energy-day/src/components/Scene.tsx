@@ -47,7 +47,7 @@ export function ImageScene({ step, selected, onSelect, night, pct, battIn, battO
   const warm = (h >= 5 && h < 7) || (h >= 17 && h < 19.5) ? 0.22 : 0;
   const units = [207, 269, 331];
   return (
-    <svg viewBox="0 0 523 776" className="w-full h-auto rounded-2xl overflow-hidden select-none" role="group" aria-label="Brisbane house with solar, battery and grid">
+    <svg viewBox="0 0 523 776" className="w-full h-auto rounded-2xl overflow-hidden select-none border-[3px] border-[#13204b] shadow-[5px_5px_0_#6fe0b0]" role="group" aria-label="Brisbane house with solar, battery and grid">
       <image pointerEvents="none" href={BASE} x={0} y={0} width={523} height={776} preserveAspectRatio="xMidYMid slice" />
       {warm > 0 && <rect width="523" height="776" fill="#ff7a3a" opacity={warm} style={{ mixBlendMode: 'multiply' }} pointerEvents="none" />}
       {night > 0 && <rect width="523" height="776" fill="#0b1230" opacity={night * 0.55} pointerEvents="none" style={{ transition: 'opacity .6s' }} />}
@@ -115,7 +115,7 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
   const [rx, ry, rw, rh] = ring[selected];
 
   return (
-    <svg viewBox="0 0 360 480" className="w-full h-auto rounded-2xl overflow-hidden select-none" role="group" aria-label="Animated house with solar, battery and grid">
+    <svg viewBox="0 0 360 480" className="w-full h-auto rounded-2xl overflow-hidden select-none border-[3px] border-[#13204b] shadow-[5px_5px_0_#6fe0b0]" role="group" aria-label="Animated house with solar, battery and grid">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={top} style={{ transition: 'stop-color .6s' }} />

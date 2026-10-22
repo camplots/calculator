@@ -16,8 +16,8 @@ import { DT, STEPS, Settings, fmtTime, milestones, simulate, totalsUpTo } from '
 
 export function Section({ title, note, tone = 'chart-4', children }: { title: string; note?: string; tone?: string; children: React.ReactNode }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-card border p-3.5 sm:p-4 lg:p-5 shadow-[var(--shadow-soft)]" style={{ borderColor: `hsl(var(--${tone}) / 0.55)` }}>
-      <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: `linear-gradient(90deg, hsl(var(--${tone})), hsl(var(--${tone}) / 0.3))` }} />
+    <section className="relative overflow-hidden rounded-2xl bg-card border p-3.5 sm:p-4 lg:p-5 pt-5 sm:pt-6">
+      <div className="absolute inset-x-0 top-0 h-3 border-b-[3px] border-[#13204b]" style={{ background: `hsl(var(--${tone}))` }} />
       <h2 className="font-serif text-lg sm:text-xl font-bold">{title}</h2>
       {note ? <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3 sm:mb-4">{note}</p> : <div className="mb-3 sm:mb-4" />}
       {children}

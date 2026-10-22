@@ -1,6 +1,6 @@
 import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
 import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw } from './optimise';
-import { DT, PERIOD_META, SEASONS, STEPS, Settings, Step, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo, chargeRate, windowLabel } from './sim';
+import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo, chargeRate, windowLabel } from './sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
@@ -59,10 +59,23 @@ function stack(parts: { v: number; color: string; label: string }[], showPct = t
   return `<div class="stack">${parts.filter((p) => p.v > 0.001).map((p) => `<div style="width:${(p.v / tot) * 100}%;background:${p.color}">${showPct && p.v / tot > 0.08 ? pct((p.v / tot) * 100) : ''}</div>`).join('')}</div>`;
 }
 
+/** The 24-hour rate clock as a static SVG — one wedge per hour, coloured by the bracket it is billed in. */
+function rateClockSvg(hours: Period[]) {
+  const RO = 74, RI = 40;
+  const pol = (r: number, deg: number): [number, number] => { const a = (deg * Math.PI) / 180; return [100 + r * Math.sin(a), 100 - r * Math.cos(a)]; };
+  const f = (n: number) => n.toFixed(2);
+  const wedges = hours.map((p, h) => {
+    const [x1, y1] = pol(RO, h * 15), [x2, y2] = pol(RO, (h + 1) * 15), [x3, y3] = pol(RI, (h + 1) * 15), [x4, y4] = pol(RI, h * 15);
+    return `<path d="M ${f(x1)} ${f(y1)} A ${RO} ${RO} 0 0 1 ${f(x2)} ${f(y2)} L ${f(x3)} ${f(y3)} A ${RI} ${RI} 0 0 0 ${f(x4)} ${f(y4)} Z" fill="${PERIOD_META[p].color}" stroke="${NAVY}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  }).join('');
+  const names = ['12am', '6am', '12pm', '6pm'];
+  const labels = names.map((n, i) => { const [x, y] = pol(RO + 13, i * 90); return `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-size="8" font-weight="700" fill="${NAVY}">${n}</text>`; }).join('');
+  return `<svg viewBox="0 0 200 200" width="40mm" height="40mm" style="display:block;margin:0 auto">${wedges}<circle cx="100" cy="100" r="${RI}" fill="${NAVY}"/><text x="100" y="104" text-anchor="middle" font-size="19" font-weight="800" fill="#ffc93c">24hr</text><text x="100" y="117" text-anchor="middle" font-size="6.2" font-weight="700" fill="#ffffff" letter-spacing="1.2">RATE CLOCK</text>${labels}</svg>`;
+}
+
 function touBar(t: Bill['tariff']) {
   if (t.mode === 'flat') return `<div class="stack"><div style="width:100%;background:${PERIOD_META.flat.color}">Single rate · ${t.flat}c/kWh all day</div></div>`;
-  return `<div class="keep"><div class="stack thin">${t.hours.map((p) => `<div style="width:${100 / 24}%;background:${PERIOD_META[p].color}"></div>`).join('')}</div>
-<table class="ticks"><tr><td>12am</td><td class="c">6am</td><td class="c">12pm</td><td class="c">6pm</td><td class="r">12am</td></tr></table>
+  return `<div class="keep">${rateClockSvg(t.hours)}
 ${legend((['peak', 'shoulder', 'offpeak'] as const).map((k) => [`${PERIOD_META[k].label} ${t[k]}c (${t.hours.filter((x) => x === k).length}h)`, PERIOD_META[k].color]))}</div>`;
 }
 

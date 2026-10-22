@@ -5,7 +5,7 @@ import { Toaster } from '@project/components/ui/sonner';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import BillForm from './components/BillForm';
-import UploadStart, { LandingBackdrop } from './components/UploadStart';
+import UploadStart from './components/UploadStart';
 import { BrandMark, Wordmark } from './components/Brand';
 import { UploadResult } from './components/BillUpload';
 import ProfileView from './components/ProfileView';
@@ -30,14 +30,14 @@ const STAGES = [
 
 function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go: (i: number) => void }) {
   return (
-    <nav className="flex gap-1 sm:gap-2 overflow-x-auto">
+    <nav className="flex gap-1 sm:gap-2 overflow-x-auto py-1">
       {STAGES.map((s, i) => {
         const Icon = i < stage ? Check : s.icon;
         return (
           <button key={s.label} disabled={i > maxStage} onClick={() => go(i)}
-            className={cn('flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition disabled:opacity-40',
-              i === stage ? 'bg-primary text-primary-foreground shadow' : 'hover:bg-muted text-muted-foreground')}>
-            <span className={cn('grid place-items-center w-6 h-6 rounded-full', i === stage ? 'bg-accent text-accent-foreground' : i < stage ? 'bg-emerald-500 text-white' : 'bg-muted')}><Icon className="w-3.5 h-3.5" /></span>
+            className={cn('flex items-center gap-2 rounded-full border-2 pl-1 pr-3 py-1 text-xs sm:text-sm font-extrabold whitespace-nowrap transition disabled:opacity-40',
+              i === stage ? 'bg-[#ffc93c] text-[#13204b] border-[#ffc93c]' : 'border-white/25 text-white/80 hover:bg-white/10')}>
+            <span className={cn('grid place-items-center w-6 h-6 rounded-full border-2 border-[#13204b]', i === stage ? 'bg-white text-[#13204b]' : i < stage ? 'bg-[#6fe0b0] text-[#13204b]' : 'bg-white/90 text-[#13204b]')}><Icon className="w-3.5 h-3.5" /></span>
             <span className={i === stage ? '' : 'hidden sm:inline'}>{s.label}</span>
           </button>
         );
@@ -75,25 +75,23 @@ export default function App() {
   return (
     <div className="min-h-screen relative isolate">
       <Toaster />
-      {uploading
-        ? <LandingBackdrop />
-        : <div className="absolute inset-x-0 top-0 h-[420px] -z-10 bg-[radial-gradient(ellipse_at_top_right,hsl(var(--accent)/0.22),transparent_60%),radial-gradient(ellipse_at_top_left,hsl(var(--chart-4)/0.25),transparent_55%)]" />}
-      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
-          <div className="flex items-center gap-2 shrink-0"><BrandMark className="w-8 h-8" iconClass="w-4 h-4" /><Wordmark className={cn('text-lg', !uploading && 'hidden sm:inline')} /></div>
+      <header className="sticky top-0 z-30 bg-[#13204b] border-b-4 border-[#13204b] text-white">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-4">
+          <div className="flex items-center gap-2.5 shrink-0"><BrandMark className="w-9 h-9" iconClass="w-5 h-5" /><Wordmark className={cn('text-2xl leading-none', !uploading && 'hidden sm:inline')} /></div>
           {!uploading && <div className="ml-auto min-w-0"><Stepper stage={stage} maxStage={errors.length ? Math.min(maxStage, 0) : maxStage} go={go} /></div>}
         </div>
       </header>
 
-      <main className={cn('max-w-6xl mx-auto px-4', stage < 3 && !uploading && 'pb-24 sm:pb-0')}>
-        {!uploading && <div className="pt-4 pb-3 sm:pt-6 sm:pb-5 lg:pt-10 lg:pb-7">
-          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-accent">Step {stage + 1} of 4 · Brisbane solar + battery</p>
-          <h1 className="font-serif text-2xl md:text-5xl font-extrabold tracking-tight mt-1 leading-tight">{cur.title}</h1>
-          <p className={cn('text-sm sm:text-base text-muted-foreground max-w-2xl mt-1.5 sm:mt-2', !showNote && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>
-        </div>}
+      {uploading && <UploadStart b={bill} set={setBill} onResult={(r) => toForm(r)} onManual={() => toForm(null)} onBack={visitedForm ? () => setEntry('manual') : undefined} />}
 
-        {uploading && <UploadStart b={bill} set={setBill} onResult={(r) => toForm(r)} onManual={() => toForm(null)} onBack={visitedForm ? () => setEntry('manual') : undefined} />}
-        {stage === 0 && !uploading && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
+      {!uploading && <main className={cn('max-w-6xl mx-auto px-4', stage < 3 && 'pb-24 sm:pb-0')}>
+        <div className="pt-5 pb-4 sm:pt-8 sm:pb-6 lg:pt-12 lg:pb-8">
+          <span className="nb-pill bg-[#ffc93c]">Step {stage + 1} of 4 · Brisbane solar + battery</span>
+          <h1 className="font-serif h-3d text-3xl md:text-6xl mt-3 text-[#13204b]">{cur.title}</h1>
+          <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>
+        </div>
+
+        {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
         {stage === 1 && calib && <ProfileView b={bill} c={calib} />}
         {stage === 2 && home && (
           <Recommend home={home} onExplore={(o, tariff, p) => {
@@ -139,18 +137,18 @@ export default function App() {
             }} />
         )}
 
-        {stage < 3 && !uploading && (
-          <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t sm:border-0 bg-background/95 sm:bg-transparent backdrop-blur sm:backdrop-blur-none px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">
+        {stage < 3 && (
+          <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t-4 border-[#13204b] sm:border-0 bg-[#c9e8ff] sm:bg-transparent px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">
             <div className="flex items-center justify-between gap-3">
               <Button variant="ghost" size="sm" className="sm:h-10 sm:px-4" onClick={() => go(stage - 1)} disabled={stage === 0}><ArrowLeft className="w-4 h-4 mr-1" />Back</Button>
               {stage === 0 && (errors.length > 0
                 ? <p className="text-xs text-destructive text-right flex-1 line-clamp-2">{errors[0]}</p>
                 : <p className="sm:hidden text-xs text-muted-foreground text-center flex-1 tnum">Bill <b className="text-foreground">${total.toFixed(2)}</b></p>)}
-              {stage < 2 && <Button className="sm:h-11 sm:px-8" onClick={() => go(stage + 1)} disabled={errors.length > 0}>{stage === 0 ? 'Replicate my energy profile' : 'Find my best upgrade'}<ArrowRight className="w-4 h-4 ml-1" /></Button>}
+              {stage < 2 && <Button className="sm:h-11 sm:px-8" onClick={() => go(stage + 1)} disabled={errors.length > 0}><span className="sm:hidden">{stage === 0 ? 'Build my profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'Replicate my energy profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
             </div>
           </div>
         )}
-      </main>
+      </main>}
     </div>
   );
 }

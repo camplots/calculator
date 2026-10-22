@@ -74,9 +74,9 @@ export default function PortalPanel({ lead, onLead, getPayload }: {
   }
 
   return (
-    <div className="rounded-2xl p-4 sm:p-5 border-[3px] border-sky-500/70 bg-gradient-to-br from-sky-500/15 via-sky-500/5 to-transparent shadow-[var(--shadow-soft)]">
+    <div className="rounded-2xl p-4 sm:p-5 border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[5px_5px_0_#13204b]">
       <div className="flex gap-3">
-        <span className="grid place-items-center w-11 h-11 rounded-xl bg-sky-500 text-white shrink-0 shadow-md"><LockOpen className="w-6 h-6" /></span>
+        <span className="grid place-items-center w-11 h-11 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] text-[#13204b] shrink-0"><LockOpen className="w-6 h-6" /></span>
         <div>
           <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight">Save your results &amp; get your portal</h3>
           <p className="text-sm text-muted-foreground mt-1">This recommendation doesn’t name a battery brand or give installer-specific costs. Battery brands, features and prices vary widely, and not every battery works with the best electricity plans. Enter your details and your energy profile, figures and report are saved to your own Watts Better portal — where you continue the comparison.</p>

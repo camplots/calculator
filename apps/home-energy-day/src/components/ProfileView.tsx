@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ChartSpline, Workflow } from 'lucide-react';
 import { Bill, Calibration, billLines, useKeys } from '../lib/bill';
 import { PERIOD_META, Period, fmtTime, netCost } from '../lib/sim';
+import { cn } from '@project/components/lib/utils';
+import EnergyFlow from './EnergyFlow';
 const dollarsC = (v: number) => `$${v.toFixed(2)}`;
 
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
@@ -13,19 +16,20 @@ function ProfileChart({ b, c }: { b: Bill; c: Calibration }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <AreaChart data={c.steps} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-        {bands.map((x) => <ReferenceArea key={x.h} x1={x.h} x2={x.h + 1} fill={x.color} fillOpacity={0.09} stroke="none" />)}
+        {bands.map((x) => <ReferenceArea key={x.h} x1={x.h} x2={x.h + 1} fill={x.color} fillOpacity={0.2} stroke="none" />)}
         <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
         <XAxis dataKey="hour" type="number" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} tickFormatter={tick} fontSize={11} stroke="hsl(var(--muted-foreground))" />
         <YAxis fontSize={11} stroke="hsl(var(--muted-foreground))" unit=" kW" width={52} />
         <Tooltip labelFormatter={(h) => fmtTime(Number(h))} formatter={(v: number) => `${v.toFixed(2)} kW`} />
-        <Area type="monotone" dataKey="load" name="Home use" stroke="hsl(var(--primary))" strokeWidth={2} fill="hsl(var(--primary))" fillOpacity={0.12} isAnimationActive={false} />
-        <Area type="monotone" dataKey="pv" name="Existing solar" stroke="hsl(var(--chart-1))" strokeWidth={2} fill="hsl(var(--chart-1))" fillOpacity={0.25} isAnimationActive={false} />
+        <Area type="monotone" dataKey="load" name="Home use" stroke="#13204b" strokeWidth={3} fill="#13204b" fillOpacity={0.1} isAnimationActive={false} />
+        <Area type="monotone" dataKey="pv" name="Existing solar" stroke="#13204b" strokeWidth={2.5} fill="#ffc93c" fillOpacity={0.8} isAnimationActive={false} />
       </AreaChart>
     </ResponsiveContainer>
   );
 }
 
 export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
+  const [view, setView] = useState<'chart' | 'flow'>('chart');
   const bill = billLines(b);
   const keys = useKeys(b.tariff);
   const modelDaily = netCost(c.totals);
@@ -52,12 +56,24 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
           <div key={k} className="rounded-xl border bg-card p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-serif text-base sm:text-xl font-bold tnum">{v}</p></div>
         ))}
       </div>
-      <div className="rounded-2xl border bg-card p-4 lg:p-5 shadow-[var(--shadow-soft)]">
-        <h3 className="font-serif text-lg font-bold">Your average day</h3>
-        <p className="text-xs text-muted-foreground mb-3">Your energy profile, replicated from the figures you entered and shown hour by hour{b.existingPv > 0 ? ', including your existing solar' : ''}{b.tariff.mode === 'flat' ? ', shaped by when you said you use power' : ''}.{b.tariff.mode === 'tou' ? ' Shaded bands are your time brackets.' : ''}</p>
-        <ProfileChart b={b} c={c} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-serif text-2xl sm:text-3xl text-[#13204b]">Your average day</h3>
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mt-0.5">Your energy profile, replicated from the figures you entered and shown hour by hour{b.existingPv > 0 ? ', including your existing solar' : ''}{b.tariff.mode === 'flat' ? ', shaped by when you said you use power' : ''}.{view === 'chart' && b.tariff.mode === 'tou' ? ' Shaded bands are your time brackets.' : ''}</p>
+        </div>
+        <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-[3px] shadow-[3px_3px_0_#13204b]" role="group" aria-label="How to show your day">
+          {([['chart', 'Chart', ChartSpline], ['flow', 'Energy flow', Workflow]] as const).map(([k, label, Icon]) => (
+            <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
+              className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#13204b] text-white' : 'text-[#13204b] hover:bg-[#ffc93c]/50')}>
+              <Icon className="w-4 h-4" />{label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="rounded-2xl border bg-card p-4 lg:p-5 shadow-[var(--shadow-soft)] overflow-x-auto">
+      {view === 'chart'
+        ? <div className="rounded-2xl border bg-card p-4 lg:p-5"><ProfileChart b={b} c={c} /></div>
+        : <EnergyFlow steps={c.steps} tariff={b.tariff} hasSolar={b.existingPv > 0} />}
+      <div className="rounded-2xl border bg-card p-4 lg:p-5 overflow-x-auto">
         <h3 className="font-serif text-lg font-bold mb-3">Your average day, in dollars</h3>
         <table className="w-full text-xs sm:text-sm tnum">
           <thead className="text-xs text-muted-foreground text-left"><tr><th className="pb-2 font-medium">Bracket</th><th className="pb-2 font-medium text-right">Per day</th><th className="pb-2 font-medium text-right">Over {b.days} days</th><th className="pb-2 font-medium text-right">Cost/day</th></tr></thead>
