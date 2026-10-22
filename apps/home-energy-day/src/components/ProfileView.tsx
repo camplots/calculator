@@ -29,7 +29,7 @@ function ProfileChart({ b, c }: { b: Bill; c: Calibration }) {
 }
 
 export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
-  const [view, setView] = useState<'chart' | 'flow'>('chart');
+  const [view, setView] = useState<'chart' | 'flow'>('flow');
   const bill = billLines(b);
   const keys = useKeys(b.tariff);
   const modelDaily = netCost(c.totals);
@@ -62,7 +62,7 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
           <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mt-0.5">Your energy profile, replicated from the figures you entered and shown hour by hour{b.existingPv > 0 ? ', including your existing solar' : ''}{b.tariff.mode === 'flat' ? ', shaped by when you said you use power' : ''}.{view === 'chart' && b.tariff.mode === 'tou' ? ' Shaded bands are your time brackets.' : ''}</p>
         </div>
         <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-[3px] shadow-[3px_3px_0_#13204b]" role="group" aria-label="How to show your day">
-          {([['chart', 'Chart', ChartSpline], ['flow', 'Energy flow', Workflow]] as const).map(([k, label, Icon]) => (
+          {([['flow', 'Energy flow', Workflow], ['chart', 'Chart', ChartSpline]] as const).map(([k, label, Icon]) => (
             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
               className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#13204b] text-white' : 'text-[#13204b] hover:bg-[#ffc93c]/50')}>
               <Icon className="w-4 h-4" />{label}
