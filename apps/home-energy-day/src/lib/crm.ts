@@ -1,6 +1,7 @@
 import { Bill, Calibration, billLines, useKeys } from './bill';
 import { Home, Prices, evaluate, fmtKw, nightUse, panelKw } from './optimise';
 import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, windowLabel } from './sim';
+import type { Uplift } from './plans';
 
 /** e.g. "4pm–9pm" — the hours marked as one bracket (a run that crosses midnight is joined up). */
 function hoursText(hours: Period[], p: Period) {
@@ -24,7 +25,7 @@ function systemBlock(title: string, s: Settings, home: Home, prices: Prices) {
   return [
     `${title}`,
     `- ${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar (${panels} × ${prices.panelW} W panels)` : 'No new solar'}, ${o.cap > 0 ? `${fmtKw(o.cap)} kWh battery, ${o.inverter} kW inverter` : 'no battery'}${s.threePhase ? ', 3-phase' : ''}`,
-    `- Bi-directional charging: ${o.gridCharge ? `yes (${windowLabel(s.tariff)} at ${chargeRate(s.tariff)}c/kWh${s.tariff.freeCapKwh ? `, first ${s.tariff.freeCapKwh} kWh/day` : ''})` : 'no (solar-charged only)'}`,
+    `- Electricity plan: ${o.gridCharge ? `modelled with grid charging ${windowLabel(s.tariff)} at ${chargeRate(s.tariff)}c/kWh${s.tariff.freeCapKwh ? `, first ${s.tariff.freeCapKwh} kWh/day` : ''}` : 'modelled on the visitor’s current plan, battery filled from their own panels (a different plan is still to be chosen)'}`,
     `- Upfront ${dollars(o.upfront)} after rebates · saves ${dollars(o.yearlySaving)} in year 1 · payback ${o.payback < 50 ? `${o.payback.toFixed(1)} yrs` : '10+ yrs'} · 10-year net ${dollars(o.tenYear)} (ROI ${Math.round(o.roi)}%)`,
   ].join('\n');
 }
@@ -58,8 +59,8 @@ export function buildLeadEnergy(p: { bill: Bill; calib: Calibration; rec: Settin
 }
 
 /** Plain-text summary of everything the visitor entered and was shown — goes into the CRM lead's notes. */
-export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings }) {
-  const { bill, calib, home, prices, rec, cur } = p;
+export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; uplift?: Uplift | null }) {
+  const { bill, calib, home, prices, rec, cur, uplift } = p;
   const t = bill.tariff;
   const b = billLines(bill);
   const days = Math.max(1, bill.days);
@@ -84,9 +85,12 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
     '',
     systemBlock('RECOMMENDED SYSTEM', rec, home, prices),
     ...(tweaked ? ['', systemBlock('SYSTEM THE VISITOR CHOSE (tweaked in the day explorer)', cur, home, prices)] : []),
+    ...(uplift ? ['', 'PLAN PREVIEW (shown to the visitor with the specifics blurred)', uplift.better
+      ? `- On a battery-friendly plan (free midday power) the preview showed, against their current plan: ${uplift.wins.map((w) => `${w.pct}% ${w.label}`).join(', ')}`
+      : '- On a battery-friendly plan the preview looked about the same as their current plan'] : []),
     '',
     `ASSUMPTIONS: solar $${prices.solarPerKw}/kW and battery $${prices.battPerKwh}/kWh after rebates; power prices +${prices.escalation}%/yr; usage +${prices.usageGrowth}%/yr.`,
-    'NOT YET SPECIFIED: battery brand, and installer-specific costs for that brand.',
+    'NOT YET SPECIFIED: electricity plan, battery brand, and installer-specific costs for that brand.',
   ];
   return lines.join('\n');
 }

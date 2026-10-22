@@ -1,9 +1,8 @@
 import { Slider } from './TouchSlider';
 import { Switch } from '@project/components/ui/switch';
 import { Label } from '@project/components/ui/label';
-import { MAX_PV, MAX_PV_BATT, Settings, maxPv, windowLabel } from '../lib/sim';
+import { MAX_PV, MAX_PV_BATT, Settings, maxPv } from '../lib/sim';
 import { BATTERY_SIZES, MIN_NEW_PV, THREE_PHASE_CAP, fmtKw, inverterFor } from '../lib/optimise';
-import { WindowControls } from './WindowControls';
 
 type Props = { s: Settings; set: (p: Partial<Settings>) => void; panelKw: number; existingBatt?: number };
 
@@ -102,18 +101,6 @@ export default function SystemControls({ s, set, panelKw, existingBatt = 0 }: Pr
           <Switch id="tp" checked={tp} onCheckedChange={setPhase} />
         </div>
       </Ctl>
-      <div className="space-y-3 rounded-xl bg-muted/60 p-3.5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <Label htmlFor="gc" className="font-semibold">Bi-directional charging</Label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Charge the battery from the grid {windowLabel(s.tariff)}, topping up at the inverter rate. The battery holds during this window.
-            </p>
-          </div>
-          <Switch id="gc" checked={s.gridCharge} onCheckedChange={(v) => set({ gridCharge: v })} />
-        </div>
-        {s.gridCharge && <WindowControls t={s.tariff} set={(tariff) => set({ tariff })} optional />}
-      </div>
     </div>
   );
 }

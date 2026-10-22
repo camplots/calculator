@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { Zap, PlugZap, ArrowRight, Loader2, Settings2, Check, ChevronDown, AlertTriangle } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, Settings2, ChevronDown } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 import { cn } from '@project/components/lib/utils';
-import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, explainGridCharge, fmtKw, optimise } from '../lib/optimise';
-import { Tariff, dollars, windowLabel, windowOf } from '../lib/sim';
+import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, fmtKw, optimise } from '../lib/optimise';
+import { Uplift, previewTariff, upliftOf } from '../lib/plans';
+import { Tariff, dollars } from '../lib/sim';
 import { Rate } from './TariffControls';
-import { SOLAR_SHARER, WindowControls } from './WindowControls';
+import UpliftTeaser from './UpliftTeaser';
+import type { Lead } from './PortalPanel';
 
 type Result = ReturnType<typeof optimise>;
 export const yrs = (p: number) => (p < 50 ? `${p.toFixed(1)} yrs` : '—');
@@ -80,160 +82,72 @@ function ThreePhase({ value, onChange }: { value: boolean | null; onChange: (v: 
   );
 }
 
-/** Eased scroll, slow enough to follow; abandons itself if the visitor scrolls or taps. */
-function glideTo(y: number) {
-  const from = window.scrollY, dist = y - from;
-  if (Math.abs(dist) < 24) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, y); return; }
-  const ms = Math.min(1200, Math.max(650, Math.abs(dist) * 0.9));
-  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  let stopped = false;
-  const stop = () => { stopped = true; };
-  window.addEventListener('wheel', stop, { once: true, passive: true });
-  window.addEventListener('touchstart', stop, { once: true, passive: true });
-  const t0 = performance.now();
-  const step = (now: number) => {
-    if (stopped) return;
-    const t = Math.min(1, (now - t0) / ms);
-    window.scrollTo(0, from + dist * ease(t));
-    if (t < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-type Gc = { window: { start: number; end: number }; gridChargeRate: number; freeCapKwh: number | undefined };
-/** How the battery charges. Not chosen until the visitor decides — the rest of the page waits for it. */
-type Mode = 'solar' | 'bidi';
-
-export default function Recommend({ home, onExplore }: { home: Home; onExplore: (o: Option, t: Tariff, p: Prices) => void }) {
+/**
+ * Stage 3. The systems are modelled on the visitor's own electricity plan, with the battery filled from their own panels —
+ * choosing a different plan is a separate stage. Once these are in, the same search is run again on a battery-friendly plan
+ * in the background, and only the size of the gap is shown (the rest sits behind the visitor's Portal).
+ */
+export default function Recommend({ home, lead, onExplore, onUnlock, onPreview }: {
+  home: Home;
+  lead: Lead | null;
+  onExplore: (o: Option, t: Tariff, p: Prices) => void;
+  /** The visitor tapped "Unlock my Portal"; the best system on their plan is passed so it can be saved with them. */
+  onUnlock: (o: Option, t: Tariff, p: Prices) => void;
+  /** How much better the preview plan looks, for the plan stage to show too. */
+  onPreview: (u: Uplift | null) => void;
+}) {
   const [prices, setPrices] = useState<Prices>(DEFAULT_PRICES);
-  const [mode, setMode] = useState<Mode | null>(null);
-  const allowGc = mode === 'bidi';
-  const [gc, setGc] = useState<Gc>({ ...SOLAR_SHARER });
   const [a, setA] = useState<Result | null>(null);
   const [b, setB] = useState<Result | null>(null);
-  const [busy, setBusy] = useState<'a' | 'b' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [threePhase, setThreePhase] = useState<boolean | null>(null);
   const tp = threePhase === true;
-  const tariffB: Tariff = { ...home.tariff, gridChargeRate: gc.gridChargeRate, window: gc.window, freeCapKwh: gc.freeCapKwh };
 
-  const runA = () => { const p = tp; setBusy('a'); setB(null); setTimeout(() => { setA(optimise(home, prices, false, p)); setBusy(null); }, 30); };
-  const runB = () => { const p = tp, t = tariffB; setBusy('b'); setTimeout(() => { setB(optimise({ ...home, tariff: t }, prices, true, p)); setBusy(null); }, 30); };
+  const runA = () => { const p = tp; setBusy(true); setB(null); setTimeout(() => { setA(optimise(home, prices, false, p)); setBusy(false); }, 30); };
   useEffect(runA, [home, threePhase]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gcKey = JSON.stringify([home.tariff, gc]);
+  // the better-plan preview waits until the visitor's own results are on screen
   useEffect(() => {
-    if (!allowGc || !a) return;
-    const id = setTimeout(runB, 350);
-    return () => clearTimeout(id);
-  }, [allowGc, a, gcKey, threePhase]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [pending, setPending] = useState<{ o: Option; t: Tariff } | null>(null);
-  const resultsRef = useRef<HTMLElement>(null);
-  const ask = (o: Option, t: Tariff) => setPending({ o, t });
-  const choose = (m: Mode) => {
-    const first = mode === null;
-    setMode(m);
-    if (first && m === 'solar') setTimeout(() => {
-      const el = resultsRef.current;
-      if (el) glideTo(el.getBoundingClientRect().top + window.scrollY - 76);
-    }, 420);
-  };
+    if (!a) return;
+    let live = true;
+    const id = setTimeout(() => { const r = optimise({ ...home, tariff: previewTariff(home.tariff) }, prices, true, tp); if (live) setB(r); }, 80);
+    return () => { live = false; clearTimeout(id); };
+  }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
+  const uplift = useMemo(() => (a && b ? upliftOf(a, b) : null), [a, b]);
+  useEffect(() => { onPreview(uplift); }, [uplift]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [pending, setPending] = useState<{ o: Option; t: Tariff } | null>(null);
   const up = (p: Partial<Prices>) => setPrices({ ...prices, ...p });
-  const better = a && b && b.best.tenYear > a.best.tenYear;
   const big = (r: Result | null) => !!r && r.picks.some((p) => p.o.cap > THREE_PHASE_CAP + 1e-6);
-  const askPhase = threePhase !== null || big(a) || big(b);
-  const win = windowLabel(tariffB);
-  const priceText = gc.gridChargeRate === 0 ? 'free' : `${gc.gridChargeRate}c/kWh`;
-  const OPTIONS: { m: Mode; title: string; body: string; icon: typeof Zap }[] = [
-    { m: 'bidi', title: 'Yes — include bi-directional charging', body: 'The battery can also top up from the grid in a cheap or free midday window.', icon: PlugZap },
-    { m: 'solar', title: 'No — solar-charged only', body: 'The battery fills only from your own panels.', icon: Zap },
-  ];
+  const askPhase = threePhase !== null || big(a);
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* step 1: a required choice — the rest of the page appears once it's made */}
-      <section className={cn('rounded-2xl border-[3px] border-[#13204b] p-4 sm:p-5 lg:p-6 shadow-[5px_5px_0_#13204b] transition-colors', allowGc ? 'bg-[#bfe0ff]' : 'bg-[#d6ecff]', mode === null && 'glow-pulse')}>
-        <div className="flex gap-3">
-          <span className="grid place-items-center w-11 h-11 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] text-[#13204b] shrink-0"><PlugZap className="w-6 h-6" /></span>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-700">{mode === null ? 'Choose one to see your systems' : 'How your battery charges'}</p>
-            <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight">Bi-directional charging</h3>
-            <p className="text-sm text-muted-foreground mt-1">Should your battery be able to charge from the grid as well as from your panels? Many plans offer free or very cheap power in the middle of the day — in South East Queensland, the Solar Sharer Offer gives up to 24 kWh of free power between 11am and 2pm. Choose below and your recommended systems are sized for it.</p>
+      <Collapsible className="rounded-2xl border bg-card p-3.5 sm:p-4">
+        <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-left"><Settings2 className="w-4 h-4 text-accent shrink-0" />Assumptions <span className="ml-auto text-xs font-normal text-muted-foreground truncate">${prices.solarPerKw}/kW · ${prices.battPerKwh}/kWh · {prices.panelW} W panels</span><ChevronDown className="w-4 h-4 shrink-0" /></CollapsibleTrigger>
+        <CollapsibleContent className="pt-4 space-y-3">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+            <Rate label="Solar installed" unit="$/kW" value={prices.solarPerKw} onChange={(v) => up({ solarPerKw: v })} />
+            <Rate label="Panel size" unit="W" min={350} max={700} step={5} value={prices.panelW} onChange={(v) => up({ panelW: v })} />
+            <Rate label="Battery installed (10 kWh)" unit="$/kWh" value={prices.battPerKwh} onChange={(v) => up({ battPerKwh: v })} />
+            <Rate label="Inverter above 10 kW" unit="$/kW" value={prices.inverterPerKw} onChange={(v) => up({ inverterPerKw: v })} />
+            <Rate label="Power price rises" unit="%/yr" value={prices.escalation} onChange={(v) => up({ escalation: v })} />
+            <Rate label="Usage growth" unit="%/yr" value={prices.usageGrowth} onChange={(v) => up({ usageGrowth: v })} />
           </div>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-2.5 mt-4" role="radiogroup" aria-label="Bi-directional charging">
-          {OPTIONS.map((x) => (
-            <button key={x.m} type="button" role="radio" aria-checked={mode === x.m} onClick={() => choose(x.m)}
-              className={cn('rounded-xl border-2 p-3.5 text-left transition-colors flex gap-3', mode === x.m ? 'border-[#13204b] bg-[#fff0a8] shadow-[3px_3px_0_#13204b]' : 'border-[#13204b]/40 bg-card hover:bg-muted')}>
-              <span className={cn('grid place-items-center w-5 h-5 rounded-full border-2 shrink-0 mt-0.5', mode === x.m ? 'border-[#13204b] bg-[#13204b] text-white' : 'border-muted-foreground/40')}>{mode === x.m && <Check className="w-3 h-3" />}</span>
-              <span><span className="block font-semibold text-sm">{x.title}</span><span className="block text-xs text-muted-foreground mt-0.5">{x.body}</span></span>
-            </button>
-          ))}
-        </div>
-        {mode === null && <p className="mt-3 text-xs font-semibold text-sky-800">Pick an option to continue.</p>}
-        {allowGc && (
-          <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-500">
-            <div className="flex gap-2.5 rounded-xl border border-amber-400/60 bg-amber-500/10 p-3 text-sm">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <p><b>Please note:</b> not all battery brands work with all energy plans that offer midday grid charging, and offers like Solar Sharer are optional — check what your retailer and meter support. Compatibility depends on the battery, inverter and retailer. <b>Schedule a 15-min chat</b> so we can confirm which battery and plan combination works for you before you commit.</p>
-            </div>
-            <WindowControls t={tariffB} set={(t) => setGc({ window: windowOf(t), gridChargeRate: t.gridChargeRate ?? 0, freeCapKwh: t.freeCapKwh })} />
-            <p className="text-[11px] text-muted-foreground">The window price applies to everything you import in the window{gc.freeCapKwh ? ` (home use and battery top-ups share the ${gc.freeCapKwh} kWh daily allowance; anything above it is billed at your normal rate)` : ''}. Solar still covers the home first, then the battery; the grid only tops up what solar leaves.</p>
-            {busy === 'b' || !b || !a ? <Skeleton className="h-24 w-full rounded-2xl" /> : (
-              <div className="space-y-3 animate-in fade-in duration-500">
-                <div className={cn('rounded-lg p-3 text-sm font-medium', better ? 'bg-emerald-500/10 text-emerald-800' : 'bg-amber-500/10 text-amber-800')}>
-                  {better
-                    ? `Verdict: include bi-directional charging — the best system’s 10-year value improves by ${dollars(b.best.tenYear - a.best.tenYear)}, upfront changes by ${dollars(b.best.upfront - a.best.upfront)} and payback moves from ${yrs(a.best.payback)} to ${yrs(b.best.payback)}.`
-                    : `Verdict: bi-directional charging doesn’t improve the 10-year return at ${priceText} (${dollars(b.best.tenYear - a.best.tenYear)}). Solar-charged systems do as well unless a cheaper midday rate is available.`}
-                </div>
-                <Collapsible className="rounded-xl bg-card border p-3.5 sm:p-4">
-                  <CollapsibleTrigger className="flex w-full items-center justify-between font-semibold text-sm text-left">How bi-directional charging changes the recommendation<ChevronDown className="w-4 h-4" /></CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <ul className="space-y-1.5 text-sm mt-3">
-                      {explainGridCharge(a.best, b.best, tariffB, a.baseline.cost - b.baseline.cost, prices.solarPerKw).map((x, i) => <li key={i} className="flex gap-2"><Check className="w-4 h-4 mt-0.5 text-sky-500 shrink-0" /><span>{x}</span></li>)}
-                    </ul>
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
-            )}
-          </div>
-        )}
+          <p className="text-[11px] text-muted-foreground">Use prices after rebates. Battery price is for a 10 kWh battery and falls on a sliding scale to 20% less per kWh at 48 kWh. New solar is built from whole panels (475 W by default), starting at 3.6 kW; the whole array, existing plus new, is capped at 13.3 kW, or 15 kW when a battery is part of the system. Batteries are tested at 9.6–25.6 kWh in 3.2 kWh steps and 16–48 kWh in 8 kWh steps. A battery needs solar: homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh. Each option is tested on sunny and overcast days in every season, then projected 10 years ahead with growing usage, 0.5%/yr panel wear and battery fade that depends on how hard it cycles — 1 full cycle a day reaches the typical 70%-at-10-years warranty floor, while a bigger battery cycles less and keeps more capacity.</p>
+          <Button size="sm" variant="outline" onClick={runA} disabled={busy}>Recalculate</Button>
+        </CollapsibleContent>
+      </Collapsible>
+
+      <section>
+        <h3 className="font-serif text-lg sm:text-xl font-bold mb-1">Recommended systems</h3>
+        <p className="text-sm text-muted-foreground mb-3">On your current electricity plan, with the battery filled from your own panels.</p>
+        {askPhase && <ThreePhase value={threePhase} onChange={setThreePhase} />}
+        {busy || !a
+          ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
+          : <Results r={a} onPick={(o) => setPending({ o, t: home.tariff })} />}
       </section>
 
-      {mode !== null && (
-        <div className="space-y-4 sm:space-y-5 animate-in fade-in slide-in-from-bottom-3 duration-700">
-          <Collapsible className="rounded-2xl border bg-card p-3.5 sm:p-4">
-            <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-left"><Settings2 className="w-4 h-4 text-accent shrink-0" />Assumptions <span className="ml-auto text-xs font-normal text-muted-foreground truncate">${prices.solarPerKw}/kW · ${prices.battPerKwh}/kWh · {prices.panelW} W panels</span><ChevronDown className="w-4 h-4 shrink-0" /></CollapsibleTrigger>
-            <CollapsibleContent className="pt-4 space-y-3">
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-                <Rate label="Solar installed" unit="$/kW" value={prices.solarPerKw} onChange={(v) => up({ solarPerKw: v })} />
-                <Rate label="Panel size" unit="W" min={350} max={700} step={5} value={prices.panelW} onChange={(v) => up({ panelW: v })} />
-                <Rate label="Battery installed (10 kWh)" unit="$/kWh" value={prices.battPerKwh} onChange={(v) => up({ battPerKwh: v })} />
-                <Rate label="Inverter above 10 kW" unit="$/kW" value={prices.inverterPerKw} onChange={(v) => up({ inverterPerKw: v })} />
-                <Rate label="Power price rises" unit="%/yr" value={prices.escalation} onChange={(v) => up({ escalation: v })} />
-                <Rate label="Usage growth" unit="%/yr" value={prices.usageGrowth} onChange={(v) => up({ usageGrowth: v })} />
-              </div>
-              <p className="text-[11px] text-muted-foreground">Use prices after rebates. Battery price is for a 10 kWh battery and falls on a sliding scale to 20% less per kWh at 48 kWh. New solar is built from whole panels (475 W by default), starting at 3.6 kW; the whole array, existing plus new, is capped at 13.3 kW, or 15 kW when a battery is part of the system. Batteries are tested at 9.6–25.6 kWh in 3.2 kWh steps and 16–48 kWh in 8 kWh steps. A battery needs solar: homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh. Each option is tested on sunny and overcast days in every season, then projected 10 years ahead with growing usage, 0.5%/yr panel wear and battery fade that depends on how hard it cycles — 1 full cycle a day reaches the typical 70%-at-10-years warranty floor, while a bigger battery cycles less and keeps more capacity.</p>
-              <Button size="sm" variant="outline" onClick={runA} disabled={!!busy}>Recalculate</Button>
-            </CollapsibleContent>
-          </Collapsible>
-
-          <section ref={resultsRef} className="scroll-mt-20">
-            <h3 className="font-serif text-lg sm:text-xl font-bold mb-1">Recommended systems</h3>
-            <p className="text-sm text-muted-foreground mb-3">{allowGc ? `With bi-directional charging: the battery can also top up from the grid ${win} (${priceText}${gc.freeCapKwh ? `, first ${gc.freeCapKwh} kWh a day` : ''}). These systems are sized for that.` : 'Solar-charged only: the battery fills only from your own panels.'}</p>
-            {askPhase && <ThreePhase value={threePhase} onChange={setThreePhase} />}
-            <div key={mode} className="animate-in fade-in duration-500">
-            {allowGc
-              ? (busy === 'b' || !b
-                ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Re-testing every combination with bi-directional charging…</p></div>
-                : <Results r={b} onPick={(o) => ask(o, tariffB)} />)
-              : (busy === 'a' || !a
-                ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
-                : <Results r={a} onPick={(o) => ask(o, home.tariff)} />)}
-            </div>
-          </section>
-        </div>
-      )}
+      {a && !busy && <UpliftTeaser u={uplift} pending={!uplift} lead={lead} onUnlock={() => onUnlock(a.best, home.tariff, prices)} />}
 
       <Dialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <DialogContent className="max-w-lg">

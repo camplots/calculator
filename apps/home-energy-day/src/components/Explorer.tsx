@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon, PlugZap, ArrowRight } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Prices, fmtKw, panelKw } from '../lib/optimise';
 import { Slider } from './TouchSlider';
@@ -48,10 +48,11 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
-export default function Explorer({ s, setS, onReset, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, portal, bookingUrl }: {
+export default function Explorer({ s, setS, onReset, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, onNext, bookingUrl }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
-  portal?: React.ReactNode; bookingUrl?: string;
+  /** Move on to the electricity plan stage. */
+  onNext: () => void; bookingUrl?: string;
 }) {
   const [report, setReport] = useState(false);
   const tweaked = s.newPv !== rec.newPv || s.cap !== rec.cap || s.inverter !== rec.inverter || s.gridCharge !== rec.gridCharge || !!s.threePhase !== !!rec.threePhase
@@ -154,10 +155,13 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
               <Button size="sm" variant="outline" onClick={onFullReport} disabled={reportBusy}>{reportBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Download PDF'}</Button>
             </div>
           </div>
-          {s.gridCharge && <p className="rounded-xl border border-amber-400/60 bg-amber-500/10 p-3 text-sm"><b>Bi-directional charging note:</b> not all battery brands work with all energy plans that offer midday grid charging. Save your results below, then schedule a 15-min chat so we can confirm the right battery and plan combination for you.</p>}
-          {portal}
-          <BookChat bookingUrl={bookingUrl} highlight={reportDone || s.gridCharge} billYear={billDaily * 365}
-            summary={`${s.existingPv > 0 ? `Existing ${s.existingPv} kW solar. ` : ''}Chosen: +${fmtKw(s.newPv)} kW solar, ${fmtKw(s.cap)} kWh battery${s.cap > 0 ? `, ${s.inverter} kW inverter` : ''}${s.gridCharge ? ', midday grid charging' : ''}. Recommended: +${fmtKw(rec.newPv)} kW solar, ${fmtKw(rec.cap)} kWh battery${rec.cap > 0 ? `, ${rec.inverter} kW inverter` : ''}. Current cost ~$${billDaily.toFixed(2)}/day.`} />
+          <div className="flex items-center gap-3 rounded-2xl border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[4px_4px_0_#13204b] p-3 sm:p-3.5">
+            <span className="grid place-items-center w-10 h-10 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] shrink-0"><PlugZap className="w-5 h-5" /></span>
+            <p className="text-sm flex-1 leading-snug"><b>Next: your electricity plan.</b> These results use the plan you’re on today. See how different plans and batteries could change them.</p>
+            <Button size="sm" onClick={onNext}>Continue<ArrowRight className="w-4 h-4 ml-1" /></Button>
+          </div>
+          <BookChat bookingUrl={bookingUrl} highlight={reportDone} billYear={billDaily * 365}
+            summary={`${s.existingPv > 0 ? `Existing ${s.existingPv} kW solar. ` : ''}Chosen: +${fmtKw(s.newPv)} kW solar, ${fmtKw(s.cap)} kWh battery${s.cap > 0 ? `, ${s.inverter} kW inverter` : ''}. Recommended: +${fmtKw(rec.newPv)} kW solar, ${fmtKw(rec.cap)} kWh battery${rec.cap > 0 ? `, ${rec.inverter} kW inverter` : ''}. Current cost ~$${billDaily.toFixed(2)}/day.`} />
           <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('results')}`}>
             <Section tone="chart-1" title="Daily cost" note="Full-day result including supply charge."><CostCard t={day} billDaily={billDaily} /></Section>
