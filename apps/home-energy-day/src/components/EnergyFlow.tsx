@@ -264,7 +264,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   const lossOf = (c: Record<LinkKey, number>) => (c.solarBatt + c.gridBatt) * (1 - BATT_EFF);
   const rows: { key: string; label: string; color: string; now: number; total: number }[] = [
     ...LINKS.filter((l) => total[l.key] >= 0.5).map((l) => ({ key: l.key as string, label: l.label, color: l.color, now: now[l.key], total: total[l.key] })),
-    ...(hasBattery && lossOf(total) >= 0.5 ? [{ key: 'loss', label: 'Lost in the battery', color: '#cbd5e1', now: lossOf(now), total: lossOf(total) }] : []),
+    ...(hasBattery && lossOf(total) >= 0.5 ? [{ key: 'loss', label: 'Efficiency loss', color: '#cbd5e1', now: lossOf(now), total: lossOf(total) }] : []),
   ];
 
   const toggle = () => {
@@ -393,7 +393,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
             </div>
           ))}
           {rows.length === 0 && <p className="text-sm">No energy moved today.</p>}
-          {rows.some((r) => r.key === 'loss') && <p className="text-xs text-[#13204b]/70">The battery gives back about {Math.round(BATT_EFF * 100)}% of the energy put into it — the rest is lost as heat.</p>}
+          {rows.some((r) => r.key === 'loss') && <p className="text-xs text-[#13204b]/70">Efficiency loss: the battery gives back about {Math.round(BATT_EFF * 100)}% of the energy put into it — the rest is lost as heat.</p>}
         </div>
       </div>
     </div>
