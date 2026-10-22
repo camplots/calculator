@@ -19,10 +19,9 @@ const STEPS = [
   { n: '03', icon: Sparkles, title: 'See your best upgrade', body: 'Compare systems, savings and payback.', bg: 'bg-[#ddd2ff]', sh: 'sh-navy' },
 ];
 
-const BAND = ['Free to use', 'No obligation', 'Brisbane solar consultant', 'Honest numbers', 'Built from your own bill'];
-
 function Marquee() {
-  const items = [...BAND, ...BAND];
+  // enough repeats that one run is wider than any screen, so the loop never shows a gap
+  const items = Array.from({ length: 10 }, () => 'Watts Better');
   const run = (k: string) => (
     <div key={k} className="flex items-center shrink-0" aria-hidden={k === 'b' ? true : undefined}>
       {items.map((t, i) => (
