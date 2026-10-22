@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Battery, Moon, Pause, Play, RotateCcw, Sun, Zap } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { Moon, Pause, Play, RotateCcw, Sun } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
 import { BATT_EFF, DT, NAVY, PERIOD_META, STEPS, Step, Tariff, fmtTime, hourLabel, periodAt } from '../lib/sim';
 import { RateDial } from './RateClock';
+import { ART_BATT_BEAM, ART_BATT_NODE, ART_DEFS, ART_LOWER, ART_UPPER } from '../lib/flowArt';
 
 /* ------------------------------------------------------------------ palette & flows */
 const SUN = '#ffc93c';
@@ -21,36 +22,41 @@ const LINKS: { key: LinkKey; label: string; color: string; kw: (s: Step) => numb
 ];
 
 type P = [number, number];
-type Curve = [P, P, P, P];
-const line = (a: P, b: P): Curve => [a, [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3], [a[0] + ((b[0] - a[0]) * 2) / 3, a[1] + ((b[1] - a[1]) * 2) / 3], b];
+type Route = [P, P][];
 
-type Geo = { W: number; H: number; solar: P; grid: P; home: P; batt: P; r: number; label: number; value: number; token: number; curves: Record<LinkKey, Curve> };
-/** Wide layout for desktops, a narrower and taller one for phones so the text stays readable. */
-function geoOf(compact: boolean, hasBattery: boolean): Geo {
-  const solar: P = compact ? [74, 80] : [110, 80];
-  const grid: P = compact ? [326, 80] : [530, 80];
-  const home: P = compact ? [200, 205] : [320, 190];
-  const batt: P = compact ? [200, 385] : [320, 340];
-  const bulge = compact ? 50 : 80;
-  const curves: Record<LinkKey, Curve> = {
-    solarHome: line(solar, home),
-    gridHome: line(grid, home),
-    battHome: line(batt, home),
-    solarGrid: [solar, [solar[0] + (grid[0] - solar[0]) * 0.28, solar[1] - 66], [solar[0] + (grid[0] - solar[0]) * 0.72, solar[1] - 66], grid],
-    solarBatt: [solar, [solar[0] - bulge, solar[1] + 95], [solar[0] - 20, batt[1]], batt],
-    gridBatt: [grid, [grid[0] + bulge, grid[1] + 95], [grid[0] + 20, batt[1]], batt],
-  };
-  return { W: compact ? 400 : 640, H: compact ? (hasBattery ? 470 : 292) : hasBattery ? 420 : 285, solar, grid, home, batt, r: compact ? 31 : 37, label: compact ? 12.5 : 11, value: compact ? 22 : 19, token: compact ? 11 : 10, curves };
-}
-const bez = ([a, b, c, d]: Curve, t: number): P => {
-  const u = 1 - t;
-  return [u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]];
+/**
+ * The picture is the supplied artwork (lib/flowArt.ts). Everything drawn on top of it uses its 1200 × 900 design units:
+ * solar at the top, home use on the left, grid on the right and (when there is one) the battery at the bottom, all joined to the house.
+ */
+const DESIGN = 'matrix(.396667 0 0 .396667 68 68)';
+const SHADOW = '#2a1c42';
+const CARD = '#fff3dc';
+const FONT_DISPLAY = 'var(--font-display)';
+const FONT_MONO = 'var(--font-mono)';
+// A flow leaves one node along its beam, slips under the house, and comes out along another beam.
+const ROUTES: Record<LinkKey, Route> = {
+  solarHome: [[[600, 90], [600, 360]], [[510, 450], [120, 450]]],
+  solarBatt: [[[600, 90], [600, 360]], [[600, 540], [600, 810]]],
+  solarGrid: [[[600, 90], [600, 360]], [[690, 450], [1080, 450]]],
+  gridHome: [[[1080, 450], [690, 450]], [[510, 450], [120, 450]]],
+  gridBatt: [[[1080, 450], [690, 450]], [[600, 540], [600, 810]]],
+  battHome: [[[600, 810], [600, 540]], [[510, 450], [120, 450]]],
 };
-const pathOf = ([a, b, c, d]: Curve) => `M ${a[0]} ${a[1]} C ${b[0]} ${b[1]}, ${c[0]} ${c[1]}, ${d[0]} ${d[1]}`;
+const routeLen = (r: Route) => r.reduce((a, [p, q]) => a + Math.hypot(q[0] - p[0], q[1] - p[1]), 0);
+/** Where a token is when it has done fraction `u` of its trip (the part hidden under the house is skipped over). */
+const along = (r: Route, u: number): P => {
+  let d = u * routeLen(r);
+  for (const [p, q] of r) {
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (d <= L) return [p[0] + ((q[0] - p[0]) * d) / L, p[1] + ((q[1] - p[1]) * d) / L];
+    d -= L;
+  }
+  return r[r.length - 1][1];
+};
 
 const SECONDS_FOR_A_DAY = 90; // "24 hours in 90 seconds"
 const BASE_RATE = 24 / SECONDS_FOR_A_DAY; // hours of the day per real second
-const TOKEN_SECONDS = 1.7; // how long one kWh token takes to cross a link
+const TOKEN_SECONDS = 2.4; // how long one kWh token takes to cross a link
 type Token = { id: number; link: LinkKey; age: number };
 
 const kwTxt = (v: number) => `${v.toFixed(1)} kW`;
@@ -76,27 +82,37 @@ function narrate(s: Step, hasSolar: boolean): { head: string; body: string } {
 }
 
 /* ------------------------------------------------------------------ small parts */
-function Node({ g, at, color, label, value, icon: Icon, faded, side = 'top' }: { g: Geo; at: P; color: string; label: string; value: string; icon: LucideIcon; faded?: boolean; side?: 'top' | 'right' }) {
-  const [x, y] = at;
-  const r = g.r, ic = r * 0.8;
+/** One of the cream label cards from the artwork, with its coloured tab. */
+function Card({ x, y, w, h, tab }: { x: number; y: number; w: number; h: number; tab?: { color: string; h?: number } }) {
   return (
-    <g opacity={faded ? 0.38 : 1}>
-      <circle cx={x + 4} cy={y + 5} r={r} fill={NAVY} opacity={0.2} />
-      <circle cx={x} cy={y} r={r} fill={color} stroke={NAVY} strokeWidth={3.5} />
-      <Icon x={x - ic / 2} y={y - ic / 2} width={ic} height={ic} stroke={NAVY} strokeWidth={2.2} fill="none" />
-      {side === 'top' ? (
-        <g textAnchor="middle">
-          <text x={x} y={y - r - g.value - 10} fontSize={g.label} fontWeight={700} fill={NAVY} style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.08em' }}>{label}</text>
-          <text x={x} y={y - r - 8} fontSize={g.value} fill={NAVY} style={{ fontFamily: 'var(--font-display)' }}>{value}</text>
-        </g>
-      ) : (
-        <g textAnchor="start">
-          <text x={x + r + 14} y={y - 4} fontSize={g.label} fontWeight={700} fill={NAVY} style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.08em' }}>{label}</text>
-          <text x={x + r + 14} y={y + g.value} fontSize={g.value} fill={NAVY} style={{ fontFamily: 'var(--font-display)' }}>{value}</text>
-        </g>
-      )}
+    <g>
+      <rect x={x} y={y + 6} width={w} height={h} rx={14} fill={SHADOW} stroke={SHADOW} strokeWidth={4} opacity={0.35} />
+      <rect x={x} y={y} width={w} height={h} rx={14} fill={CARD} stroke={NAVY} strokeWidth={4} />
+      {tab && <rect x={x + 8} y={y + 8} width={10} height={tab.h ?? h - 16} rx={5} fill={tab.color} stroke={NAVY} strokeWidth={2} />}
     </g>
   );
+}
+
+const sceneText = { fill: NAVY } as const;
+const bigText = { ...sceneText, fontFamily: FONT_DISPLAY } as const;
+const smallText = { ...sceneText, fontFamily: FONT_MONO, fontWeight: 700 } as const;
+
+/** SVG text that squeezes itself to fit `maxW`, in case the font that loads turns out wider than expected. */
+function FitText({ x, y, size, maxW, style, children }: { x: number; y: number; size: number; maxW: number; style: CSSProperties; children: ReactNode }) {
+  const ref = useRef<SVGTextElement>(null);
+  const label = Array.isArray(children) ? children.join('') : String(children ?? '');
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.removeAttribute('textLength');
+      const w = el.getComputedTextLength?.() ?? 0;
+      if (w > maxW) { el.setAttribute('textLength', String(maxW)); el.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+  }, [label, size, maxW]);
+  return <text ref={ref} x={x} y={y} fontSize={size} style={style}>{children}</text>;
 }
 
 function Dots({ n, color }: { n: number; color: string }) {
@@ -201,7 +217,6 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
-  const g = geoOf(compact, hasBattery);
   const sim = useRef({ t: initialHour, tokens: [] as Token[], prev: {} as Record<LinkKey, number>, id: 0 });
   const [frame, setFrame] = useState<{ t: number; tokens: Token[] }>({ t: initialHour, tokens: [] });
 
@@ -267,6 +282,16 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     ...(hasBattery && lossOf(total) >= 0.5 ? [{ key: 'loss', label: 'Efficiency loss', color: '#cbd5e1', now: lossOf(now), total: lossOf(total) }] : []),
   ];
 
+  // what the picture's label cards show
+  const visibleLinks = LINKS.filter((l) => hasBattery || (l.key !== 'solarBatt' && l.key !== 'gridBatt' && l.key !== 'battHome'));
+  const battOut = s.battSun + s.battOld + s.battGrid;
+  const battIn = s.chargeSun + s.chargeGrid;
+  const battVal = battIn > 0.05 ? battIn : battOut;
+  const battWord = battIn > 0.05 ? 'CHARGING' : battOut > 0.05 ? 'POWERING' : 'IDLE';
+  const pct = cap > 0 ? Math.round((soc / cap) * 100) : null;
+  const gridKw = exporting ? s.exportKw : s.gridHome + s.chargeGrid;
+  const legend = [{ label: 'Solar', color: SUN }, { label: 'Grid', color: GRID }, ...(hasBattery ? [{ label: 'Battery', color: BATT }] : [])];
+
   const toggle = () => {
     if (playing) { setPlaying(false); return; }
     if (sim.current.t >= 24) seek(0);
@@ -292,44 +317,92 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
           <div className="w-[96px] sm:w-[150px] shrink-0 -mr-1"><RateDial hours={tariff.hours} flat={tariff.mode === 'flat'} hand={clock} label={false} /></div>
         </div>
 
-        <svg viewBox={`0 0 ${g.W} ${g.H}`} className="block w-full max-w-[780px] mx-auto h-auto mt-1" role="img" aria-label="Animated flow of energy between solar, the home, the grid and the battery">
-          {LINKS.filter((l) => hasBattery || (l.key !== 'solarBatt' && l.key !== 'gridBatt' && l.key !== 'battHome')).map((l) => {
-            const live = l.kw(s) > 0.05;
-            return (
-              <g key={l.key}>
-                <path d={pathOf(g.curves[l.key])} fill="none" stroke={NAVY} strokeOpacity={0.22} strokeWidth={3} strokeDasharray="1 9" strokeLinecap="round" />
-                {live && <path d={pathOf(g.curves[l.key])} fill="none" stroke={l.color} strokeOpacity={0.55} strokeWidth={9} strokeLinecap="round" />}
-              </g>
-            );
-          })}
+        <div className="rounded-2xl overflow-hidden border-[3px] border-[#13204b] bg-[#6a3fb0] max-w-[680px] mx-auto mt-2">
+          <svg viewBox="68 68 476 356.8" className="block w-full h-auto" role="img" aria-label="Animated flow of energy between solar, the home, the grid and the battery">
+            <defs dangerouslySetInnerHTML={{ __html: ART_DEFS }} />
+            <g dangerouslySetInnerHTML={{ __html: ART_LOWER }} />
+            {hasBattery && <g dangerouslySetInnerHTML={{ __html: ART_BATT_BEAM }} />}
 
-          {tokens.filter((k) => k.age >= 0).map((k) => {
-            const [x, y] = bez(g.curves[k.link], k.age / TOKEN_SECONDS);
-            const color = LINKS.find((l) => l.key === k.link)!.color;
-            return (
-              <g key={k.id}>
-                <circle cx={x + 1.5} cy={y + 2} r={g.token} fill={NAVY} opacity={0.25} />
-                <circle cx={x} cy={y} r={g.token} fill={color} stroke={NAVY} strokeWidth={2.5} />
-                <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={800} fill={NAVY} style={{ fontFamily: 'var(--font-mono)' }}>1</text>
-              </g>
-            );
-          })}
-
-          <Node g={g} at={g.solar} color={SUN} label={hasSolar ? 'SOLAR' : 'NO SOLAR YET'} value={hasSolar ? kwTxt(s.pv) : '—'} icon={Sun} faded={!hasSolar} />
-          <Node g={g} at={g.grid} color={GRID} label={`GRID${exporting ? ' · EXPORTING' : importing ? ' · IMPORTING' : ''}`} value={kwTxt(exporting ? s.exportKw : s.gridHome + s.chargeGrid)} icon={Zap} />
-          {hasBattery && <Node g={g} at={g.batt} color={BATT} label="BATTERY" value={cap > 0 ? `${Math.round((soc / cap) * 100)}%` : kwTxt(s.battSun + s.battOld + s.battGrid)} icon={Battery} side="right" />}
-
-          {/* the home */}
-          <g>
-            <rect x={g.home[0] - 53} y={g.home[1] - 34} width={116} height={92} rx={8} fill={NAVY} opacity={0.2} />
-            <rect x={g.home[0] - 58} y={g.home[1] - 40} width={116} height={92} rx={8} fill="#fff" stroke={NAVY} strokeWidth={4} />
-            <polygon points={`${g.home[0] - 70},${g.home[1] - 36} ${g.home[0]},${g.home[1] - 92} ${g.home[0] + 70},${g.home[1] - 36}`} fill="#ff8fb1" stroke={NAVY} strokeWidth={4} strokeLinejoin="round" />
-            <g textAnchor="middle">
-              <text x={g.home[0]} y={g.home[1] - 12} fontSize={compact ? 12.5 : 11} fontWeight={700} fill={NAVY} style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>HOME</text>
-              <text x={g.home[0]} y={g.home[1] + 26} fontSize={30} fill={NAVY} style={{ fontFamily: 'var(--font-display)' }}>{kwTxt(s.load)}</text>
+            <g transform={DESIGN}>
+              {visibleLinks.filter((l) => l.kw(s) > 0.05).map((l) => (
+                <g key={l.key} stroke={l.color} strokeOpacity={0.7} strokeWidth={14} strokeLinecap="round">
+                  {ROUTES[l.key].map(([p, q], j) => <line key={j} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />)}
+                </g>
+              ))}
+              {tokens.filter((k) => k.age >= 0).map((k) => {
+                const [x, y] = along(ROUTES[k.link], k.age / TOKEN_SECONDS);
+                const color = LINKS.find((l) => l.key === k.link)!.color;
+                return (
+                  <g key={k.id}>
+                    <circle cx={x} cy={y + 5} r={19} fill={SHADOW} opacity={0.35} />
+                    <circle cx={x} cy={y} r={18} fill={color} stroke={NAVY} strokeWidth={4} />
+                  </g>
+                );
+              })}
             </g>
-          </g>
-        </svg>
+
+            <g dangerouslySetInnerHTML={{ __html: ART_UPPER }} />
+            {hasBattery && <g dangerouslySetInnerHTML={{ __html: ART_BATT_NODE }} />}
+
+            <g transform={DESIGN}>
+              {/* title and rate */}
+              <Card x={41} y={31} w={379} h={95} />
+              <FitText x={65} y={81} size={44} maxW={330} style={bigText}>HOME ENERGY DAY</FitText>
+              <FitText x={65} y={111} size={22} maxW={330} style={smallText}>EACH DOT IS 1 kWh</FitText>
+              <Card x={999} y={31} w={159} h={56} />
+              <circle cx={1026} cy={59} r={13} fill={PERIOD_META[period].color} stroke={NAVY} strokeWidth={3} />
+              <FitText x={1048} y={72} size={32} maxW={98} style={bigText}>{`${s.price.toFixed(0)}c/kWh`}</FitText>
+
+              {/* solar */}
+              <Card x={690} y={63} w={199} h={55} tab={{ color: '#3ba55d' }} />
+              <FitText x={722} y={104} size={hasSolar ? 40 : 30} maxW={150} style={bigText}>{hasSolar ? kwTxt(s.pv) : 'No solar'}</FitText>
+
+              {/* home */}
+              <Card x={41} y={541} w={199} h={55} tab={{ color: '#f4a21c' }} />
+              <FitText x={73} y={582} size={40} maxW={150} style={bigText}>{kwTxt(s.load)}</FitText>
+
+              {/* grid */}
+              <Card x={958} y={541} w={200} h={84} tab={{ color: '#8b53d6', h: 68 }} />
+              <FitText x={990} y={582} size={40} maxW={150} style={bigText}>{kwTxt(gridKw)}</FitText>
+              <FitText x={990} y={611} size={22} maxW={150} style={smallText}>{exporting ? 'EXPORTING' : importing ? 'IMPORTING' : 'IDLE'}</FitText>
+
+              {/* what the dot colours mean */}
+              <Card x={263} y={545} w={189} h={110} />
+              {legend.map((r, i) => {
+                const y = 600 + (i - (legend.length - 1) / 2) * 30;
+                return (
+                  <g key={r.label}>
+                    <circle cx={292} cy={y} r={10} fill={r.color} stroke={NAVY} strokeWidth={3} />
+                    <FitText x={314} y={y + 8} size={24} maxW={126} style={smallText}>{r.label}</FitText>
+                  </g>
+                );
+              })}
+
+              {/* battery */}
+              {hasBattery && (
+                <>
+                  <Card x={690} y={768} w={232} h={84} tab={{ color: '#e5494d', h: 68 }} />
+                  <FitText x={722} y={809} size={40} maxW={184} style={bigText}>{kwTxt(battVal)}</FitText>
+                  <FitText x={722} y={838} size={22} maxW={184} style={smallText}>{pct !== null ? `${pct}% · ${battWord}` : battWord}</FitText>
+                </>
+              )}
+            </g>
+          </svg>
+        </div>
+        <div className="sm:hidden mt-2 grid grid-cols-2 gap-2">
+          {[
+            { color: '#3ba55d', label: 'Solar', value: hasSolar ? kwTxt(s.pv) : 'None yet', wide: false },
+            { color: '#f4a21c', label: 'Home', value: kwTxt(s.load), wide: false },
+            { color: '#8b53d6', label: exporting ? 'Exporting' : importing ? 'Importing' : 'Grid', value: kwTxt(gridKw), wide: !hasBattery },
+            ...(hasBattery ? [{ color: '#e5494d', label: pct !== null ? `Battery ${pct}%` : 'Battery', value: battWord === 'IDLE' ? 'Idle' : `${battWord === 'CHARGING' ? 'Charging' : 'Powering'} ${kwTxt(battVal)}`, wide: true }] : []),
+          ].map((c) => (
+            <p key={c.label} className={cn('flex items-center gap-2 rounded-full border-[3px] border-[#13204b] bg-white px-3 py-1 text-sm font-bold leading-tight', c.wide && 'col-span-2')}>
+              <i className="inline-block w-3 h-3 shrink-0 rounded-full border-2 border-[#13204b]" style={{ background: c.color }} />
+              <span className="truncate">{c.label}</span>
+              <span className="ml-auto tnum whitespace-nowrap">{c.value}</span>
+            </p>
+          ))}
+        </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-3">
           <button type="button" onClick={toggle} className="nb-btn h-10 px-4 bg-[#ffc93c]">{playing ? <><Pause className="w-4 h-4" />Pause</> : <><Play className="w-4 h-4" />{frame.t >= 24 ? 'Replay' : 'Play'}</>}</button>
