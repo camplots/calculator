@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ReceiptText, LineChart, Sparkles, Sun, Check, PlugZap } from 'lucide-react';
 import { toast } from 'sonner';
 import { Toaster } from '@project/components/ui/sonner';
@@ -70,7 +70,14 @@ export default function App() {
   const home = useMemo(() => calib && { existingPv: bill.existingPv, existingBatt: bill.existingBatt, loadScale: calib.loadScale, tariff: bill.tariff }, [calib, bill]);
   const total = billLines(bill).total;
 
-  const go = (i: number) => { setStage(i); setMaxStage((m) => Math.max(m, i)); setShowNote(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const go = (i: number) => { setStage(i); setMaxStage((m) => Math.max(m, i)); setShowNote(false); };
+  // every new page opens at the very top. Done once the new page has rendered, and instantly: a smooth scroll started from the bottom
+  // of the long bill form gets cut short when the shorter page swaps in, leaving the visitor part-way down.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(id);
+  }, [stage]);
   // a system as the day explorer and the report want it: on the visitor's own plan, battery filled from their own panels
   const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: bill.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, cloud: 0, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, tariff });
   // everything saved with the visitor's Portal
@@ -102,7 +109,12 @@ export default function App() {
     go(stage + 1);
   };
   const uploading = stage === 0 && entry === 'upload';
-  const toForm = (r: UploadResult | null) => { setSource(r); setEntry('manual'); setVisitedForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const toForm = (r: UploadResult | null) => { setSource(r); setEntry('manual'); setVisitedForm(true); };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(id);
+  }, [entry]);
   const cur = uploading
     ? { ...STAGES[0], title: 'Start with your electricity bill', note: 'Upload a recent bill and we’ll read the figures for you. Prefer to type them in? You can do that instead.' }
     : STAGES[stage];
