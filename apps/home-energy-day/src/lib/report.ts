@@ -401,7 +401,7 @@ ${callout(C.sky, 'What this tells us', `${pct((night / Math.max(0.1, pc.load)) *
 ${both ? sysTiles(S) + nutshell(S) : ''}
 ${isA ? `<p>Hundreds of combinations of solar size, battery size and inverter were tested on runs of sunny and cloudy days in every season, then projected ten years ahead. The recommendation is the combination with the best 10-year return; where several are within 2%, the cheapest is chosen.</p>
 <div class="callout" style="border-left-color:${C.orange};background:#fff7ed"><b style="color:${C.orange}">Recommended:</b> ${sysLine(o)}<br/>Upfront ${dollars(o.upfront)} · saves ${dollars(o.yearlySaving)} in year 1 · pays back in ${yrs(o.payback)} · 10-year net ${dollars(o.tenYear)} (ROI ${pct(o.roi)})</div>`
-      : `<p>You started from the recommended system and made changes in the day explorer. Here is how Option B differs, and then the same full analysis as Option A.</p>
+      : `<p>You started from the recommended system and made changes in the day explorer. Here is how Option B differs, and then the same full breakdown as Option A.</p>
 <div class="callout" style="border-left-color:${C.blue};background:#eff6ff"><b style="color:${C.blue}">What you changed</b><ul style="margin:4px 0 0 16px">${diffs().map((d) => `<li>${d}</li>`).join('') || '<li>Settings were adjusted but the system is effectively the same.</li>'}</ul></div>`}
 ${stackCards(`<div class="card"><h3 style="color:${C.sun}">Solar — ${fmtKw(o.newPv)} kW</h3><ul>
 <li>New systems start at ${MIN_NEW_PV} kW; smaller installs rarely pay once fixed costs are included.</li>

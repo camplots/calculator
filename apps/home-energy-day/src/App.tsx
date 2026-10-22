@@ -132,7 +132,7 @@ export default function App() {
                 toast.success('Report ready — next, book your free 15-min chat'); setReportDone(true);
               } catch {
                 tab?.close();
-                toast.error('Couldn’t generate the report. Please try again.');
+                toast.error('Couldn’t create the report. Please try again.');
               } finally { setReportBusy(false); }
             }} />
         )}
