@@ -80,9 +80,13 @@ export default createEndpoint({
       res = await fetch(`${base}/api/ingestLead`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        // the CRM reads its request fields from "inputs" (a bare body arrives empty and is refused as a bad key)
         body: JSON.stringify({
-          apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
-          ...(input.energy ?? {}),
+          mode: 'live',
+          inputs: {
+            apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
+            ...(input.energy ?? {}),
+          },
         }),
       });
     } catch (e) {
