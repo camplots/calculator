@@ -1,7 +1,8 @@
 import { Bill, Calibration, billLines, useKeys } from './bill';
 import { Home, Prices, evaluate, fmtKw, nightUse, panelKw } from './optimise';
 import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, windowLabel } from './sim';
-import type { Uplift } from './plans';
+import { PREVIEW_PLAN } from './plans';
+import type { PlanFigures, Uplift } from './plans';
 
 /** e.g. "4pm–9pm" — the hours marked as one bracket (a run that crosses midnight is joined up). */
 function hoursText(hours: Period[], p: Period) {
@@ -55,6 +56,45 @@ export function buildLeadEnergy(p: { bill: Bill; calib: Calibration; rec: Settin
     existingSolar: hasPv,
     ...(hasPv ? { existingSystemSize: String(fin(bill.existingPv, 1)), estimatedProductionKwh: fin(calib.totals.pv), exportToGridKwh: fin(calib.totals.exportE) } : {}),
     batteryInterest: rec.cap > 0 || cur.cap > 0,
+  };
+}
+
+type SolutionFig = {
+  newPvKw: number; panels: number; panelW: number; batteryKwh: number; inverterKw: number;
+  upfront: number; yearlySaving: number; paybackYears: number | null; tenYear: number; roiPct: number; selfPct: number;
+};
+const solFig = (f: PlanFigures): SolutionFig => ({
+  newPvKw: fin(f.newPv, 3), panels: Math.round(f.newPv / f.panelKw), panelW: Math.round(f.panelKw * 1000),
+  batteryKwh: fin(f.cap, 1), inverterKw: f.inverter, upfront: Math.round(f.upfront), yearlySaving: Math.round(f.yearlySaving),
+  paybackYears: f.payback < 50 ? fin(f.payback, 1) : null, tenYear: Math.round(f.tenYear), roiPct: Math.round(f.roi), selfPct: Math.round(f.selfPct),
+});
+
+/**
+ * The unlocked solution saved with the visitor's Portal: the system they chose on their own plan, plus — when the plan preview has
+ * run — the same search on a battery-friendly plan with the figures behind the percentages the free pages showed.
+ */
+export function buildLeadSolution(p: { home: Home; prices: Prices; rec: Settings; uplift?: Uplift | null }) {
+  const { home, prices, rec, uplift } = p;
+  const o = evaluate({ ...home, existingPv: rec.existingPv }, prices, cfg(rec), rec.tariff).o;
+  const system = solFig({
+    newPv: o.newPv, panelKw: o.panelKw, cap: o.cap, inverter: o.inverter, upfront: o.upfront, yearlySaving: o.yearlySaving,
+    payback: o.payback, tenYear: o.tenYear, roi: o.roi, selfPct: o.selfPct,
+  });
+  const f = uplift?.figures;
+  return {
+    preparedAt: new Date().toISOString(),
+    billYear: f ? Math.round(f.billYear) : null,
+    system,
+    plan: uplift && f ? {
+      windowStart: PREVIEW_PLAN.window.start,
+      windowEnd: PREVIEW_PLAN.window.end,
+      freeCapKwh: PREVIEW_PLAN.freeCapKwh,
+      planSaving: Math.round(f.planSaving),
+      better: uplift.better,
+      wins: uplift.wins.map((w) => ({ key: w.key, label: w.label, pct: w.pct })),
+      current: solFig(f.current),
+      preview: solFig(f.plan),
+    } : null,
   };
 }
 

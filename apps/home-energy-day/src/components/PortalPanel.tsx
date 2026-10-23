@@ -28,7 +28,7 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLead: (l: Lead) => void;
-  getPayload: () => { notes: string; reportHtml: string; energy: CreateLeadInputType['energy'] };
+  getPayload: () => { notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution'] };
 }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
   const [agree, setAgree] = useState(false);
@@ -43,8 +43,8 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
     if (!check.success || !agree) return;
     setBusy(true);
     try {
-      const { notes, reportHtml, energy } = getPayload();
-      const r = await createLead({ ...f, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, reportHtml });
+      const { notes, reportHtml, energy, solution } = getPayload();
+      const r = await createLead({ ...f, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml });
       onLead({ ...r, name: f.name.trim(), email: f.email.trim() });
       onOpenChange(false);
       toast.success('Your Portal is unlocked');
@@ -88,7 +88,7 @@ export default function PortalPanel({ lead, onOpen }: { lead: Lead | null; onOpe
           <span className="grid place-items-center w-10 h-10 rounded-xl bg-emerald-500 text-white shrink-0"><Check className="w-5 h-5" /></span>
           <div>
             <h3 className="font-serif text-xl font-bold leading-tight">Your Portal is unlocked, {lead.name.split(' ')[0]}</h3>
-            <p className="text-sm text-muted-foreground mt-0.5">Your energy profile, the figures you entered and your recommendation are saved there, ready for the battery comparison and your full solution.{lead.emailSent ? ' We’ve emailed you a confirmation.' : ''}</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Your energy profile, the figures you entered and your recommendation are saved there, ready for the battery comparison and your full solution.{lead.emailSent ? ' We’ve also emailed you the link to your Portal, so you can come back to it any time.' : ''}</p>
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">

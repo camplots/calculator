@@ -29,6 +29,22 @@ const energySchema = z.object({
   batteryInterest: z.boolean(),
 });
 
+const figSchema = z.object({
+  newPvKw: num, panels: num, panelW: num, batteryKwh: num, inverterKw: num,
+  upfront: num, yearlySaving: num, paybackYears: num.nullable(), tenYear: num, roiPct: num, selfPct: num,
+});
+/** The unlocked figures the visitor's Portal shows as "Your solution": their system, and the plan comparison behind the blurred preview. */
+const solutionSchema = z.object({
+  preparedAt: z.string().max(40).optional(),
+  billYear: num.nullable(),
+  system: figSchema,
+  plan: z.object({
+    windowStart: num, windowEnd: num, freeCapKwh: num, planSaving: num, better: z.boolean(),
+    wins: z.array(z.object({ key: z.string().max(20), label: z.string().max(80), pct: num })).max(5),
+    current: figSchema, preview: figSchema,
+  }).nullable(),
+});
+
 export default createEndpoint({
   description: 'Saves the visitor’s details, energy profile and report to the Watts Better CRM and returns their portal and report links',
   inputSchema: z.object({
@@ -39,6 +55,7 @@ export default createEndpoint({
     consentText: z.string().trim().min(10).max(1200),
     notes: z.string().max(9000),
     energy: energySchema.optional(),
+    solution: solutionSchema.optional(),
     reportHtml: z.string().max(400_000).optional(),
   }),
   outputSchema: z.object({
@@ -89,6 +106,9 @@ export default createEndpoint({
             allowDuplicate: true,
             apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
             ...(input.energy ?? {}),
+            // the report and the unlocked solution show in the lead's Portal, and the report is linked from the email they get
+            ...(reportUrl ? { reportUrl } : {}),
+            ...(input.solution ? { plannerSolution: JSON.stringify(input.solution) } : {}),
           },
         }),
       });

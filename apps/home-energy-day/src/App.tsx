@@ -18,7 +18,7 @@ import { Settings, Tariff } from './lib/sim';
 import { DEFAULT_PRICES, Option, Prices } from './lib/optimise';
 import type { Uplift } from './lib/plans';
 import { buildReport } from './lib/report';
-import { buildLeadNotes, buildLeadEnergy } from './lib/crm';
+import { buildLeadNotes, buildLeadEnergy, buildLeadSolution } from './lib/crm';
 import { renderReport } from 'zitejs/api';
 
 document.title = 'Watts Better — solar & battery planner';
@@ -86,6 +86,7 @@ export default function App() {
     return {
       notes: buildLeadNotes({ bill, calib: calib!, home: home!, prices, rec, cur, uplift }),
       energy: buildLeadEnergy({ bill, calib: calib!, rec, cur }),
+      solution: buildLeadSolution({ home: home!, prices, rec, uplift }),
       reportHtml: buildReport({ bill, calib: calib!, home: home!, prices, rec, cur }),
     };
   };

@@ -12,8 +12,23 @@ export const previewTariff = (t: Tariff): Tariff => ({ ...t, ...PREVIEW_PLAN });
 /** One way the better-plan version beats the visitor's current-plan one. */
 export type Win = { key: 'roi' | 'upfront' | 'payback'; label: string; pct: number };
 
+/** The numbers for one system on one plan. Only saved with the visitor's Portal — the free pages never show them. */
+export type PlanFigures = {
+  newPv: number; panelKw: number; cap: number; inverter: number;
+  upfront: number; yearlySaving: number; payback: number; tenYear: number; roi: number; selfPct: number;
+};
+
 /** How much better the visitor's results could be on a battery-friendly plan, boiled down to what the free preview may show. */
 export type Uplift = {
+  /** The figures behind the percentages, kept for the visitor's Portal (they unlock it by signing up). */
+  figures: {
+    /** What this year's bill drops by from the plan alone, before any new equipment. */
+    planSaving: number;
+    /** Today's yearly electricity cost, with no new equipment. */
+    billYear: number;
+    current: PlanFigures;
+    plan: PlanFigures;
+  };
   /** At least one measure is better by 3% or more. */
   better: boolean;
   /** The measures that are better, biggest first, as whole percentages. */
@@ -47,7 +62,19 @@ export function upliftOf(a: Run, b: Run): Uplift {
     { key: 'payback', label: 'faster payback', pct: payPct },
   ] as Win[]).filter((w) => w.pct >= 3).map((w) => ({ ...w, pct: Math.round(w.pct) })).sort((x, y) => y.pct - x.pct);
   const top = Math.max(roiA, roiB, 1);
-  return { better: wins.length > 0, wins, barCurrent: roiA / top, barPlan: roiB / top };
+  const fig = (o: Option, yearly: number, tenYear: number, roi: number): PlanFigures => ({
+    newPv: o.newPv, panelKw: o.panelKw, cap: o.cap, inverter: o.inverter, upfront: o.upfront,
+    yearlySaving: yearly, payback: yearly > 1 ? o.upfront / yearly : 99, tenYear, roi, selfPct: o.selfPct,
+  });
+  return {
+    better: wins.length > 0, wins, barCurrent: roiA / top, barPlan: roiB / top,
+    figures: {
+      planSaving,
+      billYear: a.baseline.cost,
+      current: fig(a.best, yearA, a.best.tenYear, roiA),
+      plan: fig(b.best, yearB, b.best.tenYear + planSaving * 10, roiB),
+    },
+  };
 }
 
 /** "37%", or "150%+" once the gap is huge (it is only a preview). */
