@@ -2,5 +2,11 @@
   "project": {
     "name": "Website Builder",
     "basePublicIdentifier": "eca4b599b2854179"
+  },
+  "integrations": {
+    "openai": {
+      "type": "openai",
+      "connectionId": "svc_569426"
+    }
   }
 }
