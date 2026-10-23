@@ -126,7 +126,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
     systemBlock('RECOMMENDED SYSTEM', rec, home, prices),
     ...(tweaked ? ['', systemBlock('SYSTEM THE VISITOR CHOSE (tweaked in the day explorer)', cur, home, prices)] : []),
     ...(uplift ? ['', 'PLAN PREVIEW (shown to the visitor with the specifics blurred)', uplift.better
-      ? `- On a battery-friendly plan (free midday power) the preview showed, against their current plan: ${uplift.wins.map((w) => `${w.pct}% ${w.label}`).join(', ')}`
+      ? `- On a battery-friendly plan ($0 midday power) the preview showed, against their current plan: ${uplift.wins.map((w) => `${w.pct}% ${w.label}`).join(', ')}`
       : '- On a battery-friendly plan the preview looked about the same as their current plan'] : []),
     '',
     `ASSUMPTIONS: solar $${prices.solarPerKw}/kW and battery $${Math.round(prices.battPerKwh)}/kWh at 9 kWh, sliding down to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh, after rebates; power prices +${prices.escalation}%/yr; usage +${prices.usageGrowth}%/yr.`,

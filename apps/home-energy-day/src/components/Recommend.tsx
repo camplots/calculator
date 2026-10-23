@@ -157,7 +157,7 @@ export default function Recommend({ home, lead, onExplore, onUnlock, onPreview }
           </DialogHeader>
           <div className="space-y-3 text-sm">
             <p>There are a number of other things to weigh up before choosing a system: <b>battery brands</b>, <b>choice of installer</b>, <b>compatibility with energy plans</b>, <b>your existing set-up</b> (meter box, switchboard, inverter), and more.</p>
-            <p className="rounded-xl bg-primary text-primary-foreground p-3"><b className="text-accent">Schedule a 15-min Chat</b> after exploring to go through your options in detail — it’s free, with no obligation.</p>
+            <p className="rounded-xl bg-primary text-primary-foreground p-3"><b className="text-accent">Schedule 15-min Chat</b> after exploring to go through your options in detail — no obligation.</p>
           </div>
           <Button className="btn-go w-full" onClick={() => { if (pending) onExplore(pending.o, pending.t, prices); setPending(null); }}>
             Continue to explore <ArrowRight className="w-4 h-4 ml-1" />

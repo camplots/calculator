@@ -1,6 +1,6 @@
 /** The Watts Better CRM, whose public booking page takes the 15-minute chat bookings. */
 export const CRM_BASE_URL = 'https://4uerqvd3fb.zite.so';
-/** The CRM's "Initial Conversation" meeting type: the free 15-minute phone chat. */
+/** The CRM's "Initial Conversation" meeting type: the 15-minute phone chat. */
 export const CHAT_MEETING_TYPE_ID = '7c69615f-188e-4295-90bf-6f02ee96963b';
 
 /**

@@ -253,12 +253,12 @@ export function explainGridCharge(a: Option, b: Option, t: Tariff, windowSaving 
   const w = windowOf(t);
   const peak = t.mode === 'flat' ? t.flat : t.peak;
   const out: string[] = [];
-  if (windowSaving > 1) out.push(`The ${rate === 0 ? 'free' : `${rate}c`} ${win} window alone is worth about $${Math.round(windowSaving)} a year on your current usage, before any upgrade. Savings below are measured on top of that.`);
-  if (t.freeCapKwh) out.push(`Free power is capped at ${t.freeCapKwh} kWh a day — your home’s use and the battery’s top-up share that allowance, and anything above it is billed at your normal rate.`);
+  if (windowSaving > 1) out.push(`The ${rate === 0 ? '$0' : `${rate}c`} ${win} window alone is worth about $${Math.round(windowSaving)} a year on your current usage, before any upgrade. Savings below are measured on top of that.`);
+  if (t.freeCapKwh) out.push(`$0 power is capped at ${t.freeCapKwh} kWh a day — your home’s use and the battery’s top-up share that allowance, and anything above it is billed at your normal rate.`);
   if (b.gridChargeKwh < 0.5) {
     out.push(`The recommended solar array already fills the battery before ${hourLabel(w.end)} on most days, so grid charging only kicks in occasionally (about ${b.gridChargeKwh.toFixed(1)} kWh a day, ~$${Math.round(b.gridChargeCost)} a year).`);
     out.push(`Your own solar is effectively worth only your ${t.feedIn}c feed-in rate, which is cheaper than ${rate}c from the grid — so panels remain the cheaper way to fill the battery.`);
-    out.push('Grid charging becomes valuable if you can’t fit or afford more panels, if your roof is shaded, or if your plan offers a very low or free midday rate — try a lower window price above.');
+    out.push('Grid charging becomes valuable if you can’t fit or afford more panels, if your roof is shaded, or if your plan offers a very low or $0 midday rate — try a lower window price above.');
     return out;
   }
   out.push(`The battery buys about ${b.gridChargeKwh.toFixed(1)} kWh a day from the grid between ${hourLabel(w.start)} and ${hourLabel(w.end)} at ${rate}c/kWh — roughly $${Math.round(b.gridChargeCost)} a year. After ~8% battery losses that energy effectively costs ${(rate / 0.92).toFixed(1)}c, versus ${peak}c at peak.`);

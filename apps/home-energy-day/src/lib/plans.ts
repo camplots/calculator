@@ -107,7 +107,7 @@ export const PLAN_KINDS: PlanKind[] = [
     watch: 'No battery bonuses: savings come from your own solar and from avoiding peak rates.',
   },
   {
-    key: 'tou', title: 'Battery-friendly time-of-use', tagline: 'Free or cheap power in the middle of the day, and better rates for evening exports.',
+    key: 'tou', title: 'Battery-friendly time-of-use', tagline: '$0 or cheap power in the middle of the day, and better rates for evening exports.',
     works: 'any', grid: 'Yes, in the cheap window', control: 'You set the schedule', switchRetailer: true,
     watch: 'Rates and windows change often, and some credits are lost if you import at the wrong times.',
   },

@@ -31,7 +31,7 @@ export function WindowControls({ t, set, optional = false }: { t: Tariff; set: (
         <button type="button" onClick={() => up({ ...SOLAR_SHARER })}
           className={cn('rounded-xl border p-2.5 text-left transition-colors', sharer ? 'border-[#13204b] bg-[#fff0a8] shadow-[3px_3px_0_#13204b]' : 'bg-muted/40 hover:bg-muted')}>
           <p className="text-sm font-semibold leading-tight">Solar Sharer</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">11am–2pm, free up to {DEFAULT_CAP_KWH} kWh a day (South East Qld)</p>
+          <p className="text-[11px] text-muted-foreground mt-0.5">11am–2pm, no charge up to {DEFAULT_CAP_KWH} kWh a day (South East Qld)</p>
         </button>
         <button type="button" onClick={() => up({ freeCapKwh: undefined })}
           className={cn('rounded-xl border p-2.5 text-left transition-colors', !sharer ? 'border-[#13204b] bg-[#fff0a8] shadow-[3px_3px_0_#13204b]' : 'bg-muted/40 hover:bg-muted')}>

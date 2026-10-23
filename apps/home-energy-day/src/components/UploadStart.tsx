@@ -51,7 +51,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
         <SunBurst className="hidden lg:block pointer-events-none absolute -right-28 -top-24 w-[620px] max-w-none" />
         <div className="relative max-w-6xl mx-auto px-4 pt-8 pb-14 sm:pt-14 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-9 lg:gap-12 items-center">
           <div>
-            <span className="nb-pill bg-[#ffc93c]">Free solar &amp; battery planner</span>
+            <span className="nb-pill bg-[#ffc93c]">Solar &amp; battery planner</span>
             <h1 className="font-display h-3d on-navy text-[2.9rem] leading-[0.98] sm:text-7xl mt-4 text-white" style={{ ['--h3d' as string]: '#ff8fb1' }}>
               See what solar and a battery could <span className="text-[#ffc93c]">save you</span>
             </h1>
@@ -114,7 +114,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
             <ul className="mt-4 space-y-2.5">
               {READS.map((r) => <li key={r} className="flex gap-3 text-sm sm:text-base font-semibold"><span className="grid place-items-center w-6 h-6 rounded-full bg-[#6fe0b0] border-2 border-[#13204b] text-[#13204b] shrink-0 mt-0.5"><Check className="w-3.5 h-3.5" strokeWidth={3} /></span>{r}</li>)}
             </ul>
-            <p className="text-xs sm:text-sm text-[#13204b]/70 font-semibold mt-4">Your bill has personal details on it. We only need the figures above, so feel free to cover your name and address.</p>
+            <p className="text-xs sm:text-sm text-[#13204b]/70 font-semibold mt-4">Your bill has personal details on it. We only need the figures above, so you’re welcome to cover your name and address.</p>
           </div>
           <div className="nb-card bg-[#ffc93c] p-5 sm:p-7 sh-navy flex flex-col justify-center text-center md:text-left">
             <span className="nb-pill bg-white self-center md:self-start">No bill handy?</span>

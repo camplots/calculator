@@ -306,7 +306,7 @@ const WEB_CSS = `
 
 export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
-  // where the report's "Book my free 15-min chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
+  // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
   const chatUrl = p.chatUrl ?? chatBookingUrl();
   const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const portalUrl = p.portalUrl ?? (typeof window !== 'undefined' ? window.location.origin : '');
@@ -349,10 +349,10 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
 
   const cta = (full = false) => `<div class="cta">
 <div class="h"><span>Next step –</span> Schedule a 15-min Chat</div>
-<div class="s">These figures are a starting point. A free 15-minute chat turns them into a recommendation you can act on:</div>
+<div class="s">These figures are a starting point. A 15-min Chat turns them into a recommendation you can act on:</div>
 <ul><li>Specific pricing from the Watts Better installer network</li><li>Battery brands and pricing for each option</li>${full ? '<li>Meter box and switchboard requirements</li><li>The electricity plan that suits your battery — including which plans work with which batteries</li><li>Time for your questions</li>' : ''}</ul>
 ${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, at no cost to you — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
-<a class="btn" href="${attr(chatUrl)}">Book my free 15-min chat →</a>
+<a class="btn" href="${attr(chatUrl)}">Schedule 15-min Chat →</a>
 <div class="alt">${full ? 'The quickest route to a real recommendation. ' : ''}Prefer to just leave your details? ${portalUrl ? `<a href="${attr(portalUrl)}">Unlock your Portal</a>` : 'Unlock your Portal in the planner'} and we’ll be in touch, but talking it through is best.</div></div>`;
 
   // payback: where the running total crosses zero

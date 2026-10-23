@@ -75,7 +75,7 @@ export default createEndpoint({
     const bookingUrl = chatBookingUrl(input);
 
     // the report they were shown, rendered once so the CRM can link to it. The report was built before the visitor gave their details,
-    // so its "Book my free 15-min chat" link is the plain one: swap in this lead's own pre-filled link so the saved copy books in one step.
+    // so its "Schedule 15-min Chat" link is the plain one: swap in this lead's own pre-filled link so the saved copy books in one step.
     let reportUrl: string | null = null;
     if (input.reportHtml?.startsWith('<!doctype html>')) {
       try {
