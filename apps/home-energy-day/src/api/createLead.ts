@@ -84,6 +84,9 @@ export default createEndpoint({
         body: JSON.stringify({
           mode: 'live',
           inputs: {
+            // every submission is its own lead with its own portal link: never merged into an earlier lead with the same email or phone
+            // (which would overwrite that lead and hand back its portal, including to someone who only typed another person's email)
+            allowDuplicate: true,
             apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
             ...(input.energy ?? {}),
           },
