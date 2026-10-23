@@ -157,7 +157,7 @@ export default function App() {
               if (!tab) { toast.error('Please allow pop-ups so the report can open in a new tab.'); return; }
               tab.document.write('<!doctype html><title>Watts Better report</title><p style="font-family:sans-serif;padding:24px;color:#1d2140">Preparing your report…</p>');
               try {
-                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim }, 'web');
+                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined }, 'web');
                 tab.document.open(); tab.document.write(html); tab.document.close();
                 setReportDone(true);
               } catch {
@@ -170,7 +170,7 @@ export default function App() {
               const tab = window.open('', '_blank');
               try {
                 await new Promise((r) => setTimeout(r, 30));
-                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim });
+                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined });
                 const { url } = await renderReport({ html });
                 if (tab) tab.location.href = url; else window.location.href = url;
                 toast.success('Report ready — next, book your free 15-min chat'); setReportDone(true);

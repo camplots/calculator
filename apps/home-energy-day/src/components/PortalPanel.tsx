@@ -32,25 +32,32 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
 }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
   const [agree, setAgree] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'chat' | 'portal' | null>(null);
   const [touched, setTouched] = useState(false);
   const check = schema.safeParse(f);
   const errs = touched && !check.success ? Object.fromEntries(check.error.issues.map((i) => [i.path[0], i.message])) : {};
   const up = (p: Partial<typeof f>) => setF({ ...f, ...p });
 
-  const submit = async () => {
+  /** book = true: save the details, then open the 15-minute chat booking page (pre-filled) in a new tab. */
+  const submit = async (book: boolean) => {
     setTouched(true);
     if (!check.success || !agree) return;
-    setBusy(true);
+    // open the booking tab straight away, inside the tap so it isn't blocked, then point it at the pre-filled booking page once the lead exists
+    const tab = book ? window.open('', '_blank') : null;
+    tab?.document.write('<!doctype html><title>Book your chat</title><p style="font-family:sans-serif;padding:24px;color:#1d2140">Saving your details, then opening the booking page…</p>');
+    setBusy(book ? 'chat' : 'portal');
     try {
       const { notes, reportHtml, energy, solution } = getPayload();
       const r = await createLead({ ...f, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml });
       onLead({ ...r, name: f.name.trim(), email: f.email.trim() });
       onOpenChange(false);
-      toast.success('Your Portal is unlocked');
+      if (!book) toast.success('Your Portal is unlocked. A free 15-min chat is the quickest way to your full recommendation.');
+      else if (tab) { tab.location.href = r.bookingUrl; toast.success('Your Portal is unlocked. Pick a time for your chat in the new tab.'); }
+      else toast.success('Your Portal is unlocked. Use “Book a 15-min chat” to pick a time.');
     } catch {
+      tab?.close();
       toast.error('We couldn’t save your details. Please try again.');
-    } finally { setBusy(false); }
+    } finally { setBusy(null); }
   };
 
   return (
@@ -61,6 +68,10 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
           <DialogDescription>We’ll save your energy profile, the figures you entered and your report to your Portal, where the battery comparison and your full solution are waiting.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 text-sm flex gap-2.5">
+            <CalendarCheck className="w-5 h-5 shrink-0 mt-0.5" />
+            <p><b>Best way to get your full recommendation: a free 15-minute chat.</b> We’ll go through your numbers with you. You can also just enter your details and we’ll be in touch.</p>
+          </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <Field id="ln" label="Name" err={errs.name}><Input id="ln" autoComplete="name" value={f.name} onChange={(e) => up({ name: e.target.value })} /></Field>
             <Field id="lp" label="Mobile" err={errs.phone}><Input id="lp" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => up({ phone: e.target.value })} /></Field>
@@ -72,7 +83,8 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
             <span>{CONSENT_TEXT}</span>
           </label>
           {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
-          <Button className="btn-go w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving and preparing your report…</> : 'Unlock my Portal'}</Button>
+          <Button className="btn-go w-full" onClick={() => submit(true)} disabled={!!busy}>{busy === 'chat' ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving and preparing your report…</> : <><CalendarCheck className="w-4 h-4 mr-2" />Unlock my Portal and book a free 15-min chat</>}</Button>
+          <Button variant="ghost" className="w-full" onClick={() => submit(false)} disabled={!!busy}>{busy === 'portal' ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving and preparing your report…</> : 'Just unlock my Portal'}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -92,10 +104,11 @@ export default function PortalPanel({ lead, onOpen }: { lead: Lead | null; onOpe
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          {lead.portalUrl && <Button asChild><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>}
+          <Button asChild className="btn-go"><a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Book a free 15-min chat</a></Button>
+          {lead.portalUrl && <Button asChild variant="outline"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>}
           {lead.reportUrl && <Button asChild variant="outline"><a href={lead.reportUrl} target="_blank" rel="noopener noreferrer"><FileText className="w-4 h-4 mr-1.5" />My report (PDF)</a></Button>}
-          <Button asChild variant="outline"><a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Book a 15-min chat</a></Button>
         </div>
+        <p className="text-xs text-muted-foreground">A 15-minute chat is the quickest way to turn these figures into a recommendation you can act on.</p>
         {!lead.reportUrl && <p className="text-xs text-muted-foreground">Your PDF report couldn’t be prepared just now — use “View report” to open it.</p>}
       </div>
     );
@@ -107,7 +120,7 @@ export default function PortalPanel({ lead, onOpen }: { lead: Lead | null; onOpe
         <span className="grid place-items-center w-11 h-11 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] text-[#13204b] shrink-0"><LockOpen className="w-6 h-6" /></span>
         <div>
           <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight">Unlock your Portal</h3>
-          <p className="text-sm text-muted-foreground mt-1">Enter your details and your energy profile, figures and report are saved to your own Watts Better Portal. That opens the battery comparison and the full solution, with your plan, battery and installer details all taken into account.</p>
+          <p className="text-sm text-muted-foreground mt-1">Enter your details and your energy profile, figures and report are saved to your own Watts Better Portal. That opens the battery comparison and the full solution, with your plan, battery and installer details all taken into account. <b>For the best result, book a free 15-minute chat when you sign up</b>, or just leave your details and we’ll be in touch.</p>
         </div>
       </div>
       <Button className="btn-go mt-4 w-full sm:w-auto" onClick={onOpen}>Unlock my Portal</Button>

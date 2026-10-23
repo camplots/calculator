@@ -1,10 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { ZitePdf } from 'zitejs/pdf';
-
-const CRM_BASE_URL = 'https://4uerqvd3fb.zite.so';
-/** The CRM's "Initial Conversation" meeting type — a 15-minute phone chat. */
-const CHAT_MEETING_TYPE_ID = '7c69615f-188e-4295-90bf-6f02ee96963b';
+import { CRM_BASE_URL, chatBookingUrl } from '../lib/chat';
 
 const sorry = (message: string) => new ZiteError({ code: 'INTERNAL_ERROR', message, userFacingMessage: 'We couldn’t save your details just now. Please try again in a moment.' });
 
@@ -74,12 +71,16 @@ export default createEndpoint({
       throw sorry('CRM API key is not configured');
     }
     const base = CRM_BASE_URL;
+    // the CRM's public booking page matches the lead by email, then phone, and opens on the 15-minute chat
+    const bookingUrl = chatBookingUrl(input);
 
-    // the report they were shown, rendered once so the CRM can link to it
+    // the report they were shown, rendered once so the CRM can link to it. The report was built before the visitor gave their details,
+    // so its "Book my free 15-min chat" link is the plain one: swap in this lead's own pre-filled link so the saved copy books in one step.
     let reportUrl: string | null = null;
     if (input.reportHtml?.startsWith('<!doctype html>')) {
       try {
-        reportUrl = (await ZitePdf.renderHtml({ html: input.reportHtml, filename: 'watts-better-report.pdf' })).url;
+        const html = input.reportHtml.split(chatBookingUrl().replace(/&/g, '&amp;')).join(bookingUrl.replace(/&/g, '&amp;'));
+        reportUrl = (await ZitePdf.renderHtml({ html, filename: 'watts-better-report.pdf' })).url;
       } catch (e) {
         console.error('createLead: report render failed', e instanceof Error ? e.message : e);
       }
@@ -122,9 +123,6 @@ export default createEndpoint({
       console.error('createLead: ingestLead failed', res.status, data?.error, data?.message);
       throw sorry(res.status === 401 ? 'CRM rejected the API key (401) — check the ZITE_CRM_API_KEY secret' : `CRM rejected the lead (${res.status})`);
     }
-
-    // the CRM's public booking page matches the lead by email, then phone, and opens on the 15-minute chat
-    const bookingUrl = `${base}/book?name=${encodeURIComponent(input.name)}&email=${encodeURIComponent(input.email)}&phone=${encodeURIComponent(input.phone)}&meetingTypeId=${CHAT_MEETING_TYPE_ID}`;
 
     return {
       leadId: data.leadId,

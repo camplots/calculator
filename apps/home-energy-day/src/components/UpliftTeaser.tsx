@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, Loader2, Lock, TrendingUp, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarCheck, ExternalLink, Loader2, Lock, TrendingUp, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Uplift, upliftText } from '../lib/plans';
@@ -28,9 +28,14 @@ function Bar({ label, v, color, strong }: { label: string; v: number; color: str
 export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift | null; pending: boolean; lead: Lead | null; onUnlock: () => void }) {
   const unlocked = !!lead;
   const cta = unlocked
-    ? (lead.portalUrl
-      ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
-      : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>)
+    ? (
+      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Book my free 15-min chat</a></Button>
+        {lead.portalUrl
+          ? <Button asChild variant="outline" className="w-full sm:w-auto bg-white"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+          : <p className="text-sm font-semibold self-center">Your Portal is being set up — we’ll email you when it’s ready.</p>}
+      </div>
+    )
     : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Unlock my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>;
 
   return (
@@ -89,7 +94,7 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         {cta}
-        <p className="text-xs text-[#13204b]/70">{unlocked ? 'The battery comparison and your full solution are in your Portal.' : 'Free. Unlocks the battery comparison and your full solution, with your plan, battery and installer details all taken into account.'}</p>
+        <p className="text-xs text-[#13204b]/70">{unlocked ? 'The battery comparison and your full solution are in your Portal. A 15-minute chat is the quickest way to turn them into a recommendation.' : 'Free. Unlocks the battery comparison and your full solution. Book a 15-minute chat when you sign up for the best result.'}</p>
       </div>
       <p className="text-[11px] text-[#13204b]/60">Preview based on a battery-friendly plan with free power in the middle of the day. Real plans, batteries and prices differ; this is an estimate, not a quote.</p>
     </section>

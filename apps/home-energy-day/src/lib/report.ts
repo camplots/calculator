@@ -1,5 +1,6 @@
 import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
 import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw } from './optimise';
+import { chatBookingUrl } from './chat';
 import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
@@ -246,6 +247,8 @@ table.tiles td { border: 0; padding: 0; }
 .cta { margin: 12px 0; padding: 13px 16px; border-radius: 12px; background: ${C.navy}; color: #fff; break-inside: avoid; page-break-inside: avoid; border-bottom: 5px solid ${C.orange}; }
 .cta .h { font-size: 14pt; font-weight: 800; } .cta .h span { color: ${C.orange}; } .cta ul { margin: 6px 0 0 16px; padding: 0; font-size: 9.5pt; line-height: 1.5; } .cta .s { font-size: 9.5pt; opacity: .92; margin-top: 3px; }
 .cta .why { font-size: 9.5pt; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.1); } .cta .why b { color: ${C.yellow}; } .cta .go { font-size: 9.5pt; margin-top: 6px; color: ${C.yellow}; font-weight: 700; }
+.cta .btn { display: inline-block; margin-top: 10px; padding: 9px 18px; border-radius: 999px; background: ${C.yellow}; color: ${C.navy}; font-weight: 800; font-size: 11pt; text-decoration: none; }
+.cta .alt { font-size: 8.8pt; margin-top: 8px; opacity: .88; } .cta .alt a { color: ${C.yellow}; }
 .sbox { border-radius: 10px; padding: 9px 10px 8px; }
 ul { margin: 4px 0 8px; padding-left: 18px; } li { margin: 3px 0; }
 .foot { margin-top: 14px; padding-top: 8px; border-top: 2px solid #fed7aa; font-size: 8pt; color: #64748b; }
@@ -301,8 +304,12 @@ const WEB_CSS = `
 }
 `;
 
-export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings }, mode: 'pdf' | 'web' = 'pdf') {
+export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
+  // where the report's "Book my free 15-min chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
+  const chatUrl = p.chatUrl ?? chatBookingUrl();
+  const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const portalUrl = p.portalUrl ?? (typeof window !== 'undefined' ? window.location.origin : '');
   const ctx: Ctx = { bill, calib, home, prices };
   const b = billLines(bill);
   const t = bill.tariff;
@@ -345,7 +352,8 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
 <div class="s">These figures are a starting point. A free 15-minute chat turns them into a recommendation you can act on:</div>
 <ul><li>Specific pricing from the Watts Better installer network</li><li>Battery brands and pricing for each option</li>${full ? '<li>Meter box and switchboard requirements</li><li>The electricity plan that suits your battery — including which plans work with which batteries</li><li>Time for your questions</li>' : ''}</ul>
 ${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, at no cost to you — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
-<div class="go">Book from the “Schedule my chat” button in the planner.</div></div>`;
+<a class="btn" href="${attr(chatUrl)}">Book my free 15-min chat →</a>
+<div class="alt">${full ? 'The quickest route to a real recommendation. ' : ''}Prefer to just leave your details? ${portalUrl ? `<a href="${attr(portalUrl)}">Unlock your Portal</a>` : 'Unlock your Portal in the planner'} and we’ll be in touch, but talking it through is best.</div></div>`;
 
   // payback: where the running total crosses zero
   const cum = (o: Option) => o.years.map((_, i) => o.years.slice(0, i + 1).reduce((x, y) => x + y, 0) - o.upfront);
