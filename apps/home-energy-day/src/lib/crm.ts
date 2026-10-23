@@ -1,5 +1,5 @@
 import { Bill, Calibration, billLines, useKeys } from './bill';
-import { Home, Prices, evaluate, fmtKw, nightUse, panelKw } from './optimise';
+import { Home, Prices, battRate, evaluate, fmtKw, nightUse, panelKw } from './optimise';
 import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, windowLabel } from './sim';
 import { PREVIEW_PLAN } from './plans';
 import type { PlanFigures, Uplift } from './plans';
@@ -129,7 +129,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
       ? `- On a battery-friendly plan (free midday power) the preview showed, against their current plan: ${uplift.wins.map((w) => `${w.pct}% ${w.label}`).join(', ')}`
       : '- On a battery-friendly plan the preview looked about the same as their current plan'] : []),
     '',
-    `ASSUMPTIONS: solar $${prices.solarPerKw}/kW and battery $${prices.battPerKwh}/kWh after rebates; power prices +${prices.escalation}%/yr; usage +${prices.usageGrowth}%/yr.`,
+    `ASSUMPTIONS: solar $${prices.solarPerKw}/kW and battery $${Math.round(prices.battPerKwh)}/kWh at 9 kWh, sliding down to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh, after rebates; power prices +${prices.escalation}%/yr; usage +${prices.usageGrowth}%/yr.`,
     'NOT YET SPECIFIED: electricity plan, battery brand, and installer-specific costs for that brand.',
   ];
   return lines.join('\n');

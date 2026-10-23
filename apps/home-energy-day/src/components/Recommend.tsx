@@ -5,7 +5,7 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 import { cn } from '@project/components/lib/utils';
-import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, fmtKw, optimise } from '../lib/optimise';
+import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, battRate, fmtKw, optimise } from '../lib/optimise';
 import { Uplift, previewTariff, upliftOf } from '../lib/plans';
 import { Tariff, dollars } from '../lib/sim';
 import { Rate } from './TariffControls';
@@ -123,12 +123,12 @@ export default function Recommend({ home, lead, onExplore, onUnlock, onPreview }
   return (
     <div className="space-y-4 sm:space-y-5">
       <Collapsible className="rounded-2xl border bg-card p-3.5 sm:p-4">
-        <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-left"><Settings2 className="w-4 h-4 text-accent shrink-0" />Assumptions <span className="ml-auto text-xs font-normal text-muted-foreground truncate">${prices.solarPerKw}/kW · ${prices.battPerKwh}/kWh · {prices.panelW} W panels</span><ChevronDown className="w-4 h-4 shrink-0" /></CollapsibleTrigger>
+        <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-left"><Settings2 className="w-4 h-4 text-accent shrink-0" />Assumptions <span className="ml-auto text-xs font-normal text-muted-foreground truncate">${prices.solarPerKw}/kW · ${Math.round(prices.battPerKwh)}→${Math.round(battRate(prices, 48))}/kWh · {prices.panelW} W panels</span><ChevronDown className="w-4 h-4 shrink-0" /></CollapsibleTrigger>
         <CollapsibleContent className="pt-4 space-y-3">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
             <Rate label="Solar installed" unit="$/kW" value={prices.solarPerKw} onChange={(v) => up({ solarPerKw: v })} />
             <Rate label="Panel size" unit="W" min={350} max={700} step={5} value={prices.panelW} onChange={(v) => up({ panelW: v })} />
-            <Rate label="Battery installed (10 kWh)" unit="$/kWh" value={prices.battPerKwh} onChange={(v) => up({ battPerKwh: v })} />
+            <Rate label="Battery installed (at 9 kWh, falls to 68% at 48 kWh)" unit="$/kWh" value={prices.battPerKwh} onChange={(v) => up({ battPerKwh: v })} />
             <Rate label="Inverter above 10 kW" unit="$/kW" value={prices.inverterPerKw} onChange={(v) => up({ inverterPerKw: v })} />
             <Rate label="Power price rises" unit="%/yr" value={prices.escalation} onChange={(v) => up({ escalation: v })} />
             <Rate label="Usage growth" unit="%/yr" value={prices.usageGrowth} onChange={(v) => up({ usageGrowth: v })} />
