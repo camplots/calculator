@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { Zap, ArrowRight, Loader2, Settings2, ChevronDown } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, Settings2, ChevronDown, CalendarCheck } from 'lucide-react';
+import { chatBookingUrl } from '../lib/chat';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
@@ -159,15 +160,18 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">Before you explore</DialogTitle>
-            <DialogDescription>These are basic recommendations only.</DialogDescription>
+            <DialogDescription>These are starting-point recommendations.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 text-sm">
-            <p>There are a number of other things to weigh up before choosing a system: <b>battery brands</b>, <b>choice of installer</b>, <b>compatibility with energy plans</b>, <b>your existing set-up</b> (meter box, switchboard, inverter), and more.</p>
-            <p className="rounded-xl bg-primary text-primary-foreground p-3"><b className="text-accent">Schedule 15-min Chat</b> after exploring to go through your options in detail — no obligation.</p>
-          </div>
+          <p className="text-sm">A few things can change which system suits your home best: <b>battery brand</b>, <b>choice of installer</b>, <b>compatibility with energy plans</b> and <b>your existing set-up</b> (meter box, switchboard, inverter).</p>
           <Button className="btn-go w-full" onClick={() => { if (pending) onExplore(pending.o, pending.t, prices); setPending(null); }}>
             Continue to explore <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
+          <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 space-y-2.5 text-[#13204b]">
+            <p className="text-sm"><b>Prefer to talk it through?</b> Go through your options in detail with a 15-minute chat.</p>
+            <Button asChild variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80">
+              <a href={lead?.bookingUrl ?? chatBookingUrl()} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a>
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
       <p className="text-[11px] text-muted-foreground">Estimates only, based on an average day in each Brisbane season and the energy profile replicated from your bill. Get real quotes before buying.</p>
