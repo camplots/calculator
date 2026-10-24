@@ -83,7 +83,7 @@ export type SeasonKey = 'summer' | 'autumn' | 'winter' | 'spring';
 // How the seasons compare (summer best, winter leanest), then scaled so that, all weather included, the four seasons average exactly SUN_HOURS.
 const SEASON_RATIO: Record<SeasonKey, number> = { summer: 5.0, autumn: 3.9, winter: 3.4, spring: 4.7 };
 const RATIO_MEAN = (SEASON_RATIO.summer + SEASON_RATIO.autumn + SEASON_RATIO.winter + SEASON_RATIO.spring) / 4;
-/** `sun` = kWh per kW of panels in a typical day of the season, sunny and overcast days together. */
+/** `sun` = kWh per kW of panels in an average day of the season, all weather included. */
 export const SEASONS: { key: SeasonKey; label: string; sun: number }[] = [
   { key: 'summer', label: 'Summer', sun: (SEASON_RATIO.summer * SUN_HOURS) / RATIO_MEAN },
   { key: 'autumn', label: 'Autumn', sun: (SEASON_RATIO.autumn * SUN_HOURS) / RATIO_MEAN },
@@ -95,7 +95,6 @@ export type Settings = {
   existingPv: number;
   newPv: number;
   cap: number;
-  cloud: number;
   gridCharge: boolean;
   inverter: number; // kW, battery charge/discharge rate
   loadScale?: number[]; // 24 hourly multipliers calibrated from the bill
@@ -133,18 +132,9 @@ function importCents(t: Tariff, hour: number, kWh: number, acc: { used: number }
   return kWh * rateAt(t, hour);
 }
 
-/** Solar output (kW) in step `i`: the array's kWh for the day (size × kWh per kW) spread by the season's day shape, less cloud. */
-function solarAt(i: number, pv: number, cloud: number, sunHours: number, season?: SeasonKey) {
-  const clear = (pv * sunHours * sunShare(season as ShapeKey | undefined, i * DT, (i + 1) * DT)) / DT;
-  return Math.max(0, clear * cloudMult(i, cloud));
-}
-/** What's left of a clear step's sun under `cloud` % of cloud: patchy through the day, never the same two steps in a row. */
-const cloudMult = (i: number, cloud: number) => 1 - (cloud / 100) * (0.45 + 0.35 * (0.5 + 0.5 * Math.sin(i * 1.7)));
-/** The share of a clear day's solar energy that still arrives under `cloud` % of cloud (weighted by when the sun makes its energy). */
-export function cloudFactor(season: SeasonKey | undefined, cloud: number) {
-  let f = 0;
-  for (let i = 0; i < STEPS; i++) f += sunShare(season as ShapeKey | undefined, i * DT, (i + 1) * DT) * cloudMult(i, cloud);
-  return f;
+/** Solar output (kW) in step `i`: the array's kWh for the day (size × kWh per kW) spread by the season's day shape. */
+function solarAt(i: number, pv: number, sunHours: number, season?: SeasonKey) {
+  return (pv * sunHours * sunShare(season as ShapeKey | undefined, i * DT, (i + 1) * DT)) / DT;
 }
 
 export function loadAt(hour: number) {
@@ -174,7 +164,7 @@ function runDay(s: Settings, startOld: number) {
   const rateE = s.inverter * DT;
   for (let i = 0; i < STEPS; i++) {
     const hour = i * DT;
-    const pv = solarAt(i, pvSize, s.cloud, sunHours, s.season);
+    const pv = solarAt(i, pvSize, sunHours, s.season);
     const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour); // + the controlled load, when it's on a daytime timer
     // solar always covers the home first, then fills the battery, then exports
     const sunHome = Math.min(pv, load);

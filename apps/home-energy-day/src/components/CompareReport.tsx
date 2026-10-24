@@ -117,7 +117,7 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-muted-foreground">Uses a blend of sunny and cloudy days (the cloud slider is ignored), {prices.usageGrowth}%/yr usage growth, {prices.escalation}%/yr price rises, panel wear and cycle-based battery fade with a 70% warranty floor.</p>
+            <p className="text-[11px] text-muted-foreground">Uses an average day in each Brisbane season, {prices.usageGrowth}%/yr usage growth, {prices.escalation}%/yr price rises, panel wear and cycle-based battery fade with a 70% warranty floor.</p>
             <Button className="w-full sm:w-auto" variant="outline" onClick={() => printReport(data.a, data.b, data.rs, data.notes)}><Printer className="w-4 h-4 mr-1.5" />Print / save as PDF</Button>
           </div>
         )}

@@ -139,7 +139,7 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
             <Rate label="Power price rises" unit="%/yr" value={prices.escalation} onChange={(v) => up({ escalation: v })} />
             <Rate label="Usage growth" unit="%/yr" value={prices.usageGrowth} onChange={(v) => up({ usageGrowth: v })} />
           </div>
-          <p className="text-[11px] text-muted-foreground">Use prices after rebates. Battery price is for a 10 kWh battery and falls on a sliding scale to 20% less per kWh at 48 kWh. New solar is built from whole panels (475 W by default), starting at 3.6 kW; the whole array, existing plus new, is capped at 13.3 kW, or 15 kW when a battery is part of the system. Batteries are tested at 9.6–25.6 kWh in 3.2 kWh steps and 16–48 kWh in 8 kWh steps. A battery needs solar: homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh. Each option is tested on sunny and overcast days in every season, then projected 10 years ahead with growing usage, 0.5%/yr panel wear and battery fade that depends on how hard it cycles — 1 full cycle a day reaches the typical 70%-at-10-years warranty floor, while a bigger battery cycles less and keeps more capacity.</p>
+          <p className="text-[11px] text-muted-foreground">Use prices after rebates. Battery price is for a 10 kWh battery and falls on a sliding scale to 20% less per kWh at 48 kWh. New solar is built from whole panels (475 W by default), starting at 3.6 kW; the whole array, existing plus new, is capped at 13.3 kW, or 15 kW when a battery is part of the system. Batteries are tested at 9.6–25.6 kWh in 3.2 kWh steps and 16–48 kWh in 8 kWh steps. A battery needs solar: homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh. Each option is tested on an average day in every season, then projected 10 years ahead with growing usage, 0.5%/yr panel wear and battery fade that depends on how hard it cycles — 1 full cycle a day reaches the typical 70%-at-10-years warranty floor, while a bigger battery cycles less and keeps more capacity.</p>
           <Button size="sm" variant="outline" onClick={runA} disabled={busy}>Recalculate</Button>
         </CollapsibleContent>
       </Collapsible>
@@ -170,7 +170,7 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
           </Button>
         </DialogContent>
       </Dialog>
-      <p className="text-[11px] text-muted-foreground">Estimates only, based on a blend of sunny and overcast days in each Brisbane season and the energy profile replicated from your bill. Get real quotes before buying.</p>
+      <p className="text-[11px] text-muted-foreground">Estimates only, based on an average day in each Brisbane season and the energy profile replicated from your bill. Get real quotes before buying.</p>
     </div>
   );
 }

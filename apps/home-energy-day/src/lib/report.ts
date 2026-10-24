@@ -2,7 +2,7 @@ import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
 import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
 import { controlledWords } from './controlled';
 import { chatBookingUrl } from './chat';
-import { DT, NAVY, cloudFactor, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
+import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
@@ -125,11 +125,11 @@ const srcParts = (t: Totals) => [
   { v: t.gridHome, color: C.slate, label: 'Grid' },
 ];
 
-const BNE: Record<string, { months: string; temp: string; cloudy: number; note: string; bg: string; edge: string; ink: string }> = {
-  summer: { months: 'Dec–Feb', temp: '21–30°C', cloudy: 0.4, note: 'Longest days; storms and air-con', bg: '#fff1e6', edge: '#fdc9a4', ink: '#c2410c' },
-  autumn: { months: 'Mar–May', temp: '15–27°C', cloudy: 0.35, note: 'Milder, moderate output', bg: '#fef9e7', edge: '#f6dd8c', ink: '#a16207' },
-  winter: { months: 'Jun–Aug', temp: '10–21°C', cloudy: 0.2, note: 'Clear but low sun; the leanest', bg: '#eaf3ff', edge: '#b4d2fb', ink: '#1d4ed8' },
-  spring: { months: 'Sep–Nov', temp: '15–27°C', cloudy: 0.3, note: 'Bright and mild; often the best', bg: '#ecfbf3', edge: '#a7e8c5', ink: '#047857' },
+const BNE: Record<string, { months: string; temp: string; note: string; bg: string; edge: string; ink: string }> = {
+  summer: { months: 'Dec–Feb', temp: '21–30°C', note: 'Longest days; storms and air-con', bg: '#fff1e6', edge: '#fdc9a4', ink: '#c2410c' },
+  autumn: { months: 'Mar–May', temp: '15–27°C', note: 'Milder, moderate output', bg: '#fef9e7', edge: '#f6dd8c', ink: '#a16207' },
+  winter: { months: 'Jun–Aug', temp: '10–21°C', note: 'Clear but low sun; the leanest', bg: '#eaf3ff', edge: '#b4d2fb', ink: '#1d4ed8' },
+  spring: { months: 'Sep–Nov', temp: '15–27°C', note: 'Bright and mild; often the best', bg: '#ecfbf3', edge: '#a7e8c5', ink: '#047857' },
 };
 
 type Ctx = { bill: Bill; calib: Calibration; home: Home; prices: Prices };
@@ -137,26 +137,21 @@ type Ctx = { bill: Bill; calib: Calibration; home: Home; prices: Prices };
 /** Everything the report needs to know about one system. */
 function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const { home, prices, calib } = ctx;
-  const s: Settings = { ...s0, cloud: 0 };
+  const s: Settings = s0;
   const sHome = { ...home, existingPv: s.existingPv };
   const R = evaluate(sHome, prices, cfg(s), s.tariff);
   const o = R.o;
   const steps = simulate(s);
   const day = totalsUpTo(steps, STEPS - 1, s.tariff);
 
-  // seasons: a sunny and an overcast day for this system, blended by Brisbane's share of cloudy days
+  // seasons: one average day for each season, on this system
   const seasons = SEASONS.map((x) => {
-    const cloudy = BNE[x.key].cloudy;
-    // x.sun is the season's all-weather average, so a sunny day makes more than that and an overcast day less
-    const clearSun = x.sun / (1 - cloudy * (1 - cloudFactor(x.key, 75)));
-    const sunny = totalsUpTo(simulate({ ...s, cloud: 0, sunHours: clearSun, season: x.key }), STEPS - 1, s.tariff);
-    const dull = totalsUpTo(simulate({ ...s, cloud: 75, sunHours: clearSun, season: x.key }), STEPS - 1, s.tariff);
-    const self = (z: Totals) => (z.load > 0 ? ((z.load - z.gridHome) / z.load) * 100 : 0);
-    const blendCost = netCost(sunny) * (1 - cloudy) + netCost(dull) * cloudy;
-    const blendSelf = self(sunny) * (1 - cloudy) + self(dull) * cloudy;
-    const before = sunny.noSolarCost;
-    return { key: x.key, label: x.label, pv: sunny.pv, dullPv: dull.pv, before, sunnyCost: netCost(sunny), dullCost: netCost(dull), blendCost, blendSelf,
-      quarterBefore: before * 91, quarterAfter: blendCost * 91, quarterSave: (before - blendCost) * 91 };
+    const typical = totalsUpTo(simulate({ ...s, sunHours: x.sun, season: x.key }), STEPS - 1, s.tariff);
+    const self = typical.load > 0 ? ((typical.load - typical.gridHome) / typical.load) * 100 : 0;
+    const before = typical.noSolarCost;
+    const cost = netCost(typical);
+    return { key: x.key, label: x.label, pv: typical.pv, before, cost, self,
+      quarterBefore: before * 91, quarterAfter: cost * 91, quarterSave: (before - cost) * 91 };
   });
   const qSaves = seasons.map((x) => x.quarterSave);
 
@@ -348,7 +343,7 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const section = (body: string, np = false) => `<section class="part${np ? ' newpage' : ''}">${body}</section>`;
   const h2 = (title: string, color: string) => `<h2><span class="bar" style="background:${color}"></span>${title}</h2>`;
   const banner = (S: Sys, sub: string) => `<div class="banner" style="background:${accent(S)}">${nameOf(S)}<small>${sysLine(S.o)} — ${sub}</small></div>`;
-  const sources = (S: Sys) => cols(`<div class="card"><b>Today</b>${stack(srcParts(pc))}<span class="small muted">${n1(pc.gridHome)} kWh/day from the grid</span></div>`, `<div class="card"><b>With the system</b> <span class="small muted">(sunny day)</span>${stack(srcParts(S.day))}<span class="small muted">${n1(S.day.gridHome)} kWh/day from the grid</span></div>`) + legend(SRC.map((s) => [s.label, s.color]));
+  const sources = (S: Sys) => cols(`<div class="card"><b>Today</b>${stack(srcParts(pc))}<span class="small muted">${n1(pc.gridHome)} kWh/day from the grid</span></div>`, `<div class="card"><b>With the system</b> <span class="small muted">(typical day)</span>${stack(srcParts(S.day))}<span class="small muted">${n1(S.day.gridHome)} kWh/day from the grid</span></div>`) + legend(SRC.map((s) => [s.label, s.color]));
 
   const cta = (full = false) => `<div class="cta">
 <div class="h"><span>Next step –</span> Schedule a 15-min Chat</div>
@@ -387,7 +382,7 @@ ${ticks}<line x1="${P}" x2="${W - R}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}
 ${items.length > 1 ? legend(items.map((i) => [i.label, i.color])) : ''}</div>`;
   }
 
-  // a sunny day: where the home's power comes from each hour, the battery level, and what each hour costs
+  // a typical day: where the home's power comes from each hour, the battery level, and what each hour costs
   function dayChart(S: Sys) {
     const W = 640, H = 250, P = 34, R = S.s.cap > 0 ? 34 : 10, T = 14, base = H - 36;
     const iw = W - P - R, bw = iw / 24;
@@ -538,7 +533,7 @@ ${both ? sysTiles(S) : ''}
 <div>${icon('inverter', C.violet)}<div class="k">Inverter</div><div class="big">${o.cap > 0 ? `${o.inverter} kW` : 'Solar only'}</div><div class="s">${o.cap > 0 ? 'Sets how fast the battery fills and empties' : 'No battery to control'}</div></div>
 </div>
 <h3>How well it suits your home</h3>
-<div class="keep">${meter('Solar headroom', S.day.pv / Math.max(0.1, S.day.load), 2.5, [1.3, 2.5], `${n1(S.day.pv / Math.max(0.1, S.day.load))}× your daily use`, 'Green zone: about 1.3× or more, so the battery still fills on a dull day.', C.sun)}
+<div class="keep">${meter('Solar headroom', S.day.pv / Math.max(0.1, S.day.load), 2.5, [1.3, 2.5], `${n1(S.day.pv / Math.max(0.1, S.day.load))}× your daily use`, 'Green zone: about 1.3× or more, so the battery still fills through winter.', C.sun)}
 ${o.cap > 0 ? meter('Battery use per day', S.dodPct, 100, [0, 75], pct(S.dodPct), 'Green zone: under 75% a day for a long battery life.', C.green) : ''}
 ${o.cap > 0 ? meter('Battery capacity left at year 10', o.health10 * 100, 100, [WARRANTY_HEALTH * 100, 100], pct(o.health10 * 100), `About ${Math.round(o.cyclesYr)} cycles a year. Green zone: above the ${WARRANTY_HEALTH * 100}% warranty floor.`, C.teal) : ''}
 ${meter('Self-powered', o.selfPct, 100, null, pct(o.selfPct), 'The share of your home’s energy that comes from your own panels and battery.', C.violet)}</div>
@@ -554,7 +549,7 @@ ${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years
     const moments = S.ms.filter((m) => m.hour >= 0 || m.label.startsWith('Battery'));
     const toneC: Record<string, string> = { sun: C.sun, battery: C.green, grid: C.slate, night: C.rose };
     out.push(section(`${h2(pt('A day with the system'), C.green)}
-<p class="lead">On a sunny day solar feeds the home first, the battery stores the surplus, then takes over in the evening.</p>
+<p class="lead">On a typical day solar feeds the home first, the battery stores the surplus, then takes over in the evening.</p>
 ${dayChart(S)}
 <div class="mom">${moments.map((m) => `<div style="border-top-color:${toneC[m.tone]}"><b>${m.hour >= 0 ? fmtTime(m.hour) : 'All night'}</b><span>${m.label}</span></div>`).join('')}</div>
 <h3>What the day costs</h3>
@@ -569,10 +564,10 @@ ${hbars([{ label: 'Today', sub: 'your current bill', v: b.total / days, color: C
 <div style="margin-top:7px;height:8px;border-radius:4px;background:#cbd5e1;width:${(x.quarterBefore / S.maxQ) * 100}%"></div>
 <div style="margin-top:2px;height:8px;border-radius:4px;background:${BNE[x.key].ink};width:${Math.max(1, (Math.max(0, x.quarterAfter) / S.maxQ) * 100)}%"></div>
 <div class="small muted" style="margin-top:3px">${dollars(x.quarterBefore)} → <b style="color:${C.ink}">${dollars(Math.max(0, x.quarterAfter))}</b></div>
-<div class="small" style="margin-top:4px">${pct(x.blendSelf)} self-powered</div>
+<div class="small" style="margin-top:4px">${pct(x.self)} self-powered</div>
 <div class="small muted" style="margin-top:3px">${BNE[x.key].note}</div></div></td>`;
     out.push(section(`${h2(pt('Through the seasons'), C.teal)}
-<p class="lead">Brisbane’s sun swings by about a third between summer and winter. Each card blends a typical mix of sunny and overcast days.</p>
+<p class="lead">Brisbane’s sun swings by about a third between summer and winter. Each card is the average day for that season.</p>
 <table class="cols keep" style="margin:8px 0"><tr>${S.seasons.map(seasonCard).join('')}</tr></table>
 <div class="legend"><span><i style="background:#cbd5e1"></i>Bill today (91 days)</span><span><i style="background:${C.teal}"></i>Bill with the system</span></div>
 ${callout(C.teal, 'The swing:', `savings peak in <b>${S.bestS.label}</b> (${dollars(S.bestS.quarterSave)} a quarter) and dip in <b>${S.worstS.label}</b> (${dollars(S.worstS.quarterSave)}). Your yearly figures already average all four.`)}`));
@@ -659,11 +654,11 @@ ${S.whatIf.map((w) => `<tr><td>${w.label}</td><td class="num">${dollars(w.o.upfr
 ${S.sens.map((x) => `<tr><td>${x.label}</td><td class="num">${dollars(x.o.upfront)}</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${yrs(x.o.payback)}</td><td class="num ${x.o.tenYear >= 0 ? 'good' : 'bad'}">${dollars(x.o.tenYear)}</td><td class="num">${pct(x.o.roi)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal)}
-<table class="keep wide"><thead><tr><th>Season</th><th class="num">Cloudy days</th><th class="num">Solar (sunny / dull)</th><th class="num">Daily cost before</th><th class="num">Sunny day</th><th class="num">Overcast day</th><th class="num">Typical day</th><th class="num">Self-powered</th></tr></thead><tbody>
-${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${pct(BNE[x.key].cloudy * 100)}</td><td class="num">${n1(x.pv)} / ${n1(x.dullPv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num">$${x.sunnyCost.toFixed(2)}</td><td class="num">$${x.dullCost.toFixed(2)}</td><td class="num"><b>$${x.blendCost.toFixed(2)}</b></td><td class="num">${pct(x.blendSelf)}</td></tr>`).join('')}
+<table class="keep wide"><thead><tr><th>Season</th><th class="num">Solar a day</th><th class="num">Daily cost before</th><th class="num">Daily cost with the system</th><th class="num">Self-powered</th></tr></thead><tbody>
+${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${pct(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar output', 'About 4.2 kWh per kW of panels a day over the year, sunny and overcast days together; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year, all weather; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>
@@ -676,8 +671,8 @@ ${cols(`<ul>
 <li><b>Usable capacity</b> — energy the battery can actually deliver.</li>
 <li><b>Feed-in tariff</b> — what you’re paid for exported solar.</li></ul>`)}
 ${h2('Hour by hour (kWh)', C.slate)}
-${B ? `<p class="small muted">A typical sunny day for each system. Battery = state of charge at the end of the hour.</p>${cols(`<h3 style="margin-top:0;color:${C.orange}">Option A</h3>${hourCompact(A)}`, `<h3 style="margin-top:0;color:${C.blue}">Option B</h3>${hourCompact(B)}`)}` : `<p class="small muted">A typical sunny day with the system installed.</p>${hourTable(A)}`}
-<div class="foot"><b>Watts Better</b> · Estimates only. Results blend sunny and overcast days in each Brisbane season using an energy profile rebuilt from the electricity bill figures you entered. CO<sub>2</sub> uses a Queensland grid factor of 0.73 kg/kWh. Actual results depend on roof orientation, shading, equipment, installation quality, tariff changes and how you use energy. Get several quotes and confirm rebates before buying.</div>
+${B ? `<p class="small muted">A typical day for each system. Battery = state of charge at the end of the hour.</p>${cols(`<h3 style="margin-top:0;color:${C.orange}">Option A</h3>${hourCompact(A)}`, `<h3 style="margin-top:0;color:${C.blue}">Option B</h3>${hourCompact(B)}`)}` : `<p class="small muted">A typical day with the system installed.</p>${hourTable(A)}`}
+<div class="foot"><b>Watts Better</b> · Estimates only. Results use an average day in each Brisbane season, with an energy profile rebuilt from the electricity bill figures you entered. CO<sub>2</sub> uses a Queensland grid factor of 0.73 kg/kWh. Actual results depend on roof orientation, shading, equipment, installation quality, tariff changes and how you use energy. Get several quotes and confirm rebates before buying.</div>
 </section>`);
 
   const body = mode === 'web'

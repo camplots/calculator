@@ -87,7 +87,7 @@ export default function App() {
     return () => cancelAnimationFrame(id);
   }, [stage]);
   // a system as the day explorer and the report want it: on the visitor's own plan, battery filled from their own panels
-  const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: bill.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, cloud: 0, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
+  const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: bill.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
   // everything saved with the visitor's Portal
   const leadPayload = () => {
     const rec = chosen!, cur = sim ?? chosen!;

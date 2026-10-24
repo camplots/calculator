@@ -1,4 +1,4 @@
-import { maxPv, SUN_HOURS, SEASONS, cloudFactor, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
+import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
 
 export type Prices = { solarPerKw: number; battPerKwh: number; inverterPerKw: number; escalation: number; usageGrowth: number; panelW: number };
 export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 1100, inverterPerKw: 250, escalation: 3, usageGrowth: 2, panelW: 475 };
@@ -47,41 +47,28 @@ export type Year = {
   peakKwh: number; fillSeasons: number; winterSelfPct: number; battKwh: number;
 };
 
-const CLOUDY_SHARE: Record<string, number> = { summer: 0.4, autumn: 0.3, winter: 0.2, spring: 0.25 };
-
-/** Each season is a run of sunny and overcast days in a row, with the battery carried from one day to the next —
- *  so a bigger battery can bank surplus from sunny days for cloudy ones. */
+/** Each season is one average day (the season's all-weather solar, spread across the day by that season's shape).
+ *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
 export function annual(s: Settings): Year {
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
-  const N = 8;
+  const w = 1 / SEASONS.length;
   for (const season of SEASONS) {
-    const share = CLOUDY_SHARE[season.key];
-    const cloudyN = Math.max(1, Math.round(share * N));
-    const days = Array.from({ length: N }, (_, i) => (Math.floor((i + 1) * cloudyN / N) > Math.floor(i * cloudyN / N) ? 75 : 0));
-    // the clear-day level that makes sunny and overcast days together average the season's figure exactly (so the year averages 4.2)
-    const sunHours = season.sun / (days.reduce((a, c) => a + cloudFactor(season.key, c), 0) / N);
-    let soc = s.cap * 0.5;
-    let cloudyFull = false;
+    const day = { ...s, sunHours: season.sun, season: season.key };
+    let steps = runDay(day, s.cap * 0.5);
     for (let pass = 0; pass < 2; pass++) {
-      for (const cloud of days) {
-        const steps = runDay({ ...s, cloud, sunHours, season: season.key }, soc);
-        const last = steps[STEPS - 1];
-        soc = last.socOld + last.socSun + last.socGrid;
-        if (pass === 0) continue;
-        const t = totalsUpTo(steps, STEPS - 1, s.tariff);
-        const w = 1 / (N * 4);
-        const self = t.load > 0 ? (t.load - t.gridHome - t.battGrid) / t.load : 0;
-        y.cost += netCost(t) * 365 * w;
-        y.selfPct += self * 100 * w;
-        y.gridChargeKwh += t.chargeGrid * w;
-        y.gridChargeCost += t.gridChargeCost * 365 * w;
-        y.peakKwh += t.byPeriod.peak * w;
-        y.battKwh += (t.battSun + t.battOld + t.battGrid) * w;
-        if (cloud > 0 && s.cap > 0 && t.maxSoc >= s.cap * 0.97) cloudyFull = true;
-        if (season.key === 'winter') y.winterSelfPct += (self * 100) / N;
-      }
+      const last = steps[STEPS - 1];
+      steps = runDay(day, last.socOld + last.socSun + last.socGrid);
     }
-    if (cloudyFull) y.fillSeasons++;
+    const t = totalsUpTo(steps, STEPS - 1, s.tariff);
+    const self = t.load > 0 ? (t.load - t.gridHome - t.battGrid) / t.load : 0;
+    y.cost += netCost(t) * 365 * w;
+    y.selfPct += self * 100 * w;
+    y.gridChargeKwh += t.chargeGrid * w;
+    y.gridChargeCost += t.gridChargeCost * 365 * w;
+    y.peakKwh += t.byPeriod.peak * w;
+    y.battKwh += (t.battSun + t.battOld + t.battGrid) * w;
+    if (s.cap > 0 && t.maxSoc >= s.cap * 0.97) y.fillSeasons++; // the battery fills completely on this season's average day
+    if (season.key === 'winter') y.winterSelfPct = self * 100;
   }
   return y;
 }
@@ -94,7 +81,7 @@ export type Option = Year & Config & {
 type Baselines = { y1: Year; y10: Year };
 
 const baseSettings = (h: Home, tariff: Tariff): Settings =>
-  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, cloud: 0, gridCharge: false, inverter: 5, loadScale: h.loadScale, tariff });
+  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, gridCharge: false, inverter: 5, loadScale: h.loadScale, tariff });
 
 /** Year-10 household: usage has grown, panels have worn, and batteries have faded. */
 function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Settings {
@@ -278,10 +265,10 @@ export function explainGridCharge(a: Option, b: Option, t: Tariff, windowSaving 
   else if (dPv > 0.3) out.push(`It still pays to add ${dPv.toFixed(1)} kW more solar — extra panels keep earning on daytime use and exports even with grid top-ups.`);
   else out.push('Solar sizing barely changes — the panels are already sized around your daytime use and exports rather than battery filling.');
   const dCap = b.cap - a.cap;
-  if (dCap > 1) out.push(`A bigger battery (${b.cap.toFixed(0)} vs ${a.cap.toFixed(0)} kWh) becomes worthwhile because it can be reliably filled with cheap midday power, even on cloudy or winter days, then cover evening peak-rate use.`);
+  if (dCap > 1) out.push(`A bigger battery (${b.cap.toFixed(0)} vs ${a.cap.toFixed(0)} kWh) becomes worthwhile because it can be reliably filled with cheap midday power, even in winter, then cover evening peak-rate use.`);
   else if (dCap < -1) out.push(`A smaller battery (${b.cap.toFixed(0)} vs ${a.cap.toFixed(0)} kWh) is enough because it's topped up every afternoon instead of needing spare capacity for low-sun days.`);
   else out.push('Battery size stays about the same; the top-up mainly makes it fill more reliably.');
-  out.push(`On overcast days the battery still fills in ${b.fillSeasons} of 4 seasons with top-ups, versus ${a.fillSeasons} of 4 on solar alone.`);
+  out.push(`On an average day the battery fills completely in ${b.fillSeasons} of 4 seasons with top-ups, versus ${a.fillSeasons} of 4 on solar alone.`);
   if (rate >= peak * 0.85) out.push(`Heads-up: your window rate (${rate}c) is close to your peak rate (${peak}c), so grid charging barely beats just buying at peak.`);
   return out;
 }
