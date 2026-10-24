@@ -43,7 +43,7 @@ function Marquee() {
 export default function UploadStart({ b, set, onResult, onManual, onBack }: {
   b: Bill; set: (b: Bill) => void; onResult: (r: UploadResult) => void; onManual: () => void; onBack?: () => void;
 }) {
-  const { ref, files, add, remove, read, working, choose, pending, confirm, skip } = useBillUpload(b, set, onResult);
+  const { ref, files, add, remove, read, working, choose, pending, confirm, skip, notice } = useBillUpload(b, set, onResult);
   const [drag, setDrag] = useState(false);
   return (
     <div>
@@ -85,6 +85,12 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
                     </li>
                   ))}
                 </ul>
+              )}
+              {notice && (
+                <div role="alert" className="mt-4 rounded-xl border-[3px] border-[#13204b] bg-[#ffd1e0] p-3 text-left">
+                  <p className="text-sm font-bold text-[#13204b]">{notice}</p>
+                  <button type="button" onClick={onManual} className="mt-1.5 text-sm font-bold underline text-[#13204b]">Enter my figures manually instead</button>
+                </div>
               )}
               {files.length === 0 ? (
                 <button type="button" onClick={choose} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base mt-5">

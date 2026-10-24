@@ -1,11 +1,8 @@
 import { z } from 'zod';
-import OpenAI from 'openai';
 import { createEndpoint } from 'zitejs/backend';
 import { integrations } from 'zitejs/integrations';
-import { MODEL_INSTRUCTIONS, MODEL_TOOL, checkSchema, fieldsSchema, interpret, modelOutputSchema } from '../lib/billScan';
-
-/** Models to try, best first. gpt-5.5 runs without a reasoning step so a bill reads in a few seconds. */
-const MODELS: { model: string; effort?: string }[] = [{ model: 'gpt-5.5', effort: 'none' }, { model: 'gpt-4.1' }];
+import { checkSchema, fieldsSchema } from '../lib/billScan';
+import { UNREADABLE, askModel, summarise } from '../lib/billRead';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_TOTAL_BYTES = 28 * 1024 * 1024;
@@ -45,8 +42,6 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input }) => {
-    const unreadable = 'We couldn’t read that bill. Try a clearer PDF or photo of each page, or enter the figures manually.';
-
     let apiKey: string;
     try {
       apiKey = (await integrations.get('openai')).accessToken;
@@ -68,7 +63,7 @@ export default createEndpoint({
         buf = await res.arrayBuffer();
       } catch (e) {
         console.error('parseBill: could not fetch an uploaded page', e instanceof Error ? e.message : e);
-        return { configured: true, message: unreadable };
+        return { configured: true, message: UNREADABLE };
       }
       total += buf.byteLength;
       if (total > MAX_TOTAL_BYTES) return { configured: true, message: 'Those files are too large to read together. Try fewer or smaller pages, or enter the figures manually.' };
@@ -81,37 +76,7 @@ export default createEndpoint({
       return { configured: true, message: 'We can read PDFs and JPG, PNG or WebP photos. Please upload one of those, or enter the figures manually.' };
     }
 
-    const content = [{ type: 'text', text: `Read this electricity bill. The ${parts.length === 1 ? 'file is' : `${parts.length} files are the pages of one bill. They are`} attached.` }, ...parts];
-    const client = new OpenAI({ apiKey });
-    let output: z.infer<typeof modelOutputSchema> | null = null;
-    for (const { model, effort } of MODELS) {
-      try {
-        const r = await client.chat.completions.create({
-          model,
-          ...(effort ? { reasoning_effort: effort } : {}),
-          messages: [{ role: 'system', content: MODEL_INSTRUCTIONS }, { role: 'user', content }],
-          tools: [{ type: 'function', function: { name: MODEL_TOOL.name, description: MODEL_TOOL.description, parameters: MODEL_TOOL.input_schema as unknown as Record<string, unknown> } }],
-          tool_choice: { type: 'function', function: { name: MODEL_TOOL.name } },
-        } as any);
-        const call = (r.choices[0]?.message?.tool_calls ?? [])[0] as { function?: { arguments?: string } } | undefined;
-        const parsed = modelOutputSchema.safeParse(JSON.parse(call?.function?.arguments ?? 'null'));
-        if (parsed.success) { output = parsed.data; break; }
-        console.error('parseBill: unexpected model output', model, parsed.error.message.slice(0, 300));
-      } catch (e) {
-        console.error('parseBill: model call failed', model, e instanceof Error ? e.message.slice(0, 300) : e);
-      }
-    }
-    if (!output) return { configured: true, message: unreadable };
-
-    const { fields, checks, notices, problem } = interpret(output);
-    if (!fields) {
-      return { configured: true, message: problem ? `${problem.replace(/[.!]*$/, '')}. Try a clearer PDF or photo of each page, or enter the figures manually.` : unreadable };
-    }
-    const tou = fields.tariffMode === 'tou';
-    const lead = checks.length === 0
-      ? 'Bill read — please check the figures below.'
-      : `Bill read, but we weren’t sure of ${checks.length === 1 ? 'one figure' : `${checks.length} figures`}: ${checks.map((c) => c.label.toLowerCase()).join(', ')}. Please check ${checks.length === 1 ? 'it' : 'them'} against your bill.`;
-    const notes = [...notices, ...(skipped ? [`${skipped === 1 ? 'One file was' : `${skipped} files were`} skipped because it isn’t a PDF or photo we can read.`] : []), ...(tou ? ['Check the hours for each price bracket match your bill.'] : [])];
-    return { configured: true, fields, checks, notes, message: [lead, ...notes].join(' ') };
+    const output = await askModel(apiKey, parts);
+    return { configured: true, ...summarise(output, skipped) };
   },
 });

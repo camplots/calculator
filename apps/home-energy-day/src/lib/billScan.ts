@@ -67,6 +67,9 @@ export const modelOutputSchema = z.object({
   brackets: z.array(z.enum(BRACKETS)),
   has_solar_export: z.boolean(),
   prices_include_gst: z.boolean().nullish(),
+  different_bills: z.boolean().nullish(),
+  usage_covers_whole_period: z.boolean().nullish(),
+  pages_note: z.string().nullish(),
   figures: z.array(z.object({
     key: z.enum(FIGURE_KEYS),
     value: z.number().nullable(),
@@ -90,9 +93,12 @@ export const MODEL_TOOL = {
       brackets: { type: 'array', items: { type: 'string', enum: [...BRACKETS] }, description: 'The usage price brackets on the bill. ["flat"] for a single rate; otherwise the time-of-use ones that appear (peak, shoulder, offpeak)' },
       has_solar_export: { type: 'boolean', description: 'true if the bill shows solar exports or a feed-in credit' },
       prices_include_gst: { type: ['boolean', 'null'], description: 'true if the usage prices and supply charge as printed include GST, false if they are printed without GST, null if you cannot tell' },
+      different_bills: { type: ['boolean', 'null'], description: 'true if the files clearly come from different bills (different billing periods or issue dates, or different accounts). Do not repeat any of those details' },
+      usage_covers_whole_period: { type: ['boolean', 'null'], description: 'true if the usage charges for the WHOLE billing period are on the pages you were given; false if part of them are missing (for example the pages are only part of a longer bill, or the usage lines cover fewer days than the billing period)' },
+      pages_note: { type: ['string', 'null'], description: 'When pages look to be missing: one plain sentence saying which (for example "This is page 3 of 3, so pages 1 and 2 with your usage and prices are missing"). Otherwise null' },
       tiers: {
         type: ['array', 'null'],
-        description: 'Only when the usage price of a bracket steps with volume (for example the first 1,100 kWh at one price, the rest at another): one entry per step, with the kWh used in that step and its price as printed',
+        description: 'Only when the usage price of a bracket steps with volume (for example the first 1,100 kWh at one price, the rest at another) or changes part-way through the bill: one entry per step or per part of the period, with the kWh used in that part and its price as printed',
         items: {
           type: 'object',
           properties: {
@@ -122,7 +128,7 @@ export const MODEL_TOOL = {
   },
 } as const;
 
-export const MODEL_INSTRUCTIONS = `You read Australian household electricity bills. The files are the pages (PDF pages or photos) of ONE bill. If they turn out to be different bills, read the most recent one. Report the figures by calling report_bill. Never repeat personal details (name, address, account or meter numbers); only the numbers asked for.
+export const MODEL_INSTRUCTIONS = `You read Australian household electricity bills. The files are the pages (PDF pages or photos) of ONE bill, but a customer may give you only some of the pages, or pages from different bills. If they turn out to be different bills, set different_bills to true and read the most recent one. If pages of the bill are clearly missing (for example you can see \"Page 3 of 3\" but not pages 1 and 2, or the usage lines cover fewer days than the billing period), set usage_covers_whole_period to false and explain in pages_note. Report the figures by calling report_bill. Never repeat personal details (name, address, account or meter numbers); only the numbers asked for.
 
 Figures to report, each in the unit shown:
 - days: days in the billing period.
@@ -137,7 +143,8 @@ Rules:
 - Give a usage figure and a price for every bracket you list.
 - Ignore controlled load / dedicated circuit / hot water tariffs, demand charges, one-off fees and green power levies. They are not general usage.
 - Convert dollars to cents (0.31 per kWh is 31 c/kWh) and do no other arithmetic on prices. Do NOT add or remove GST yourself: report prices as printed and say in prices_include_gst whether they include GST.
-- If the usage price of a bracket steps with volume, list every step in tiers (kWh used in the step and its price as printed). Give use_<bracket> as the total kWh and leave rate_<bracket> null.
+- If the usage price of a bracket steps with volume, or the price changes part-way through the bill (a price change or plan change, with a separate block of charges for each part of the period), list every step or part in tiers (kWh used in it and its price as printed). Give use_<bracket> as the total kWh and leave rate_<bracket> null.
+- days is the whole billing period. supply is the daily supply charge; if it changed part-way through the bill, give the latest one, set sure to false and say so in the note.
 - If the feed-in rate has two stages, report the first-stage rate, set sure to false and say so. Feed-in rates have no GST added.
 - Set sure to false whenever you had to guess, the print is blurry or cut off, pages disagree, or the unit or GST basis is unclear. Use sure true only when the figure is printed plainly.
 - Never guess a missing number: use null and explain in the note.
@@ -162,9 +169,19 @@ const requiredKeys = (m: ModelOutput): FigureKey[] => {
  */
 export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCheck[]; notices: string[]; problem?: string } {
   const notices: string[] = [];
-  if (!m.is_electricity_bill || m.brackets.length === 0) {
-    return { checks: [], notices, problem: m.problem?.trim() || undefined };
+  // pages that don't add up to one whole bill can't be read reliably: say so, rather than filling in a few figures and leaving the rest
+  const incomplete = () => {
+    const where = m.pages_note?.trim().replace(/[.!\s]*$/, '');
+    return { checks: [], notices, problem: `We couldn’t find all of your usage and prices on these pages.${where ? ` ${where}.` : ''} Add the missing pages and read again, or enter your figures manually.` };
+  };
+  if (!m.is_electricity_bill) {
+    const why = m.problem?.trim().replace(/[.!\s]*$/, '');
+    return { checks: [], notices, problem: `${why ? `${why}. ` : ''}Try a clearer PDF or photo of each page, or enter your figures manually.` };
   }
+  if (m.different_bills === true) {
+    return { checks: [], notices, problem: 'These pages look like they come from different bills, so we can’t combine them. Remove any that don’t belong, then read again.' };
+  }
+  if (m.brackets.length === 0) return incomplete();
   const byKey = new Map(m.figures.map((f) => [f.key, f]));
   const sure = (k: FigureKey) => byKey.get(k)?.sure === true;
   const printed = (k: FigureKey) => { const v = byKey.get(k)?.value; return typeof v === 'number' && Number.isFinite(v) ? v : null; };
@@ -191,6 +208,10 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
     if (s && kind === 'use' && printed(k) === null) return s.kwh;
     return withGst(k, printed(k));
   };
+
+  // three or more of the usage, price and supply figures missing is not "a figure or two to confirm": the pages are incomplete
+  const missingCore = requiredKeys(m).filter((k) => (k === 'supply' || k.startsWith('rate_') || k.startsWith('use_')) && value(k) === null);
+  if (missingCore.length >= 3 || m.usage_covers_whole_period === false) return incomplete();
 
   const days = value('days');
   const spanDays = days && days > 0 ? days : 91;

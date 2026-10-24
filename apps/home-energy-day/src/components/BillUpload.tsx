@@ -86,6 +86,8 @@ export function useBillUpload(b: Bill, set: (b: Bill) => void, onResult: (r: Upl
   const [files, setFiles] = useState<StagedFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<PendingCheck | null>(null);
+  /** Why the pages couldn't be read (wrong or missing pages, unclear photos). The visitor stays on the upload to fix it. */
+  const [notice, setNotice] = useState<string | null>(null);
   const bRef = useRef(b); bRef.current = b;
   const filesRef = useRef(files); filesRef.current = files;
   useEffect(() => () => filesRef.current.forEach((s) => s.preview && URL.revokeObjectURL(s.preview)), []);
@@ -107,24 +109,32 @@ export function useBillUpload(b: Bill, set: (b: Bill) => void, onResult: (r: Upl
     if (wrongType) toast.error('Please choose PDFs or photos of your bill.');
     if (tooBig) toast.error('That file is too large. Try a smaller PDF or photo.');
     if (full) toast.error(`You can add up to ${MAX_FILES} pages.`);
-    if (next.length) setFiles((prev) => [...prev, ...next]);
+    if (next.length) { setFiles((prev) => [...prev, ...next]); setNotice(null); }
   };
 
-  const remove = (id: string) => setFiles((prev) => {
-    prev.filter((s) => s.id === id).forEach((s) => s.preview && URL.revokeObjectURL(s.preview));
-    return prev.filter((s) => s.id !== id);
-  });
+  const remove = (id: string) => {
+    setNotice(null);
+    setFiles((prev) => {
+      prev.filter((s) => s.id === id).forEach((s) => s.preview && URL.revokeObjectURL(s.preview));
+      return prev.filter((s) => s.id !== id);
+    });
+  };
 
   const read = async () => {
     if (busy || files.length === 0) return;
     setBusy(true);
+    setNotice(null);
     try {
       const prepared = await Promise.all(files.map((s) => shrink(s.file)));
       const uploaded = await Promise.all(prepared.map(async (f) => ({ url: (await upload(f)).url, name: f.name, type: f.type })));
       const res = await parseBill({ files: uploaded.map((u) => ({ fileUrl: u.url, fileName: u.name, mimeType: u.type || 'application/octet-stream' })) });
       const fileName = files.length === 1 ? files[0].file.name : `${files.length} files`;
       const checks = res.checks ?? [];
-      if (!res.fields) { onResult({ fileName, read: false, message: res.message }); return; }
+      if (!res.fields) {
+        // reading isn't switched on: carry on to the form. Anything else is fixable here (add the missing pages, remove a stray one), so stay put.
+        if (res.configured) setNotice(res.message); else onResult({ fileName, read: false, message: res.message });
+        return;
+      }
       if (checks.length > 0 && checks.length <= MAX_CONFIRM) {
         setPending({ fields: res.fields, checks, fileName, notes: res.notes ?? [] }); // the visitor confirms these first
         return;
@@ -163,5 +173,5 @@ export function useBillUpload(b: Bill, set: (b: Bill) => void, onResult: (r: Upl
     setPending(null);
   };
 
-  return { ref, files, add, remove, read, working: busy, choose: () => ref.current?.click(), pending, confirm, skip };
+  return { ref, files, add, remove, read, working: busy, choose: () => ref.current?.click(), pending, confirm, skip, notice };
 }
