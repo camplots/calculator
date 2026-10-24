@@ -160,17 +160,25 @@ export function calibrate(b: Bill): Calibration {
       scale[h] = clamp(scale[h] * (want / Math.max(0.01, hr.load[h])));
     }
   };
+  // A home that already exports solar in the day is, by definition, buying its power when the panels aren't producing. So, to be
+  // conservative, any extra use needed to reach the kWh bought in a bracket goes in the hours the existing panels are NOT making
+  // real power (wherever the bracket has such hours): the new battery has to carry what's bought, and new panels get no daytime
+  // purchases to "save". A bracket made up only of producing hours (e.g. 11am-4pm) can't be moved, so it stays where it is.
+  const conserve = b.existingPv > 0 && expTarget > 0.05;
   // purchases: reshape each bracket's hours so the kWh bought match the bill.
-  // Adding use is spread across the whole bracket (favouring hours with less sun, where extra use is actually bought);
+  // Adding use is spread across the bracket's dark hours (favouring hours with less sun, where extra use is actually bought);
   // removing use comes out of the hours that currently buy.
   const purchasesStep = (hr: ReturnType<typeof hourly>, clamp: Clamp) => {
     const m = measure(steps);
+    const peakPv = Math.max(...hr.pv, 0);
+    const producing = (h: number) => conserve && hr.pv[h] > 0.15 * peakPv; // hours when the existing panels are making real power (not the first and last light)
     keys.forEach((k) => {
       const hrs = Array.from({ length: 24 }, (_, h) => h).filter((h) => keyAt(h) === k);
+      const dark = hrs.filter((h) => !producing(h));
       const buying = hrs.filter((h) => hr.buy[h] > 0.001);
       if (target[k] <= 0) { buying.forEach((h) => { scale[h] = clamp(scale[h] * 0.5); }); return; }
       const gap = target[k] - m[k];
-      const use = gap > 0 || !buying.length ? hrs : buying;
+      const use = gap > 0 || !buying.length ? (dark.length ? dark : hrs) : buying;
       // single rate: scale evenly so the chosen usage pattern keeps its shape
       const wt = (h: number) => (flat ? hr.load[h] : gap > 0 ? hr.load[h] / (1 + hr.pv[h]) : (buying.length ? hr.buy[h] : hr.load[h]));
       const pool = use.reduce((a, h) => a + wt(h), 0) || 1;
