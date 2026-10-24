@@ -13,8 +13,8 @@ import Recommend from './components/Recommend';
 import Explorer from './components/Explorer';
 import PlanStage from './components/PlanStage';
 import { PortalDialog, Lead } from './components/PortalPanel';
-import { Bill, DEFAULT_BILL, billErrors, billLines, calibrate } from './lib/bill';
-import { Settings, Tariff } from './lib/sim';
+import { Bill, DEFAULT_BILL, billErrors, billLines, calibrate, tariffOf } from './lib/bill';
+import { Settings, Tariff, withTimer } from './lib/sim';
 import { DEFAULT_PRICES, Option, Prices } from './lib/optimise';
 import type { Uplift } from './lib/plans';
 import { buildReport } from './lib/report';
@@ -67,8 +67,16 @@ export default function App() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const errors = billErrors(bill);
   const calib = useMemo(() => (errors.length ? null : calibrate(bill)), [bill, errors.length]);
-  const home = useMemo(() => calib && { existingPv: bill.existingPv, existingBatt: bill.existingBatt, loadScale: calib.loadScale, tariff: bill.tariff }, [calib, bill]);
+  const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
+  const home = useMemo(() => calib && { existingPv: bill.existingPv, existingBatt: bill.existingBatt, loadScale: calib.loadScale, tariff: tariffOf(bill, clTimer) }, [calib, bill, clTimer]);
   const total = billLines(bill).total;
+  /** Move the controlled load to a daytime timer (or back): the systems being looked at follow the choice. */
+  const setTimer = (on: boolean) => {
+    setClTimer(on);
+    const follow = (s: Settings | null) => (s ? { ...s, tariff: withTimer(s.tariff, on) } : s);
+    setChosen(follow);
+    setSim(follow);
+  };
 
   const go = (i: number) => { setStage(i); setMaxStage((m) => Math.max(m, i)); setShowNote(false); };
   // every new page opens at the very top. Done once the new page has rendered, and instantly: a smooth scroll started from the bottom
@@ -142,13 +150,13 @@ export default function App() {
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
         {stage === 1 && calib && <ProfileView b={bill} c={calib} />}
         {stage === 2 && home && (
-          <Recommend home={home} lead={lead} onUnlock={unlock} onPreview={setUplift} onExplore={(o, tariff, p) => {
+          <Recommend home={home} lead={lead} onTimer={setTimer} onUnlock={unlock} onPreview={setUplift} onExplore={(o, tariff, p) => {
             const st = settingsFor(o, tariff);
             setPrices(p); setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
           }} />
         )}
         {stage === 3 && sim && chosen && home && (
-          <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} rec={chosen} home={home} prices={prices}
+          <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
             reportDone={reportDone} billDaily={total / Math.max(1, bill.days)} reportBusy={reportBusy} bookingUrl={lead?.bookingUrl}
             onNext={() => go(4)}
             onViewReport={() => {

@@ -116,6 +116,10 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
     `- Usage: ${usage}`,
     ...(t.mode === 'tou' ? [`- Time-of-use hours: peak ${hoursText(t.hours, 'peak')}; off-peak ${hoursText(t.hours, 'offpeak')}; shoulder ${hoursText(t.hours, 'shoulder')}`] : []),
     `- Supply charge ${t.supply}c/day · total from entered figures $${b.total.toFixed(2)}${bill.invoiceTotal ? ` (invoice total $${bill.invoiceTotal.toFixed(2)})` : ''}`,
+    ...(bill.controlled ? [
+      `- Controlled load: ${Math.round(bill.controlled.kWh)} kWh (${n1(bill.controlled.kWh / days)} kWh/day) @ ${bill.controlled.rate}c, plus ${bill.controlled.supply}c/day supply`,
+      `- Controlled load choice in the planner: ${cur.tariff.controlled?.timer ? 'moved to a daytime timer to use solar (rate and supply charge stop; installer to confirm it is possible)' : 'left overnight on its own tariff'}`,
+    ] : []),
     bill.existingPv > 0 ? `- Existing solar ${n1(bill.existingPv)} kW · exported ${Math.round(bill.exported)} kWh @ ${t.feedIn}c/kWh` : '- No existing solar',
     '',
     'ENERGY PROFILE (typical day, replicated from the bill)',

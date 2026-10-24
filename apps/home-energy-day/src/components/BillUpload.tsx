@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
 import { parseBill, ParseBillOutputType } from 'zitejs/api';
-import { Bill } from '../lib/bill';
+import { Bill, DEFAULT_CONTROLLED } from '../lib/bill';
 import { SeasonKey } from '../lib/sim';
 import { BillCheck, FigureKey, withFigure } from '../lib/billScan';
 
@@ -25,6 +25,8 @@ export function apply(b: Bill, f: Fields): Bill {
     exported: f.exported ?? b.exported,
     invoiceTotal: f.invoiceTotal ?? b.invoiceTotal,
     use: { ...b.use, ...f.use },
+    // a controlled load the bill has: whatever we read, with typical figures for anything we couldn't (the visitor is told to check); one it hasn't: cleared
+    controlled: f.controlled === undefined ? b.controlled : f.controlled === null ? null : { ...(b.controlled ?? DEFAULT_CONTROLLED(f.days ?? b.days)), ...f.controlled },
     tariff: {
       ...b.tariff,
       mode: f.tariffMode ?? b.tariff.mode,

@@ -5,7 +5,8 @@ import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 import { cn } from '@project/components/lib/utils';
-import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, battRate, fmtKw, optimise } from '../lib/optimise';
+import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, battRate, fmtKw, optimise, timerValue } from '../lib/optimise';
+import ControlledLoadCard from './ControlledLoad';
 import { Uplift, previewTariff, upliftOf } from '../lib/plans';
 import { Tariff, dollars } from '../lib/sim';
 import { Rate } from './TariffControls';
@@ -87,9 +88,11 @@ function ThreePhase({ value, onChange }: { value: boolean | null; onChange: (v: 
  * choosing a different plan is a separate stage. Once these are in, the same search is run again on a battery-friendly plan
  * in the background, and only the size of the gap is shown (the rest sits behind the visitor's Portal).
  */
-export default function Recommend({ home, lead, onExplore, onUnlock, onPreview }: {
+export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, onPreview }: {
   home: Home;
   lead: Lead | null;
+  /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
+  onTimer: (on: boolean) => void;
   onExplore: (o: Option, t: Tariff, p: Prices) => void;
   /** The visitor tapped "Unlock my Portal"; the best system on their plan is passed so it can be saved with them. */
   onUnlock: (o: Option, t: Tariff, p: Prices) => void;
@@ -119,9 +122,12 @@ export default function Recommend({ home, lead, onExplore, onUnlock, onPreview }
   const up = (p: Partial<Prices>) => setPrices({ ...prices, ...p });
   const big = (r: Result | null) => !!r && r.picks.some((p) => p.o.cap > THREE_PHASE_CAP + 1e-6);
   const askPhase = threePhase !== null || big(a);
+  // what a daytime timer for the controlled load is worth with the system we'd recommend
+  const timerWorth = useMemo(() => (a && !busy && home.tariff.controlled ? timerValue(home, prices, a.best, home.tariff).yearly : null), [a, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {home.tariff.controlled && <ControlledLoadCard tariff={home.tariff} onChange={onTimer} yearly={timerWorth} />}
       <Collapsible className="rounded-2xl border bg-card p-3.5 sm:p-4">
         <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-left"><Settings2 className="w-4 h-4 text-accent shrink-0" />Assumptions <span className="ml-auto text-xs font-normal text-muted-foreground truncate">${prices.solarPerKw}/kW · ${Math.round(prices.battPerKwh)}→${Math.round(battRate(prices, 48))}/kWh · {prices.panelW} W panels</span><ChevronDown className="w-4 h-4 shrink-0" /></CollapsibleTrigger>
         <CollapsibleContent className="pt-4 space-y-3">

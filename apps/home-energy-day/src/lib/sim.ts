@@ -10,6 +10,23 @@ const SUNSET = 17.6;
 const SUN_SHAPE = 2.2; // higher = more concentrated around midday
 
 export type Period = 'peak' | 'shoulder' | 'offpeak';
+
+/**
+ * A controlled load: a separate circuit (usually hot water) that the network switches on at set times, normally overnight, on its own
+ * cheaper rate and with its own daily supply charge. It doesn't touch the home's solar or battery. On a daytime timer it moves onto the
+ * main supply instead: the controlled load rate and supply charge stop, and the same energy runs in the middle of the day, from solar first.
+ */
+export type ControlledLoad = {
+  kWhPerDay: number; // energy it uses a day
+  rate: number; // c/kWh on the controlled load tariff
+  supply: number; // c/day controlled load supply charge
+  timer: boolean; // true: moved to the main supply on a daytime timer
+};
+export const CL_ELEMENT_KW = 3.6; // a typical hot water element: the most it can draw
+export const CL_MIN_HOURS = 4; // the timer is set to run over at least this many hours, so the load is spread across the middle of the day
+export const CL_MAX_HOURS = 8;
+export const CL_CENTRE = 12.5; // the timer window is centred on the middle of the solar day
+
 export type Tariff = {
   mode: 'flat' | 'tou';
   flat: number; // c/kWh
@@ -23,7 +40,31 @@ export type Tariff = {
   gridChargeRate?: number; // c/kWh charged for imports (incl. battery top-ups) inside the grid-charging window
   window?: { start: number; end: number }; // grid-charging window, whole hours (defaults to the 11am–2pm Solar Sharer window)
   freeCapKwh?: number; // kWh a day that get the window price; anything above it is billed at the normal bracket rate
+  controlled?: ControlledLoad; // the home's controlled load, if it has one
 };
+
+/** The same tariff with the controlled load on a daytime timer (or back overnight). A tariff with no controlled load is returned as it is. */
+export const withTimer = (t: Tariff, timer: boolean): Tariff => (t.controlled && t.controlled.timer !== timer ? { ...t, controlled: { ...t.controlled, timer } } : t);
+
+/** What the controlled load costs a day on its own tariff (energy + its supply charge), in dollars. */
+export const clTariffDay = (t: Tariff) => (t.controlled && t.controlled.kWhPerDay > 0 ? (t.controlled.kWhPerDay * t.controlled.rate + t.controlled.supply) / 100 : 0);
+
+/** When the daytime timer runs and how hard it draws: the energy is spread evenly across a window of at least 4 hours centred on the middle of the day (longer if the element couldn't deliver it in 4). */
+export function clWindow(t: Tariff): { from: number; to: number; kw: number } | null {
+  const c = t.controlled;
+  if (!c || c.kWhPerDay <= 0) return null;
+  const hours = Math.min(CL_MAX_HOURS, Math.max(CL_MIN_HOURS, c.kWhPerDay / CL_ELEMENT_KW));
+  return { from: CL_CENTRE - hours / 2, to: CL_CENTRE + hours / 2, kw: c.kWhPerDay / hours };
+}
+
+/** Average kW the controlled load draws on the main supply in the 30-minute step starting at `hour`: zero unless it is on a daytime timer. */
+export function clKwAt(t: Tariff, hour: number) {
+  if (!t.controlled?.timer) return 0;
+  const w = clWindow(t);
+  if (!w) return 0;
+  const overlap = Math.min(hour + DT, w.to) - Math.max(hour, w.from);
+  return overlap > 0 ? (w.kw * overlap) / DT : 0;
+}
 
 export const DEFAULT_WINDOW = { start: 11, end: 14 };
 export const windowOf = (t: Tariff) => t.window ?? DEFAULT_WINDOW;
@@ -129,7 +170,7 @@ function runDay(s: Settings, startOld: number) {
   for (let i = 0; i < STEPS; i++) {
     const hour = i * DT;
     const pv = solarAt(hour + DT / 2, pvSize, s.cloud, i, sunHours);
-    const load = loadFor(s, hour + DT / 2);
+    const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour); // + the controlled load, when it's on a daytime timer
     // solar always covers the home first, then fills the battery, then exports
     const sunHome = Math.min(pv, load);
     let surplus = pv - sunHome;
@@ -185,13 +226,15 @@ export type Totals = {
   load: number; pv: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
   gridHome: number; exportE: number; curtailed: number; chargeGrid: number; chargeSun: number;
   importCost: number; gridChargeCost: number; exportCredit: number; supplyCost: number; noSolarCost: number;
+  /** The controlled load on its own tariff (energy + its supply charge): zero when it has been moved to a daytime timer, because it is then part of the home's own use. */
+  clCost: number;
   byPeriod: Record<Period, number>; maxSoc: number;
 };
 
 export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
   const r: Totals = {
     load: 0, pv: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0, exportE: 0, curtailed: 0,
-    chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0,
+    chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0, clCost: 0,
     byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
   };
   const n = Math.min(idx + 1, steps.length);
@@ -209,22 +252,31 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
       const first = Math.max(0, Math.min(e, t.feedInTier.firstKwh - r.exportE + e));
       r.exportCredit += (first * t.feedIn + (e - first) * t.feedInTier.rate2) / 100;
     } else r.exportCredit += (e * t.feedIn) / 100;
-    r.noSolarCost += importCents(t, s.hour, s.load * DT, noSolar) / 100;
+    // "no solar" is today's arrangement: the home's own load bought from the grid, with the controlled load on its own tariff (added below)
+    r.noSolarCost += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour)) * DT, noSolar) / 100;
     r.byPeriod[periodAt(t, s.hour)] += (s.gridHome + s.chargeGrid) * DT;
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
   }
   r.importCost += r.gridChargeCost;
   r.supplyCost = (t.supply / 100) * (n / STEPS);
   r.noSolarCost += r.supplyCost;
+  const clToday = clTariffDay(t) * (n / STEPS);
+  r.clCost = t.controlled?.timer ? 0 : clToday;
+  r.noSolarCost += clToday;
   return r;
 }
 
-export const netCost = (t: Totals) => t.importCost - t.exportCredit + t.supplyCost;
+export const netCost = (t: Totals) => t.importCost - t.exportCredit + t.supplyCost + t.clCost;
 
 export type Milestone = { hour: number; label: string; tone: 'sun' | 'battery' | 'grid' | 'night' };
 
-export function milestones(steps: Step[], cap: number): Milestone[] {
+export function milestones(steps: Step[], cap: number, t?: Tariff): Milestone[] {
   const m: Milestone[] = [];
+  const timerWindow = t?.controlled?.timer ? clWindow(t) : null;
+  if (timerWindow) {
+    m.push({ hour: timerWindow.from, label: 'Controlled load timer starts (hot water on solar)', tone: 'sun' });
+    m.push({ hour: timerWindow.to, label: 'Controlled load timer finishes', tone: 'sun' });
+  }
   const soc = (s: Step) => s.socOld + s.socSun + s.socGrid;
   const first = steps.findIndex((s) => s.pv > 0.05);
   const lastIdx = steps.length - 1 - [...steps].reverse().findIndex((s) => s.pv > 0.05);

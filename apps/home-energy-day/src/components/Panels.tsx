@@ -1,5 +1,5 @@
 import { Sun, BatteryFull, BatteryLow, Sunset, Zap, PlugZap, Home, AlertTriangle } from 'lucide-react';
-import { Milestone, fmtTime, Totals, kwh, money, Settings } from '../lib/sim';
+import { Milestone, fmtTime, Totals, kwh, money, netCost, Settings } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
 
 function iconFor(m: Milestone) {
@@ -38,13 +38,15 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
   );
 }
 
-export function CostCard({ t, billDaily }: { t: Totals; billDaily: number }) {
-  const net = t.importCost - t.exportCredit + t.supplyCost;
+export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
+  const net = netCost(t);
   const saved = billDaily - net;
   const rows: [string, string][] = [
     ['Energy bought from grid', money(t.importCost - t.gridChargeCost)],
     ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', money(t.gridChargeCost)] as [string, string]] : []),
     ['Daily supply charge', money(t.supplyCost)],
+    ...(cl === 'overnight' ? [['Controlled load (own tariff and supply)', money(t.clCost)] as [string, string]] : []),
+    ...(cl === 'timer' ? [['Controlled load (on a timer, in the energy above)', money(0)] as [string, string]] : []),
     ['Export credit', money(-t.exportCredit)],
     ['Net cost for the day', money(net)],
   ];

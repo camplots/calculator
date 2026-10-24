@@ -10,11 +10,15 @@ export const FIGURE_KEYS = [
   'rate_flat', 'rate_peak', 'rate_shoulder', 'rate_offpeak',
   'use_flat', 'use_peak', 'use_shoulder', 'use_offpeak',
   'exported', 'invoiceTotal',
+  'use_cl', 'rate_cl', 'supply_cl', // the controlled load, if the bill has one
 ] as const;
 export type FigureKey = (typeof FIGURE_KEYS)[number];
 
 export const BRACKETS = ['flat', 'peak', 'shoulder', 'offpeak'] as const;
 export type BracketKey = (typeof BRACKETS)[number];
+/** Where a stepped or changing price can be listed: a usage bracket, or the controlled load ('cl'). */
+export const TIER_BRACKETS = [...BRACKETS, 'cl'] as const;
+export type TierBracket = (typeof TIER_BRACKETS)[number];
 
 /** What each figure is called when we ask about it, and the range a normal Australian bill falls in (outside it, we ask). */
 export const FIGURE_META: Record<FigureKey, { label: string; unit: string; lo: number; hi: (days: number) => number }> = {
@@ -31,6 +35,9 @@ export const FIGURE_META: Record<FigureKey, { label: string; unit: string; lo: n
   use_offpeak: { label: 'Off-peak usage', unit: 'kWh', lo: 0, hi: (d) => d * 60 },
   exported: { label: 'Solar exported', unit: 'kWh', lo: 0, hi: (d) => d * 50 },
   invoiceTotal: { label: 'Total on the bill', unit: '$', lo: 10, hi: () => 5000 },
+  use_cl: { label: 'Controlled load usage', unit: 'kWh', lo: 0, hi: (d) => d * 40 },
+  rate_cl: { label: 'Controlled load price', unit: 'c/kWh', lo: 5, hi: () => 60 },
+  supply_cl: { label: 'Controlled load supply charge', unit: 'c/day', lo: 0, hi: () => 100 },
 };
 
 const periodRate = z.object({ flat: z.number(), peak: z.number(), shoulder: z.number(), offpeak: z.number() }).partial();
@@ -46,6 +53,8 @@ export const fieldsSchema = z.object({
   use: periodRate.optional(), // kWh
   exported: z.number().optional(),
   invoiceTotal: z.number().optional(),
+  /** The controlled load: an object when the bill has one (any figure we couldn't find is left out), null when the bill has none. */
+  controlled: z.object({ kWh: z.number(), rate: z.number(), supply: z.number() }).partial().nullable().optional(),
 });
 export type BillFields = z.infer<typeof fieldsSchema>;
 
@@ -66,6 +75,7 @@ export const modelOutputSchema = z.object({
   period_start: z.string().nullish(),
   brackets: z.array(z.enum(BRACKETS)),
   has_solar_export: z.boolean(),
+  has_controlled_load: z.boolean().nullish(),
   prices_include_gst: z.boolean().nullish(),
   different_bills: z.boolean().nullish(),
   usage_covers_whole_period: z.boolean().nullish(),
@@ -77,7 +87,7 @@ export const modelOutputSchema = z.object({
     sure: z.boolean(),
     note: z.string().nullish(),
   })),
-  tiers: z.array(z.object({ bracket: z.enum(BRACKETS), kwh: z.number(), cents: z.number() })).nullish(),
+  tiers: z.array(z.object({ bracket: z.enum(TIER_BRACKETS), kwh: z.number(), cents: z.number() })).nullish(),
 });
 export type ModelOutput = z.infer<typeof modelOutputSchema>;
 
@@ -93,6 +103,7 @@ export const MODEL_TOOL = {
       period_start: { type: ['string', 'null'], description: 'First day of the billing period, YYYY-MM-DD' },
       brackets: { type: 'array', items: { type: 'string', enum: [...BRACKETS] }, description: 'The usage price brackets on the bill. ["flat"] for a single rate; otherwise the time-of-use ones that appear (peak, shoulder, offpeak)' },
       has_solar_export: { type: 'boolean', description: 'true if the bill shows solar exports or a feed-in credit' },
+      has_controlled_load: { type: ['boolean', 'null'], description: 'true if the bill charges a controlled load tariff (a separate cheaper tariff for a dedicated circuit, usually hot water; may be called off-peak 2, CL1, CL2, tariff 31 or 33); false if it clearly has none; null if you cannot tell' },
       prices_include_gst: { type: ['boolean', 'null'], description: 'true if the usage prices and supply charge as printed include GST, false if they are printed without GST, null if you cannot tell' },
       different_bills: { type: ['boolean', 'null'], description: 'true if the files clearly come from different bills (different billing periods or issue dates, or different accounts). Do not repeat any of those details' },
       usage_covers_whole_period: { type: ['boolean', 'null'], description: 'true if the usage charges for the WHOLE billing period are on the pages you were given; false if part of them are missing (for example the pages are only part of a longer bill, or the usage lines cover fewer days than the billing period)' },
@@ -104,7 +115,7 @@ export const MODEL_TOOL = {
         items: {
           type: 'object',
           properties: {
-            bracket: { type: 'string', enum: [...BRACKETS] },
+            bracket: { type: 'string', enum: [...TIER_BRACKETS] },
             kwh: { type: 'number', description: 'kWh billed at this step (not the step threshold)' },
             cents: { type: 'number', description: 'price of this step in cents per kWh, as printed' },
           },
@@ -143,7 +154,8 @@ Figures to report, each in the unit shown:
 Rules:
 - "brackets" is ["flat"] for a single-rate bill, or the time-of-use brackets that appear ("peak", "shoulder", "offpeak"). Some bills have only peak and off-peak; do not invent a shoulder.
 - Give a usage figure and a price for every bracket you list.
-- Ignore controlled load / dedicated circuit / hot water tariffs, demand charges, one-off fees and green power levies. They are not general usage.
+- A controlled load (a separate tariff for a dedicated circuit, usually hot water, shown as controlled load, off-peak 2, CL1, CL2, or tariff 31 or 33) is never part of the general brackets. Set has_controlled_load to true when the bill charges one and report use_cl (kWh over the whole billing period), rate_cl (its price in c/kWh) and supply_cl (its own daily supply charge in c/day, often printed as 'Supply Charge Controlled Load'). If there is more than one controlled load tariff, add their kWh, list each one's kWh and price in tiers with bracket 'cl' (so the price can be averaged), and add their supply charges. Set has_controlled_load to false when the bill clearly has none, null if you cannot tell.
+- Ignore demand charges, one-off fees and green power levies. They are not general usage.
 - Convert dollars to cents (0.31 per kWh is 31 c/kWh) and do no other arithmetic on prices. Do NOT add or remove GST yourself: report prices as printed and say in prices_include_gst whether they include GST.
 - If the usage price of a bracket steps with volume, or the price changes part-way through the bill (a price change or plan change, with a separate block of charges for each part of the period), list every step or part in tiers (kWh used in it and its price as printed). Give use_<bracket> as the total kWh and leave rate_<bracket> null.
 - days is the whole billing period. supply is the daily supply charge; if it changed part-way through the bill, give the latest one, set sure to false and say so in the note.
@@ -161,6 +173,7 @@ const requiredKeys = (m: ModelOutput): FigureKey[] => {
   const keys: FigureKey[] = ['days', 'supply'];
   m.brackets.forEach((k) => keys.push(`rate_${k}` as FigureKey, `use_${k}` as FigureKey));
   if (m.has_solar_export) keys.push('exported', 'feedIn');
+  if (m.has_controlled_load === true) keys.push('use_cl', 'rate_cl', 'supply_cl');
   return keys;
 };
 
@@ -200,11 +213,11 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
   const gst = m.prices_include_gst === false ? 1.1 : 1;
   if (m.prices_include_gst === false) notices.push('Your bill shows prices without GST, so we added 10% to match the form.');
   if (m.prices_include_gst == null) notices.push('We couldn’t tell whether the prices on your bill include GST. We’ve assumed they do, so check them against your bill.');
-  const withGst = (k: FigureKey, v: number | null) => (v === null ? null : k === 'supply' || k.startsWith('rate_') ? v * gst : v);
+  const withGst = (k: FigureKey, v: number | null) => (v === null ? null : k === 'supply' || k === 'supply_cl' || k.startsWith('rate_') ? v * gst : v);
 
   // stepped prices can't be represented in the form: use the average price across the kWh used, and ask the visitor to confirm it
-  const stepped = new Map<BracketKey, { kwh: number; rate: number; steps: number[] }>();
-  for (const k of BRACKETS) {
+  const stepped = new Map<TierBracket, { kwh: number; rate: number; steps: number[] }>();
+  for (const k of TIER_BRACKETS) {
     const t = (m.tiers ?? []).filter((x) => x.bracket === k && x.kwh > 0 && x.cents > 0);
     if (t.length >= 2) {
       const kwh = t.reduce((a, x) => a + x.kwh, 0);
@@ -214,7 +227,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
   // when the pages show the usage for only part of the billing period, usage is scaled up to the whole bill (and the visitor is asked to check it)
   let scale = 1;
   const value = (k: FigureKey): number | null => {
-    const [kind, bracket] = k.split('_') as [string, BracketKey];
+    const [kind, bracket] = k.split('_') as [string, TierBracket];
     const s = stepped.get(bracket);
     if (s && kind === 'rate') return s.rate * gst;
     if (s && kind === 'use' && printed(k) === null) return s.kwh * scale;
@@ -223,7 +236,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
   };
 
   // three or more of the usage, price and supply figures missing is not "a figure or two to confirm": the pages are incomplete
-  const missingCore = requiredKeys(m).filter((k) => (k === 'supply' || k.startsWith('rate_') || k.startsWith('use_')) && value(k) === null);
+  const missingCore = requiredKeys(m).filter((k) => !k.endsWith('_cl') && (k === 'supply' || k.startsWith('rate_') || k.startsWith('use_')) && value(k) === null);
   if (missingCore.length >= 3) return incomplete();
 
   const days = value('days');
@@ -242,7 +255,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
     const f = byKey.get(key);
     const v = value(key);
     const meta = FIGURE_META[key];
-    const bracket = key.split('_')[1] as BracketKey;
+    const bracket = key.split('_')[1] as TierBracket;
     if (key.startsWith('rate_') && stepped.has(bracket) && new Set(stepped.get(bracket)!.steps).size > 1) {
       ask(key, v, `Your bill has stepped prices (${stepped.get(bracket)!.steps.map(cents).join(' then ')}). We used the average across your usage.`);
       continue;
@@ -279,7 +292,13 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
   const feedIn = m.has_solar_export ? value('feedIn') : null;
   const total = value('invoiceTotal');
   const supply = value('supply');
+  // the controlled load: an object when the bill has one (a figure we couldn't find is left out), null when it has none, left alone when we couldn't tell
+  const num = (v: number | null) => (v !== null && Number.isFinite(v) && v >= 0 ? round2(v) : undefined);
+  const controlled = m.has_controlled_load === true
+    ? { ...(num(value('use_cl')) !== undefined ? { kWh: num(value('use_cl'))! } : {}), ...(num(value('rate_cl')) !== undefined ? { rate: num(value('rate_cl'))! } : {}), ...(num(value('supply_cl')) !== undefined ? { supply: num(value('supply_cl'))! } : {}) }
+    : m.has_controlled_load === false ? null : undefined;
   const fields: BillFields = {
+    ...(controlled !== undefined ? { controlled } : {}),
     ...(days !== null && days > 0 ? { days: Math.round(days) } : {}),
     ...(startDate ? { startDate } : {}),
     tariffMode: tou ? 'tou' : 'flat',
@@ -295,6 +314,9 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
 
 /** Sets one confirmed figure in the fields. */
 export function withFigure(f: BillFields, key: FigureKey, v: number): BillFields {
+  if (key === 'use_cl' || key === 'rate_cl' || key === 'supply_cl') {
+    return { ...f, controlled: { ...(f.controlled ?? {}), [key === 'use_cl' ? 'kWh' : key === 'rate_cl' ? 'rate' : 'supply']: v } };
+  }
   if (key === 'days') return { ...f, days: Math.max(1, Math.round(v)) };
   if (key === 'supply' || key === 'feedIn' || key === 'exported' || key === 'invoiceTotal') return { ...f, [key]: v };
   const [kind, bracket] = key.split('_') as ['rate' | 'use', BracketKey];

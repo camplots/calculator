@@ -1,11 +1,11 @@
-import { Step, Totals, kw } from '../lib/sim';
+import { Step, Totals, kw, netCost } from '../lib/sim';
 
 type Props = { step: Step; t: Totals; cap: number };
 
 export default function LiveStats({ step, t, cap }: Props) {
   const soc = step.socOld + step.socSun + step.socGrid;
   const gridNet = step.exportKw - step.gridHome - step.chargeGrid;
-  const net = t.importCost - t.exportCredit + t.supplyCost;
+  const net = netCost(t);
   const selfPct = t.load > 0 ? Math.round(((t.load - t.gridHome) / t.load) * 100) : 0;
   const socPct = cap > 0 ? Math.min(100, Math.round((soc / cap) * 100)) : 0;
   const items: [string, string, string][] = [  // [label, value, tone]

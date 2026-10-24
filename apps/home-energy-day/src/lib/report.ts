@@ -1,5 +1,6 @@
 import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
-import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw } from './optimise';
+import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
+import { controlledWords } from './controlled';
 import { chatBookingUrl } from './chat';
 import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
 
@@ -186,7 +187,7 @@ function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const co2 = Math.max(0, (pc.gridHome * 365 - (day.gridHome + day.chargeGrid) * 365 + day.exportE * 365 - pc.exportE * 365) * 0.73) / 1000;
 
   return {
-    tag, s, o, baseline: R.baseline, steps, day, hrs: hourly(steps), ms: milestones(steps, s.cap), seasons, whatIf, sens, co2,
+    tag, s, o, baseline: R.baseline, steps, day, hrs: hourly(steps), ms: milestones(steps, s.cap, s.tariff), seasons, whatIf, sens, co2,
     dodPct: o.cap > 0 ? ((day.battSun + day.battOld + day.battGrid) / o.cap) * 100 : 0,
     totalPv: s.existingPv + s.newPv,
     bestS: seasons[qSaves.indexOf(Math.max(...qSaves))], worstS: seasons[qSaves.indexOf(Math.min(...qSaves))],
@@ -477,7 +478,7 @@ ${cta()}
   pages.push(section(`${h2('Where you’re starting from', C.rose)}
 <p class="lead">Your latest ${days}-day ${bill.season} bill: <b>${dollars(b.total)}</b>, about <b>$${(b.total / days).toFixed(2)} a day</b> or ${dollars((b.total / days) * 365)} a year.</p>
 ${cols(`<h3 style="margin-top:0">When each rate applies</h3>${touBar(t)}`, `<h3 style="margin-top:0">Where the money goes</h3>
-${hbars([...b.lines.map((l) => ({ label: PERIOD_META[l.key].label, sub: `${Math.round(l.kWh)} kWh at ${l.rate}c`, v: l.cost, color: PERIOD_META[l.key].color, text: `$${l.cost.toFixed(0)}` })), { label: 'Daily supply charge', sub: `${days} days at ${t.supply}c`, v: b.supply, color: C.violet, text: `$${b.supply.toFixed(0)}` }], Math.max(b.supply, ...b.lines.map((l) => l.cost)))}
+${hbars([...b.lines.map((l) => ({ label: PERIOD_META[l.key].label, sub: `${Math.round(l.kWh)} kWh at ${l.rate}c`, v: l.cost, color: PERIOD_META[l.key].color, text: `$${l.cost.toFixed(0)}` })), { label: 'Daily supply charge', sub: `${days} days at ${t.supply}c`, v: b.supply, color: C.violet, text: `$${b.supply.toFixed(0)}` }, ...(b.controlled ? [{ label: 'Controlled load', sub: `${Math.round(b.controlled.kWh)} kWh at ${b.controlled.rate}c, plus ${bill.controlled!.supply}c a day supply`, v: b.controlled.cost, color: C.orange, text: `$${b.controlled.cost.toFixed(0)}` }] : [])], Math.max(b.supply, b.controlled?.cost ?? 0, ...b.lines.map((l) => l.cost)))}
 ${b.credit > 0 ? `<div class="small muted">Less ${dollars(b.credit)} solar feed-in credit (${Math.round(bill.exported)} kWh at ${t.feedIn}c).</div>` : ''}
 ${t.mode === 'tou' ? `<div class="small" style="margin-top:6px">Peak power costs <b>${n1(t.peak / Math.max(0.1, t.feedIn))}×</b> what you earn exporting. A battery exploits that gap.</div>` : ''}`)}
 <h3>A typical day at home</h3>
@@ -489,6 +490,21 @@ ${tiles([
     bill.existingPv > 0 ? hero('Exported', `${n1(pc.exportE)}<small> kWh/day</small>`, C.sun, `earns just ${t.feedIn}c`) : hero('Peak rate', `${peakRate}c`, C.sun, 'per kWh'),
   ])}
 <p class="small muted">Rebuilt from the bill figures you entered, so the same kWh in each time bracket${bill.existingPv > 0 ? ' and the same exports' : ''} cost the same. Every result is tested against this day.</p>`, false));
+
+  // a controlled load: what it is, what the customer chose, and what a daytime timer changes
+  const clWords = controlledWords(cur.tariff);
+  if (clWords) {
+    const worth = timerValue(home, prices, cfg(cur), cur.tariff).yearly;
+    const onTimer = !!cur.tariff.controlled?.timer;
+    pages.push(section(`${h2('Your controlled load', C.orange)}
+<p class="lead">${clWords.what}</p>
+<p><b>Your choice in this report:</b> ${onTimer ? 'put it on a daytime timer' : 'leave it as it is, overnight on its own tariff'}. ${worth >= 0 ? `With this system a daytime timer is worth about <b>${dollars(worth)} a year</b> more than leaving it overnight.` : `With this system a daytime timer would cost about <b>${dollars(-worth)} a year</b> more than leaving it overnight, so we’d leave it as it is.`}</p>
+<h3>What a daytime timer does</h3>
+<p>${clWords.timer}</p>
+<p><b>On your bill:</b> ${clWords.changes}</p>
+<h3>Worth knowing</h3>
+<p>${clWords.caveats}</p>`, false));
+  }
 
   // ---------- one set of pages per system ----------
   const diffs = (): string[] => {
@@ -540,7 +556,7 @@ ${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years
 ${dayChart(S)}
 <div class="mom">${moments.map((m) => `<div style="border-top-color:${toneC[m.tone]}"><b>${m.hour >= 0 ? fmtTime(m.hour) : 'All night'}</b><span>${m.label}</span></div>`).join('')}</div>
 <h3>What the day costs</h3>
-${hbars([{ label: 'Today', sub: 'your current bill', v: b.total / days, color: C.slate, text: `$${(b.total / days).toFixed(2)}`, strong: true }, { label: 'With the system', sub: `grid $${(S.day.importCost - S.day.gridChargeCost).toFixed(2)} + supply $${S.day.supplyCost.toFixed(2)}${S.day.exportCredit > 0.005 ? ` − export $${S.day.exportCredit.toFixed(2)}` : ''}`, v: Math.max(0, netCost(S.day)), color: C.green, text: `$${netCost(S.day).toFixed(2)}`, strong: true }], b.total / days)}`));
+${hbars([{ label: 'Today', sub: 'your current bill', v: b.total / days, color: C.slate, text: `$${(b.total / days).toFixed(2)}`, strong: true }, { label: 'With the system', sub: `grid $${(S.day.importCost - S.day.gridChargeCost).toFixed(2)} + supply $${S.day.supplyCost.toFixed(2)}${S.day.exportCredit > 0.005 ? ` − export $${S.day.exportCredit.toFixed(2)}` : ''}${S.s.tariff.controlled ? (S.s.tariff.controlled.timer ? ' (controlled load now runs on solar, in the grid figure)' : ` + controlled load $${S.day.clCost.toFixed(2)}`) : ''}`, v: Math.max(0, netCost(S.day)), color: C.green, text: `$${netCost(S.day).toFixed(2)}`, strong: true }], b.total / days)}`));
 
     // seasons
     const seasonCard = (x: Sys['seasons'][number], i: number) => `<td style="width:25%;${i < 3 ? 'padding-right:2mm' : ''}"><div class="sbox" style="background:${BNE[x.key].bg};border:1px solid ${BNE[x.key].edge}">
@@ -625,6 +641,7 @@ ${h2('Your bill, line by line', C.rose)}
 <table class="keep"><thead><tr><th>Item</th><th class="num">Usage</th><th class="num">Per day</th><th class="num">Rate</th><th class="num">Cost</th></tr></thead><tbody>
 ${b.lines.map((l) => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${PERIOD_META[l.key].color};margin-right:6px"></i>${PERIOD_META[l.key].label}</td><td class="num">${Math.round(l.kWh)} kWh</td><td class="num">${n1(l.kWh / days)} kWh</td><td class="num">${l.rate}c/kWh</td><td class="num">$${l.cost.toFixed(2)}</td></tr>`).join('')}
 <tr><td>Daily supply charge</td><td class="num">${days} days</td><td></td><td class="num">${t.supply}c/day</td><td class="num">$${b.supply.toFixed(2)}</td></tr>
+${b.controlled ? `<tr><td>Controlled load</td><td class="num">${Math.round(b.controlled.kWh)} kWh</td><td class="num">${n1(b.controlled.kWh / days)} kWh</td><td class="num">${b.controlled.rate}c/kWh</td><td class="num">$${b.controlled.energy.toFixed(2)}</td></tr><tr><td>Controlled load supply charge</td><td class="num">${days} days</td><td></td><td class="num">${bill.controlled!.supply}c/day</td><td class="num">$${b.controlled.supply.toFixed(2)}</td></tr>` : ''}
 ${b.credit > 0 ? `<tr><td>Solar feed-in credit</td><td class="num">${Math.round(bill.exported)} kWh</td><td class="num">${n1(bill.exported / days)} kWh</td><td class="num">${t.feedIn}c/kWh</td><td class="num">−$${b.credit.toFixed(2)}</td></tr>` : ''}
 <tr class="tot"><td>Total</td><td class="num">${Math.round(b.kWh)} kWh</td><td class="num">${n1(b.kWh / days)} kWh</td><td></td><td class="num">$${b.total.toFixed(2)}</td></tr></tbody></table>
 ${bill.existingPv > 0 ? `<p class="small muted">Your existing ${n1(bill.existingPv)} kW system makes about ${n1(solarPerDay(bill))} kWh a day in ${bill.season}; you exported ${n1(bill.exported / days)} kWh/day, so the rest is used at home as it is made.</p>` : ''}

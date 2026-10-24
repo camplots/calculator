@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon, PlugZap, ArrowRight } from 'lucide-react';
 import CompareReport from './CompareReport';
-import { Home, Prices, fmtKw, panelKw } from '../lib/optimise';
+import { Home, Prices, fmtKw, panelKw, timerValue } from '../lib/optimise';
+import ControlledLoadCard, { configOf } from './ControlledLoad';
 import { Slider } from './TouchSlider';
 import { Button } from '@project/components/ui/button';
 import Scene, { Part } from './Scene';
@@ -48,8 +49,10 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
-export default function Explorer({ s, setS, onReset, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, onNext, bookingUrl }: {
+export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, onNext, bookingUrl }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
+  /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
+  onTimer: (on: boolean) => void;
   onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
   /** Move on to the electricity plan stage. */
   onNext: () => void; bookingUrl?: string;
@@ -80,7 +83,9 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
   const pos = (idx - START + STEPS) % STEPS;
   const sofar = useMemo(() => totalsUpTo(rotated, pos, s.tariff), [rotated, pos, s.tariff]);
   const day = useMemo(() => totalsUpTo(steps, STEPS - 1, s.tariff), [steps, s.tariff]);
-  const stages = useMemo(() => milestones(steps, s.cap), [steps, s.cap]);
+  const stages = useMemo(() => milestones(steps, s.cap, s.tariff), [steps, s.cap, s.tariff]);
+  // what a daytime timer for the controlled load is worth with the system on screen
+  const timerWorth = useMemo(() => (s.tariff.controlled ? timerValue(home, prices, configOf(s), s.tariff).yearly : null), [s, home, prices]);
 
   useEffect(() => {
     if (!playing || flow) return;
@@ -163,8 +168,13 @@ export default function Explorer({ s, setS, onReset, rec, home, prices, onFullRe
           <BookChat bookingUrl={bookingUrl} highlight={reportDone} billYear={billDaily * 365}
             summary={`${s.existingPv > 0 ? `Existing ${s.existingPv} kW solar. ` : ''}Chosen: +${fmtKw(s.newPv)} kW solar, ${fmtKw(s.cap)} kWh battery${s.cap > 0 ? `, ${s.inverter} kW inverter` : ''}. Recommended: +${fmtKw(rec.newPv)} kW solar, ${fmtKw(rec.cap)} kWh battery${rec.cap > 0 ? `, ${rec.inverter} kW inverter` : ''}. Current cost ~$${billDaily.toFixed(2)}/day.`} />
           <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
+          {s.tariff.controlled && (
+            <div className={tab === 'results' || tab === 'setup' ? '' : 'hidden lg:block'}>
+              <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
+            </div>
+          )}
           <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('results')}`}>
-            <Section tone="chart-1" title="Daily cost" note="Full-day result including supply charge."><CostCard t={day} billDaily={billDaily} /></Section>
+            <Section tone="chart-1" title="Daily cost" note="Full-day result including supply charge."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
             <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
           </div>
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">

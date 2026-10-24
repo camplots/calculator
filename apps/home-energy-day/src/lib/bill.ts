@@ -13,7 +13,18 @@ export type Bill = {
   hasSolar?: boolean | null; // answered the 'Do you have existing solar?' question
   invoiceChoice?: 'replicated' | 'invoice';
   pattern?: Pattern; // single-rate only: when the household mostly uses power
+  controlled?: Controlled | null; // a controlled load (usually hot water) on its own tariff, if the bill has one
 };
+
+/** The controlled load as it appears on the bill: totals for the bill period, prices with GST. */
+export type Controlled = { kWh: number; rate: number; supply: number };
+export const DEFAULT_CONTROLLED = (days: number): Controlled => ({ kWh: Math.round(6 * days), rate: 25, supply: 15 });
+
+/** The bill's tariff for the calculator, with its controlled load (if any) on its own tariff, or moved to a daytime timer when `timer` is true. */
+export const tariffOf = (b: Bill, timer = false): Tariff =>
+  b.controlled && b.controlled.kWh > 0 && b.days > 0
+    ? { ...b.tariff, controlled: { kWhPerDay: b.controlled.kWh / b.days, rate: b.controlled.rate, supply: b.controlled.supply, timer } }
+    : b.tariff;
 
 export type Pattern = 'balanced' | 'away' | 'home';
 export const PATTERNS: { key: Pattern; label: string; note: string }[] = [
@@ -59,7 +70,9 @@ export function billLines(b: Bill) {
   const energy = lines.reduce((a, l) => a + l.cost, 0);
   const supply = (b.days * b.tariff.supply) / 100;
   const credit = feedInCredit(b.tariff, b.exported / Math.max(1, b.days)) * b.days;
-  return { lines, energy, supply, credit, total: energy + supply - credit, kWh: lines.reduce((a, l) => a + l.kWh, 0) };
+  const c = b.controlled && b.controlled.kWh > 0 ? { kWh: b.controlled.kWh, rate: b.controlled.rate, energy: (b.controlled.kWh * b.controlled.rate) / 100, supply: (b.days * b.controlled.supply) / 100 } : null;
+  const controlled = c ? { ...c, cost: c.energy + c.supply } : null;
+  return { lines, energy, supply, credit, controlled, total: energy + supply - credit + (controlled?.cost ?? 0), kWh: lines.reduce((a, l) => a + l.kWh, 0) };
 }
 
 export function billErrors(b: Bill): string[] {
@@ -73,6 +86,12 @@ export function billErrors(b: Bill): string[] {
   if (t.mode === 'tou') keys.forEach((k) => { if (b.use[k] > 0 && !t.hours.includes(k as Period)) e.push(`You entered ${k} usage but no hours are marked ${k}.`); });
   if (!(t.supply >= 0 && t.supply < 500)) e.push('Daily supply charge should be 0–500 c/day.');
   if (b.hasSolar && !(t.feedIn >= 0 && t.feedIn < 100)) e.push('Feed-in rate should be 0–100 c/kWh.');
+  if (b.controlled) {
+    const c = b.controlled;
+    if (!(c.kWh >= 0 && c.kWh <= 40 * Math.max(1, b.days))) e.push('Controlled load usage looks wrong for this billing period.');
+    if (!(c.rate >= 0 && c.rate < 200)) e.push('The controlled load rate should be between 0 and 200 c/kWh.');
+    if (!(c.supply >= 0 && c.supply < 500)) e.push('The controlled load supply charge should be 0–500 c/day.');
+  }
   if (b.hasSolar == null) e.push('Let us know whether you have existing solar.');
   if (b.exported > 0 && b.existingPv <= 0) e.push('You entered solar exports — add your existing solar size.');
   if (b.exported / Math.max(1, b.days) > solarPerDay(b) * 1.05) e.push('Exports are higher than your solar could produce in this season — check the solar size or export figure.');
@@ -105,7 +124,7 @@ const FIT_ITERATIONS = 120, SMOOTH_UNTIL = 90, POLISH_ITERATIONS = 300, TOLERANC
  *  The profile always lands on the entered figures. It's kept smooth wherever the figures allow; where they only fit with a peaky
  *  afternoon or evening (usually a sign of an unusual figure or bracket hours), `stretched` says which brackets. */
 export function calibrate(b: Bill): Calibration {
-  const t = b.tariff;
+  const t = tariffOf(b); // with the controlled load (if any) on its own tariff: the profile is of the home's own use, so it adds no load, only its cost
   const keys = useKeys(t);
   const keyAt = (h: number): UseKey => (t.mode === 'flat' ? 'flat' : t.hours[h % 24]);
   const target = { flat: 0, peak: 0, shoulder: 0, offpeak: 0 } as Record<UseKey, number>;

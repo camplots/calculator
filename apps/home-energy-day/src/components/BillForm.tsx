@@ -1,9 +1,9 @@
-import { ReceiptText, SunMedium, CalendarDays, Clock, Info, Equal, FileUp, CheckCircle2 } from 'lucide-react';
+import { ReceiptText, SunMedium, CalendarDays, Clock, Info, Equal, FileUp, CheckCircle2, Flame } from 'lucide-react';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { cn } from '@project/components/lib/utils';
-import { Bill, PATTERNS, billLines, feedInCredit, rangeFor, useKeys } from '../lib/bill';
+import { Bill, DEFAULT_CONTROLLED, PATTERNS, billLines, feedInCredit, rangeFor, useKeys } from '../lib/bill';
 import { MAX_PV_BATT, PERIOD_META, SEASONS, SeasonKey, Tariff } from '../lib/sim';
 import { FeedIn, HourGrid, PRICE_MAX, PRICE_MIN, Rate } from './TariffControls';
 import SliderField from './NumberField';
@@ -145,6 +145,27 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
           </div>
         </Block>
 
+        <Block icon={Flame} tone="chart-3" title="Controlled load" note="Only if your bill has one. Usually hot water on its own circuit, on a cheaper rate.">
+          <div className="flex gap-2">
+            <Button size="sm" variant={b.controlled ? 'default' : 'outline'} onClick={() => up({ controlled: b.controlled ?? DEFAULT_CONTROLLED(days) })}>Yes, my bill has one</Button>
+            <Button size="sm" variant={!b.controlled ? 'default' : 'outline'} onClick={() => up({ controlled: null })}>No</Button>
+          </div>
+          {b.controlled && (
+            <div className="mt-4 space-y-3">
+              <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
+                <SliderField label={`Controlled load usage over ${period}`} unit="kWh" value={b.controlled.kWh} max={Math.max(100, 30 * days)} step={R.step} onChange={(v) => up({ controlled: { ...b.controlled!, kWh: v } })} />
+                <Rate label="Controlled load price" unit="c/kWh" value={b.controlled.rate} onChange={(rate) => up({ controlled: { ...b.controlled!, rate } })} />
+                <Rate label="Controlled load supply charge" unit="c/day" value={b.controlled.supply} onChange={(supply) => up({ controlled: { ...b.controlled!, supply } })} />
+              </div>
+              <PerDay kWh={b.controlled.kWh / days} cost={sum.controlled?.cost ? sum.controlled.cost / days : undefined} />
+              <p className="flex gap-2 rounded-xl bg-[hsl(var(--chart-3)/0.12)] px-3 py-2.5 text-xs sm:text-sm">
+                <Info className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>It may show on your bill as “Controlled load”, “Off-peak 2”, CL1 or CL2 (in Queensland, tariff 31 or 33). Enter its usage for the same {period}, its price, and its own daily supply charge, with GST. Later we’ll show whether putting it on a daytime timer to use your solar would help.</span>
+              </p>
+            </div>
+          )}
+        </Block>
+
         <div className={cn('rounded-2xl border-[3px] bg-card p-5 sm:p-6 text-center', b.hasSolar == null ? 'glow-pulse bg-[#fff7d1]' : 'border-border')} role="group" aria-label="Do you have existing solar?" aria-required="true" {...(b.hasSolar == null ? { 'data-needs-answer': '' } : {})}>
           {b.hasSolar == null && <span className="inline-block mb-2 rounded-full bg-[#13204b] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1">Your answer is needed</span>}
           <p className="font-serif text-xl sm:text-2xl font-bold flex items-center justify-center gap-2"><SunMedium className="w-6 h-6 text-amber-500" />Do you have existing solar?</p>
@@ -178,6 +199,10 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
               <tr key={l.key}><td className="py-1">{PERIOD_META[l.key].label} <span className="opacity-60">{Math.round(l.kWh)} kWh × {l.rate}c</span></td><td className="text-right">${l.cost.toFixed(2)}</td></tr>
             ))}
             <tr><td className="py-1">Supply <span className="opacity-60">{b.days} d × {b.tariff.supply}c</span></td><td className="text-right">${sum.supply.toFixed(2)}</td></tr>
+            {sum.controlled && <>
+              <tr><td className="py-1">Controlled load <span className="opacity-60">{Math.round(sum.controlled.kWh)} kWh × {sum.controlled.rate}c</span></td><td className="text-right">${sum.controlled.energy.toFixed(2)}</td></tr>
+              <tr><td className="py-1">Controlled load supply <span className="opacity-60">{b.days} d × {b.controlled?.supply}c</span></td><td className="text-right">${sum.controlled.supply.toFixed(2)}</td></tr>
+            </>}
             {sum.credit > 0 && <tr><td className="py-1">Solar credit</td><td className="text-right">−${sum.credit.toFixed(2)}</td></tr>}
             <tr className="border-t border-primary-foreground/20 font-bold text-base"><td className="pt-2">Total</td><td className="pt-2 text-right">${sum.total.toFixed(2)}</td></tr>
           </tbody>
@@ -198,7 +223,7 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
           const d = sum.total - b.invoiceTotal; const pct = Math.abs(d) / b.invoiceTotal;
           if (pct < 0.03) return <p className="text-xs rounded-lg px-2.5 py-2 bg-emerald-500/20">✓ Consistent with your bill total (within 3%).</p>;
           const useInvoice = () => {
-            const energy = b.invoiceTotal! - sum.supply + sum.credit;
+            const energy = b.invoiceTotal! - sum.supply - (sum.controlled?.cost ?? 0) + sum.credit;
             const f = sum.energy > 0 ? Math.max(0, energy) / sum.energy : 1;
             up({ invoiceChoice: 'invoice', use: { flat: b.use.flat * f, peak: b.use.peak * f, shoulder: b.use.shoulder * f, offpeak: b.use.offpeak * f } });
           };

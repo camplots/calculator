@@ -1,4 +1,4 @@
-import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf } from './sim';
+import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
 
 export type Prices = { solarPerKw: number; battPerKwh: number; inverterPerKw: number; escalation: number; usageGrowth: number; panelW: number };
 export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 1100, inverterPerKw: 250, escalation: 3, usageGrowth: 2, panelW: 475 };
@@ -107,7 +107,8 @@ function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Set
 }
 
 export function baselines(h: Home, prices: Prices, tariff = h.tariff): Baselines {
-  const b = baseSettings(h, tariff);
+  // today's arrangement: any controlled load stays on its own tariff, so that moving it to a timer counts as part of the saving
+  const b = baseSettings(h, withTimer(tariff, false));
   return { y1: annual(b), y10: annual(year10(h, prices, b, 1)) };
 }
 
@@ -163,6 +164,13 @@ export function evaluate(h: Home, prices: Prices, c: Config, tariff: Tariff) {
   const base = baselines(h, prices, tariff);
   const s: Settings = { ...baseSettings(h, tariff), ...c };
   return { o: project(h, prices, base, s, annual(s), costOf(h, prices, c)), baseline: base.y1 };
+}
+
+/** What moving the controlled load to a daytime timer is worth with one particular system: the same system with the timer on, less with it off ($ a year, and over ten years). */
+export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
+  const off = evaluate(h, prices, c, withTimer(tariff, false)).o;
+  const on = evaluate(h, prices, c, withTimer(tariff, true)).o;
+  return { yearly: on.yearlySaving - off.yearlySaving, ten: on.tenYear - off.tenYear };
 }
 
 export type PickKey = 'payback' | 'independence' | 'roi';
