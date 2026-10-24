@@ -2,10 +2,18 @@
 
 import { createCaller } from 'zitejs/caller';
 
+import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVerified';
 import type { default as _CreateLeadEp } from '../src/api/createLead';
 import type { default as _ParseBillEp } from '../src/api/parseBill';
 import type { default as _RenderReportEp } from '../src/api/renderReport';
 import type { default as _RequestChatEp } from '../src/api/requestChat';
+import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
+import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
+
+type _CheckEmailVerifiedCfg = typeof _CheckEmailVerifiedEp;
+export type CheckEmailVerifiedInputType = NonNullable<_CheckEmailVerifiedCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckEmailVerifiedCfg['execute']>[0]['input'];
+export type CheckEmailVerifiedOutputType = Awaited<ReturnType<_CheckEmailVerifiedCfg['execute']>>;
+export const checkEmailVerified = createCaller<CheckEmailVerifiedInputType, CheckEmailVerifiedOutputType>('checkEmailVerified');
 
 type _CreateLeadCfg = typeof _CreateLeadEp;
 export type CreateLeadInputType = NonNullable<_CreateLeadCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CreateLeadCfg['execute']>[0]['input'];
@@ -27,10 +35,23 @@ export type RequestChatInputType = NonNullable<_RequestChatCfg['inputSchema']> e
 export type RequestChatOutputType = Awaited<ReturnType<_RequestChatCfg['execute']>>;
 export const requestChat = createCaller<RequestChatInputType, RequestChatOutputType>('requestChat');
 
+type _SendEmailCodeCfg = typeof _SendEmailCodeEp;
+export type SendEmailCodeInputType = NonNullable<_SendEmailCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendEmailCodeCfg['execute']>[0]['input'];
+export type SendEmailCodeOutputType = Awaited<ReturnType<_SendEmailCodeCfg['execute']>>;
+export const sendEmailCode = createCaller<SendEmailCodeInputType, SendEmailCodeOutputType>('sendEmailCode');
+
+type _VerifyEmailCodeCfg = typeof _VerifyEmailCodeEp;
+export type VerifyEmailCodeInputType = NonNullable<_VerifyEmailCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyEmailCodeCfg['execute']>[0]['input'];
+export type VerifyEmailCodeOutputType = Awaited<ReturnType<_VerifyEmailCodeCfg['execute']>>;
+export const verifyEmailCode = createCaller<VerifyEmailCodeInputType, VerifyEmailCodeOutputType>('verifyEmailCode');
+
 
 export const api = {
+  checkEmailVerified,
   createLead,
   parseBill,
   renderReport,
   requestChat,
+  sendEmailCode,
+  verifyEmailCode,
 };

@@ -6,7 +6,8 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { createLead, CreateLeadInputType } from 'zitejs/api';
+import { createLead, checkEmailVerified, CreateLeadInputType } from 'zitejs/api';
+import EmailVerify from './EmailVerify';
 
 /** Wording shown next to the consent tick, and saved with the lead. */
 export const CONSENT_TEXT = 'I agree to Watts Better contacting me about my solar and battery options by phone, SMS and email, and to my bill figures, energy profile and report being saved to my Watts Better portal. I can opt out at any time.';
@@ -38,27 +39,57 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   const [done, setDone] = useState<Lead | null>(null);
+  // the form, then the email check (code or button in the email), then saving
+  const [step, setStep] = useState<'form' | 'verify' | 'saving'>('form');
+  const [verified, setVerified] = useState<{ email: string; proof: string } | null>(null);
   const check = schema.safeParse(f);
   const errs = touched && !check.success ? Object.fromEntries(check.error.issues.map((i) => [i.path[0], i.message])) : {};
   const up = (p: Partial<typeof f>) => setF({ ...f, ...p });
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+  const save = async (proof: string) => {
+    setStep('saving');
+    try {
+      const { notes, reportHtml, energy, solution } = getPayload();
+      const r = await createLead({ ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml });
+      const lead = { ...r, name: f.name.trim(), email: f.email.trim() };
+      onLead(lead);
+      setDone(lead);
+      setStep('form');
+    } catch {
+      toast.error('We couldn’t save your details. Please try again.');
+      setStep('form');
+    }
+  };
 
   const submit = async () => {
     setTouched(true);
     if (!check.success || !agree) return;
-    setBusy(true);
-    try {
-      const { notes, reportHtml, energy, solution } = getPayload();
-      const r = await createLead({ ...f, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml });
-      const lead = { ...r, name: f.name.trim(), email: f.email.trim() };
-      onLead(lead);
-      setDone(lead);
-    } catch {
-      toast.error('We couldn’t save your details. Please try again.');
-    } finally { setBusy(false); }
+    // an address already verified in this visit goes straight through, as long as its proof is still good
+    if (verified && same(verified.email, f.email)) {
+      setBusy(true);
+      let ok = false;
+      try { ok = (await checkEmailVerified({ email: f.email.trim(), proof: verified.proof })).verified; } catch { /* verify again below */ }
+      setBusy(false);
+      if (ok) { void save(verified.proof); return; }
+      setVerified(null);
+    }
+    setStep('verify');
+  };
+
+  const onVerified = (proof: string) => {
+    setVerified({ email: f.email.trim(), proof });
+    void save(proof);
+  };
+
+  // closing the dialog while waiting for the email starts the check afresh next time rather than silently sending another email
+  const change = (o: boolean) => {
+    if (!o && step === 'verify') setStep('form');
+    onOpenChange(o);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent className="max-w-lg">
         {done ? (
           <>
@@ -76,6 +107,16 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
               </div>
               <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
+          </>
+        ) : step !== 'form' ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="font-serif">{step === 'saving' ? 'Setting up your Portal' : 'One quick check'}</DialogTitle>
+              <DialogDescription>{step === 'saving' ? 'Email confirmed. Saving your details and preparing your report…' : 'We email you a 6-digit code and a button, so we know this address is really yours. Use whichever is easier.'}</DialogDescription>
+            </DialogHeader>
+            {step === 'verify'
+              ? <EmailVerify key={f.email.trim().toLowerCase()} email={f.email.trim()} onVerified={onVerified} onChangeEmail={() => setStep('form')} />
+              : <div className="grid place-items-center gap-3 py-8"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-sm font-semibold">This takes a few seconds…</p></div>}
           </>
         ) : (
           <>
@@ -95,8 +136,8 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
                 <span>{CONSENT_TEXT}</span>
               </label>
               {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
-              <Button className="btn-go w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving and preparing your report…</> : 'Unlock my Portal'}</Button>
-              <p className="text-xs text-muted-foreground text-center">Next you can open your Portal or Schedule 15-min Chat, the quickest way to your full recommendation.</p>
+              <Button className="btn-go w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : 'Unlock my Portal'}</Button>
+              <p className="text-xs text-muted-foreground text-center">We’ll email you a code to confirm your address. Then you can open your Portal or Schedule 15-min Chat, the quickest way to your full recommendation.</p>
             </div>
           </>
         )}

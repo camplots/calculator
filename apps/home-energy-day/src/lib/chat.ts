@@ -6,10 +6,13 @@ export const CHAT_MEETING_TYPE_ID = '7c69615f-188e-4295-90bf-6f02ee96963b';
 /**
  * Link to book the 15-minute chat. With the visitor's details the CRM opens the page pre-filled and matches them to their lead
  * (by email, then phone); without them it opens on the chat and asks for the details.
+ * With the proof that came back from verifying their email, the booking page skips its own email check (it re-validates the proof
+ * with the CRM, so a made-up one does nothing). Never put the proof in anything that is stored or shared, such as the report.
  */
-export function chatBookingUrl(who?: { name: string; email: string; phone: string }) {
+export function chatBookingUrl(who?: { name: string; email: string; phone: string }, emailProof?: string) {
   const details = who
     ? `name=${encodeURIComponent(who.name)}&email=${encodeURIComponent(who.email)}&phone=${encodeURIComponent(who.phone)}&`
     : '';
-  return `${CRM_BASE_URL}/book?${details}meetingTypeId=${CHAT_MEETING_TYPE_ID}`;
+  const vt = who && emailProof ? `vt=${encodeURIComponent(emailProof)}&` : '';
+  return `${CRM_BASE_URL}/book?${details}${vt}meetingTypeId=${CHAT_MEETING_TYPE_ID}`;
 }

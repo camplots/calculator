@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { ZitePdf } from 'zitejs/pdf';
 import { CRM_BASE_URL, chatBookingUrl } from '../lib/chat';
+import { isEmailVerified } from '../lib/crmVerify';
 
 const sorry = (message: string) => new ZiteError({ code: 'INTERNAL_ERROR', message, userFacingMessage: 'We couldn’t save your details just now. Please try again in a moment.' });
 
@@ -48,6 +49,8 @@ export default createEndpoint({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(200),
     phone: z.string().trim().min(8).max(40),
+    /** Returned by the email check (sendEmailCode / verifyEmailCode / the button in the email): proves the visitor owns this address. */
+    emailProof: z.string().min(10).max(200),
     address: z.string().trim().max(250).optional(),
     consentText: z.string().trim().min(10).max(1200),
     notes: z.string().max(9000),
@@ -71,15 +74,23 @@ export default createEndpoint({
       throw sorry('CRM API key is not configured');
     }
     const base = CRM_BASE_URL;
-    // the CRM's public booking page matches the lead by email, then phone, and opens on the 15-minute chat
-    const bookingUrl = chatBookingUrl(input);
+
+    // the visitor must have proved they own this email address (the CRM holds the proofs and checks them)
+    if (!(await isEmailVerified(input.email, input.emailProof))) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Email not verified', userFacingMessage: 'Please verify your email address to unlock your Portal.' });
+    }
+
+    // the CRM's public booking page matches the lead by email, then phone, and opens on the 15-minute chat.
+    // The link in the saved report has no proof in it; the link handed back to this visitor's browser carries it so the booking page skips a second check.
+    const reportBookingUrl = chatBookingUrl(input);
+    const bookingUrl = chatBookingUrl(input, input.emailProof);
 
     // the report they were shown, rendered once so the CRM can link to it. The report was built before the visitor gave their details,
     // so its "Schedule 15-min Chat" link is the plain one: swap in this lead's own pre-filled link so the saved copy books in one step.
     let reportUrl: string | null = null;
     if (input.reportHtml?.startsWith('<!doctype html>')) {
       try {
-        const html = input.reportHtml.split(chatBookingUrl().replace(/&/g, '&amp;')).join(bookingUrl.replace(/&/g, '&amp;'));
+        const html = input.reportHtml.split(chatBookingUrl().replace(/&/g, '&amp;')).join(reportBookingUrl.replace(/&/g, '&amp;'));
         reportUrl = (await ZitePdf.renderHtml({ html, filename: 'watts-better-report.pdf' })).url;
       } catch (e) {
         console.error('createLead: report render failed', e instanceof Error ? e.message : e);
@@ -90,6 +101,7 @@ export default createEndpoint({
       input.notes,
       '',
       reportUrl ? `REPORT (PDF): ${reportUrl}` : 'REPORT: could not be generated at the time',
+      `EMAIL: ${input.email} verified (6-digit code or email button) before this request was accepted`,
       `CONSENT: given on the planner at ${new Date().toISOString()} — "${input.consentText}"`,
     ].join('\n');
 

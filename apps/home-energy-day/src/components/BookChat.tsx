@@ -8,7 +8,8 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Label } from '@project/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
-import { requestChat, RequestChatInputType } from 'zitejs/api';
+import { requestChat, checkEmailVerified, RequestChatInputType } from 'zitejs/api';
+import EmailVerify from './EmailVerify';
 
 const COVERS = [
   'Specific pricing from the Watts Better installer network',
@@ -30,26 +31,55 @@ function Field({ id, label, err, children }: { id: string; label: string; err?: 
   return <div className="space-y-1"><Label htmlFor={id}>{label}</Label>{children}{err && <p className="text-xs text-destructive">{err}</p>}</div>;
 }
 
-function ChatForm({ summary, billYear, onDone }: { summary: string; billYear: number; onDone: (opened: boolean) => void }) {
+function ChatForm({ summary, billYear, onDone, onStep }: { summary: string; billYear: number; onDone: (bookingUrl: string | null, opened: boolean) => void; onStep: (step: 'form' | 'verify' | 'sending') => void }) {
   const [f, setF] = useState<Form>({ name: '', email: '', phone: '', suburb: '', questions: '', preferredTime: 'Weekday morning' });
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
+  // the form, then the email check (code or button in the email), then sending
+  const [step, setStepState] = useState<'form' | 'verify' | 'sending'>('form');
+  const [verified, setVerified] = useState<{ email: string; proof: string } | null>(null);
+  const setStep = (s: 'form' | 'verify' | 'sending') => { setStepState(s); onStep(s); };
   const check = schema.safeParse(f);
   const errs = touched && !check.success ? Object.fromEntries(check.error.issues.map((i) => [i.path[0], i.message])) : {};
   const up = (p: Partial<Form>) => setF({ ...f, ...p });
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+  const send = async (proof: string) => {
+    setStep('sending');
+    try {
+      const { bookingUrl } = await requestChat({ ...f, emailProof: proof, systemSummary: summary, currentBillPerYear: Math.round(billYear) });
+      // this follows the email step, not a click, so the browser may refuse the new tab: the confirmation screen always offers the link
+      const tab = bookingUrl ? window.open(bookingUrl, '_blank') : null;
+      onDone(bookingUrl, !!tab);
+    } catch {
+      toast.error('Couldn’t send your request. Please try again.');
+      setStep('form');
+    }
+  };
+
   const submit = async () => {
     setTouched(true);
     if (!check.success) return;
-    setBusy(true);
-    const tab = window.open('', '_blank');
-    try {
-      const { bookingUrl } = await requestChat({ ...f, systemSummary: summary, currentBillPerYear: Math.round(billYear) });
-      if (bookingUrl && tab) tab.location.href = bookingUrl; else { tab?.close(); if (bookingUrl) window.location.href = bookingUrl; }
-      onDone(!!bookingUrl);
+    // an address already verified in this visit goes straight through, as long as its proof is still good
+    if (verified && same(verified.email, f.email)) {
+      setBusy(true);
+      let ok = false;
+      try { ok = (await checkEmailVerified({ email: f.email.trim(), proof: verified.proof })).verified; } catch { /* verify again below */ }
+      setBusy(false);
+      if (ok) { void send(verified.proof); return; }
+      setVerified(null);
     }
-    catch { tab?.close(); toast.error('Couldn’t send your request. Please try again.'); }
-    finally { setBusy(false); }
+    setStep('verify');
   };
+
+  const onVerified = (proof: string) => {
+    setVerified({ email: f.email.trim(), proof });
+    void send(proof);
+  };
+
+  if (step === 'verify') return <EmailVerify key={f.email.trim().toLowerCase()} email={f.email.trim()} onVerified={onVerified} onChangeEmail={() => setStep('form')} />;
+  if (step === 'sending') return <div className="grid place-items-center gap-3 py-8"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-sm font-semibold">Email confirmed. Sending your request…</p></div>;
+
   return (
     <div className="space-y-3">
       <div className="grid sm:grid-cols-2 gap-3">
@@ -66,7 +96,7 @@ function ChatForm({ summary, billYear, onDone }: { summary: string; billYear: nu
       </Field>
       <Field id="q" label="Anything you’d like to cover? (optional)"><Textarea id="q" rows={3} value={f.questions} onChange={(e) => up({ questions: e.target.value })} /></Field>
       <Button className="btn-go w-full" onClick={submit} disabled={busy || (touched && !check.success)}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continue to pick a time'}</Button>
-      <p className="text-[11px] text-muted-foreground text-center">Next, choose a time in our booking calendar.</p>
+      <p className="text-[11px] text-muted-foreground text-center">We’ll email you a code to confirm your address, then you choose a time in our booking calendar.</p>
     </div>
   );
 }
@@ -75,6 +105,8 @@ export default function BookChat({ summary, billYear, highlight, bookingUrl }: {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [opened, setOpened] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const [step, setStep] = useState<'form' | 'verify' | 'sending'>('form');
   return (
     <div className={`rounded-2xl p-4 sm:p-5 bg-primary text-primary-foreground shadow-[var(--shadow-soft)] ${highlight ? 'ring-4 ring-accent/60' : ''}`}>
       <h3 className="font-serif text-xl sm:text-2xl font-bold"><span className="text-accent">Next step –</span> Schedule a 15-min Chat</h3>
@@ -89,14 +121,22 @@ export default function BookChat({ summary, billYear, highlight, bookingUrl }: {
       <Button className="mt-4 w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => (bookingUrl ? window.open(bookingUrl, '_blank', 'noopener') : setOpen(true))} disabled={done}>
         {done ? <><Check className="w-4 h-4 mr-1" />Request sent</> : <><CalendarCheck className="w-4 h-4 mr-1" />Schedule my chat</>}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setStep('form'); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-serif">{done ? 'You’re booked in' : 'Schedule your 15-minute chat'}</DialogTitle>
-            <DialogDescription>{done ? (opened ? 'Thanks! Your booking calendar has opened in a new tab — pick a time that suits. We’ve also passed your details to a Watts Better advisor.' : 'Thanks! A Watts Better advisor will contact you to lock in a time.') : 'We’ll bring your report and the system you chose to the call.'}</DialogDescription>
+            <DialogTitle className="font-serif">{done ? 'Your request is in' : step === 'verify' ? 'One quick check' : 'Schedule your 15-minute chat'}</DialogTitle>
+            <DialogDescription>{done
+              ? (link ? (opened ? 'Thanks! Your booking calendar has opened in a new tab — pick a time that suits. We’ve also passed your details to a Watts Better advisor.' : 'Thanks! Choose a time in our booking calendar below. We’ve also passed your details to a Watts Better advisor.') : 'Thanks! A Watts Better advisor will contact you to lock in a time.')
+              : step === 'verify' ? 'We email you a 6-digit code and a button, so we know this address is really yours. Use whichever is easier.'
+              : 'We’ll bring your report and the system you chose to the call.'}</DialogDescription>
           </DialogHeader>
-          {done ? <div className="grid place-items-center py-6"><PartyPopper className="w-10 h-10 text-accent" /><Button className="mt-4" onClick={() => setOpen(false)}>Close</Button></div>
-            : <ChatForm summary={summary} billYear={billYear} onDone={(o) => { setOpened(o); setDone(true); toast.success('Chat request sent'); }} />}
+          {done ? (
+            <div className="grid place-items-center gap-3 py-6">
+              <PartyPopper className="w-10 h-10 text-accent" />
+              {link && <Button asChild className={opened ? '' : 'btn-go'} variant={opened ? 'outline' : 'default'}><a href={link} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />{opened ? 'Open the booking calendar again' : 'Choose a time'}</a></Button>}
+              <Button variant="ghost" onClick={() => setOpen(false)}>Close</Button>
+            </div>
+          ) : <ChatForm summary={summary} billYear={billYear} onStep={setStep} onDone={(url, o) => { setLink(url); setOpened(o); setDone(true); toast.success('Chat request sent'); }} />}
         </DialogContent>
       </Dialog>
     </div>
