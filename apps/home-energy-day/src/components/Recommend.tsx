@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Zap, ArrowRight, Loader2, Settings2, ChevronDown, CalendarCheck } from 'lucide-react';
-import { chatBookingUrl } from '../lib/chat';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
@@ -89,7 +88,7 @@ function ThreePhase({ value, onChange }: { value: boolean | null; onChange: (v: 
  * choosing a different plan is a separate stage. Once these are in, the same search is run again on a battery-friendly plan
  * in the background, and only the size of the gap is shown (the rest sits behind the visitor's Portal).
  */
-export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, onPreview }: {
+export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, onSchedule, onPreview }: {
   home: Home;
   lead: Lead | null;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
@@ -97,6 +96,8 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
   onExplore: (o: Option, t: Tariff, p: Prices) => void;
   /** The visitor tapped "Unlock my Portal"; the best system on their plan is passed so it can be saved with them. */
   onUnlock: (o: Option, t: Tariff, p: Prices) => void;
+  /** The visitor tapped "Schedule 15-min Chat" without a Portal yet: their details and Portal are taken first, then the booking page opens. */
+  onSchedule: (o: Option, t: Tariff, p: Prices) => void;
   /** How much better the preview plan looks, for the plan stage to show too. */
   onPreview: (u: Uplift | null) => void;
 }) {
@@ -168,9 +169,13 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
           </Button>
           <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 space-y-2.5 text-[#13204b]">
             <p className="text-sm"><b>Prefer to talk it through?</b> Go through your options in detail with a 15-minute chat.</p>
-            <Button asChild variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80">
-              <a href={lead?.bookingUrl ?? chatBookingUrl()} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a>
-            </Button>
+            {lead
+              ? <Button asChild variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80">
+                  <a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a>
+                </Button>
+              : <Button variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80" onClick={() => { if (pending) onSchedule(pending.o, pending.t, prices); setPending(null); }}>
+                  <CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat
+                </Button>}
           </div>
         </DialogContent>
       </Dialog>

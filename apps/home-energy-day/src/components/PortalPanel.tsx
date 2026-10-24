@@ -5,6 +5,7 @@ import { Check, ExternalLink, FileText, Loader2, LockOpen, CalendarCheck, UserRo
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { createLead, checkEmailVerified, CreateLeadInputType } from 'zitejs/api';
 import EmailVerify from './EmailVerify';
@@ -27,14 +28,20 @@ function Field({ id, label, err, children }: { id: string; label: string; err?: 
 /**
  * The sign-up form. Collects contact details, sends them (with the energy profile and report) to the CRM, and hands back the visitor's portal links.
  * Unlocking goes straight to the Portal; once it is unlocked the visitor is offered both their Portal and a 15-min Chat, and picks.
+ * Asking to schedule a chat before having a Portal ("chat" intent) runs the same steps — the lead and Portal are created first —
+ * and then leads with "Choose a time", so the chat is booked against that visitor's own Portal.
  */
-export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
+export function PortalDialog({ open, onOpenChange, onLead, getPayload, intent = 'portal' }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** What the visitor tapped to get here: unlock the Portal, or schedule a chat (which sets the Portal up first). */
+  intent?: 'portal' | 'chat';
   onLead: (l: Lead) => void;
   getPayload: () => { notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution'] };
 }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
+  const [questions, setQuestions] = useState('');
+  const chat = intent === 'chat';
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -51,7 +58,10 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
     setStep('saving');
     try {
       const { notes, reportHtml, energy, solution } = getPayload();
-      const r = await createLead({ ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml });
+      const r = await createLead({
+        ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml,
+        ...(chat ? { scheduledChat: true, chatQuestions: questions.trim() || undefined } : {}),
+      });
       const lead = { ...r, name: f.name.trim(), email: f.email.trim() };
       onLead(lead);
       setDone(lead);
@@ -94,24 +104,36 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
         {done ? (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is unlocked, {done.name.split(' ')[0]}</DialogTitle>
-              <DialogDescription>Your energy profile, figures and report are saved there, ready for the battery comparison and your full solution.{done.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
+              <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>{chat ? `Now pick a time, ${done.name.split(' ')[0]}` : `Your Portal is unlocked, ${done.name.split(' ')[0]}`}</DialogTitle>
+              <DialogDescription>{chat
+                ? `Your Portal is set up with your energy profile, figures and report. Choose a time for your 15-min Chat and it shows in your Portal too.${done.emailSent ? ' We’ve also emailed you the link.' : ''}`
+                : `Your energy profile, figures and report are saved there, ready for the battery comparison and your full solution.${done.emailSent ? ' We’ve also emailed you the link.' : ''}`}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3">
-              {done.portalUrl
-                ? <Button asChild className="btn-go w-full"><a href={done.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-2" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-2 opacity-70" /></a></Button>
-                : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>}
-              <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 text-sm space-y-2.5">
-                <p><b>Want your full recommendation?</b> A 15-min Chat is the quickest way to turn these figures into a plan you can act on.</p>
-                <Button asChild variant="outline" className="w-full bg-white"><a href={done.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-2" />Schedule 15-min Chat</a></Button>
+            {chat ? (
+              <div className="space-y-3">
+                <Button asChild className="btn-go w-full"><a href={done.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-2" />Choose a time<ExternalLink className="w-3.5 h-3.5 ml-2 opacity-70" /></a></Button>
+                {done.portalUrl
+                  ? <Button asChild variant="outline" className="w-full"><a href={done.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-2" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-2 opacity-70" /></a></Button>
+                  : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>}
+                <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
               </div>
-              <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
-            </div>
+            ) : (
+              <div className="space-y-3">
+                {done.portalUrl
+                  ? <Button asChild className="btn-go w-full"><a href={done.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-2" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-2 opacity-70" /></a></Button>
+                  : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>}
+                <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 text-sm space-y-2.5">
+                  <p><b>Want your full recommendation?</b> A 15-min Chat is the quickest way to turn these figures into a plan you can act on.</p>
+                  <Button asChild variant="outline" className="w-full bg-white"><a href={done.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-2" />Schedule 15-min Chat</a></Button>
+                </div>
+                <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
+              </div>
+            )}
           </>
         ) : step !== 'form' ? (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif">{step === 'saving' ? 'Setting up your Portal' : 'One quick check'}</DialogTitle>
+              <DialogTitle className="font-serif">{step === 'saving' ? (chat ? 'Setting up your Portal and chat' : 'Setting up your Portal') : 'One quick check'}</DialogTitle>
               <DialogDescription>{step === 'saving' ? 'Email confirmed. Saving your details and preparing your report…' : 'We email you a 6-digit code and a button, so we know this address is really yours. Use whichever is easier.'}</DialogDescription>
             </DialogHeader>
             {step === 'verify'
@@ -121,8 +143,10 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif">Unlock your Portal</DialogTitle>
-              <DialogDescription>We’ll save your energy profile, the figures you entered and your report to your Portal, where the battery comparison and your full solution are waiting.</DialogDescription>
+              <DialogTitle className="font-serif">{chat ? 'Schedule your 15-min Chat' : 'Unlock your Portal'}</DialogTitle>
+              <DialogDescription>{chat
+                ? 'We’ll set up your own Portal first, with your energy profile, figures and report, then you choose a time. Your chat time shows in your Portal, and we bring your report and chosen system to the call.'
+                : 'We’ll save your energy profile, the figures you entered and your report to your Portal, where the battery comparison and your full solution are waiting.'}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
@@ -131,13 +155,16 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
               </div>
               <Field id="le" label="Email" err={errs.email}><Input id="le" type="email" autoComplete="email" value={f.email} onChange={(e) => up({ email: e.target.value })} /></Field>
               <Field id="la" label="Property address (optional)"><Input id="la" autoComplete="street-address" value={f.address} onChange={(e) => up({ address: e.target.value })} /></Field>
+              {chat && <Field id="lq" label="Anything you’d like to cover? (optional)"><Textarea id="lq" rows={3} value={questions} onChange={(e) => setQuestions(e.target.value)} /></Field>}
               <label className="flex gap-2.5 items-start text-xs text-muted-foreground leading-snug cursor-pointer">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                 <span>{CONSENT_TEXT}</span>
               </label>
               {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
-              <Button className="btn-go w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : 'Unlock my Portal'}</Button>
-              <p className="text-xs text-muted-foreground text-center">We’ll email you a code to confirm your address. Then you can open your Portal or Schedule 15-min Chat, the quickest way to your full recommendation.</p>
+              <Button className="btn-go w-full" onClick={submit} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : chat ? 'Continue to pick a time' : 'Unlock my Portal'}</Button>
+              <p className="text-xs text-muted-foreground text-center">{chat
+                ? 'We’ll email you a code to confirm your address, then you choose a time in our booking calendar.'
+                : 'We’ll email you a code to confirm your address. Then you can open your Portal or Schedule 15-min Chat, the quickest way to your full recommendation.'}</p>
             </div>
           </>
         )}

@@ -65,6 +65,7 @@ export default function App() {
   const [lead, setLead] = useState<Lead | null>(null); // set once the visitor's details are saved to the CRM
   const [uplift, setUplift] = useState<Uplift | null>(null); // how much better a battery-friendly plan looks (the free visitor only sees the size of the gap)
   const [unlockOpen, setUnlockOpen] = useState(false);
+  const [intent, setIntent] = useState<'portal' | 'chat'>('portal'); // what opened the details form: unlocking the Portal, or scheduling a chat (which sets the Portal up first)
   const errors = billErrors(bill);
   const calib = useMemo(() => (errors.length ? null : calibrate(bill)), [bill, errors.length]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
@@ -101,6 +102,20 @@ export default function App() {
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
     setPrices(p);
     if (!chosen) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
+    setIntent('portal');
+    setUnlockOpen(true);
+  };
+  const openPortal = () => { setIntent('portal'); setUnlockOpen(true); };
+  /**
+   * "Schedule 15-min Chat" from anywhere. A visitor who already has a Portal goes straight to the booking page (their link names their
+   * own Portal, so the time shows there). One who doesn't gets the Portal created first, then the booking page — never a chat booked
+   * with no lead or Portal behind it.
+   */
+  const scheduleChat = (o?: Option, tariff?: Tariff, p?: Prices) => {
+    if (lead) { window.open(lead.bookingUrl, '_blank', 'noopener'); return; }
+    if (p) setPrices(p);
+    if (!chosen && o && tariff) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
+    setIntent('chat');
     setUnlockOpen(true);
   };
   /** Forward button: if something still needs an answer, take the visitor to it and shake it, rather than sitting there greyed out. */
@@ -150,14 +165,14 @@ export default function App() {
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
         {stage === 1 && calib && <ProfileView b={bill} c={calib} />}
         {stage === 2 && home && (
-          <Recommend home={home} lead={lead} onTimer={setTimer} onUnlock={unlock} onPreview={setUplift} onExplore={(o, tariff, p) => {
+          <Recommend home={home} lead={lead} onTimer={setTimer} onUnlock={unlock} onSchedule={scheduleChat} onPreview={setUplift} onExplore={(o, tariff, p) => {
             const st = settingsFor(o, tariff);
             setPrices(p); setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
           }} />
         )}
         {stage === 3 && sim && chosen && home && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
-            reportDone={reportDone} billDaily={total / Math.max(1, bill.days)} reportBusy={reportBusy} bookingUrl={lead?.bookingUrl}
+            reportDone={reportDone} billDaily={total / Math.max(1, bill.days)} reportBusy={reportBusy} onSchedule={() => scheduleChat()}
             onNext={() => go(4)}
             onViewReport={() => {
               // open the tab straight away (inside the tap, so it isn't blocked), then fill it with the report
@@ -190,9 +205,9 @@ export default function App() {
         )}
 
         {stage === 4 && chosen && (
-          <PlanStage lead={lead} uplift={uplift} pending={!uplift} onUnlock={() => setUnlockOpen(true)} onBack={() => go(3)} />
+          <PlanStage lead={lead} uplift={uplift} pending={!uplift} onUnlock={openPortal} onBack={() => go(3)} />
         )}
-        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} onLead={setLead} getPayload={leadPayload} />}
+        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} onLead={setLead} getPayload={leadPayload} />}
 
         {stage < 3 && (
           <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t-4 border-[#13204b] sm:border-0 bg-[#c9e8ff] sm:bg-transparent px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">

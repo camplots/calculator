@@ -49,13 +49,15 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
-export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, onNext, bookingUrl }: {
+export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, onNext, onSchedule }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
   onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
   /** Move on to the electricity plan stage. */
-  onNext: () => void; bookingUrl?: string;
+  onNext: () => void;
+  /** "Schedule my chat": straight to the booking page with a Portal, otherwise the details and email check first. */
+  onSchedule: () => void;
 }) {
   const [report, setReport] = useState(false);
   const tweaked = s.newPv !== rec.newPv || s.cap !== rec.cap || s.inverter !== rec.inverter || s.gridCharge !== rec.gridCharge || !!s.threePhase !== !!rec.threePhase
@@ -165,8 +167,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <p className="text-sm flex-1 leading-snug"><b>Next: your electricity plan.</b> These results use the plan you’re on today. See how different plans and batteries could change them.</p>
             <Button size="sm" className="btn-go" onClick={onNext}>Continue<ArrowRight className="w-4 h-4 ml-1" /></Button>
           </div>
-          <BookChat bookingUrl={bookingUrl} highlight={reportDone} billYear={billDaily * 365}
-            summary={`${s.existingPv > 0 ? `Existing ${s.existingPv} kW solar. ` : ''}Chosen: +${fmtKw(s.newPv)} kW solar, ${fmtKw(s.cap)} kWh battery${s.cap > 0 ? `, ${s.inverter} kW inverter` : ''}. Recommended: +${fmtKw(rec.newPv)} kW solar, ${fmtKw(rec.cap)} kWh battery${rec.cap > 0 ? `, ${rec.inverter} kW inverter` : ''}. Current cost ~$${billDaily.toFixed(2)}/day.`} />
+          <BookChat highlight={reportDone} onSchedule={onSchedule} />
           <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           {s.tariff.controlled && (
             <div className={tab === 'results' || tab === 'setup' ? '' : 'hidden lg:block'}>

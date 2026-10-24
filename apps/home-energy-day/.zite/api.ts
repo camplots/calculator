@@ -6,7 +6,6 @@ import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVeri
 import type { default as _CreateLeadEp } from '../src/api/createLead';
 import type { default as _ParseBillEp } from '../src/api/parseBill';
 import type { default as _RenderReportEp } from '../src/api/renderReport';
-import type { default as _RequestChatEp } from '../src/api/requestChat';
 import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
 import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
 
@@ -30,11 +29,6 @@ export type RenderReportInputType = NonNullable<_RenderReportCfg['inputSchema']>
 export type RenderReportOutputType = Awaited<ReturnType<_RenderReportCfg['execute']>>;
 export const renderReport = createCaller<RenderReportInputType, RenderReportOutputType>('renderReport');
 
-type _RequestChatCfg = typeof _RequestChatEp;
-export type RequestChatInputType = NonNullable<_RequestChatCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RequestChatCfg['execute']>[0]['input'];
-export type RequestChatOutputType = Awaited<ReturnType<_RequestChatCfg['execute']>>;
-export const requestChat = createCaller<RequestChatInputType, RequestChatOutputType>('requestChat');
-
 type _SendEmailCodeCfg = typeof _SendEmailCodeEp;
 export type SendEmailCodeInputType = NonNullable<_SendEmailCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendEmailCodeCfg['execute']>[0]['input'];
 export type SendEmailCodeOutputType = Awaited<ReturnType<_SendEmailCodeCfg['execute']>>;
@@ -51,7 +45,6 @@ export const api = {
   createLead,
   parseBill,
   renderReport,
-  requestChat,
   sendEmailCode,
   verifyEmailCode,
 };

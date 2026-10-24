@@ -54,6 +54,9 @@ export default createEndpoint({
     address: z.string().trim().max(250).optional(),
     consentText: z.string().trim().min(10).max(1200),
     notes: z.string().max(9000),
+    /** The visitor came through "Schedule 15-min Chat": the lead is flagged as wanting a chat, and what they'd like to cover is saved with it. */
+    scheduledChat: z.boolean().optional(),
+    chatQuestions: z.string().trim().max(1000).optional(),
     energy: energySchema.optional(),
     solution: solutionSchema.optional(),
     reportHtml: z.string().max(400_000).optional(),
@@ -81,9 +84,9 @@ export default createEndpoint({
     }
 
     // the CRM's public booking page matches the lead by email, then phone, and opens on the 15-minute chat.
-    // The link in the saved report has no proof in it; the link handed back to this visitor's browser carries it so the booking page skips a second check.
+    // The link in the saved report has no proof or Portal token in it (it is rendered before the lead exists, and the PDF can be forwarded);
+    // the link handed back to this visitor's browser carries both, so the booking page skips a second check and books against this exact lead.
     const reportBookingUrl = chatBookingUrl(input);
-    const bookingUrl = chatBookingUrl(input, input.emailProof);
 
     // the report they were shown, rendered once so the CRM can link to it. The report was built before the visitor gave their details,
     // so its "Schedule 15-min Chat" link is the plain one: swap in this lead's own pre-filled link so the saved copy books in one step.
@@ -98,6 +101,7 @@ export default createEndpoint({
     }
 
     const notes = [
+      ...(input.scheduledChat ? ['REQUESTED A 15-MIN CHAT: chose to schedule a chat; their Portal was created first and the booking page opens against it.', ...(input.chatQuestions ? [`QUESTIONS FOR THE CHAT: ${input.chatQuestions}`] : []), ''] : []),
       input.notes,
       '',
       reportUrl ? `REPORT (PDF): ${reportUrl}` : 'REPORT: could not be generated at the time',
@@ -117,6 +121,7 @@ export default createEndpoint({
             // every submission is its own lead with its own portal link: never merged into an earlier lead with the same email or phone
             // (which would overwrite that lead and hand back its portal, including to someone who only typed another person's email)
             allowDuplicate: true,
+            ...(input.scheduledChat ? { scheduledChat: true } : {}),
             apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
             ...(input.energy ?? {}),
             // the report and the unlocked solution show in the lead's Portal, and the report is linked from the email they get
@@ -129,12 +134,16 @@ export default createEndpoint({
       console.error('createLead: CRM unreachable', e instanceof Error ? e.message : e);
       throw sorry('CRM unreachable');
     }
-    let data: { success?: boolean; leadId?: string; duplicate?: boolean; portalUrl?: string; emailSent?: boolean; error?: string; message?: string } | null = null;
+    let data: { success?: boolean; leadId?: string; duplicate?: boolean; portalToken?: string; portalUrl?: string; emailSent?: boolean; error?: string; message?: string } | null = null;
     try { data = await res.json(); } catch { /* handled below */ }
     if (!res.ok || !data?.success || !data.leadId) {
       console.error('createLead: ingestLead failed', res.status, data?.error, data?.message);
       throw sorry(res.status === 401 ? 'CRM rejected the API key (401) — check the ZITE_CRM_API_KEY secret' : `CRM rejected the lead (${res.status})`);
     }
+
+    // the booking link names this lead's own Portal token, so the chat time lands on (and shows in) this visitor's Portal
+    const portalToken = data.portalToken || data.portalUrl?.split('/').filter(Boolean).pop();
+    const bookingUrl = chatBookingUrl(input, input.emailProof, portalToken);
 
     return {
       leadId: data.leadId,
