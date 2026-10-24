@@ -30,10 +30,10 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift
   const cta = unlocked
     ? (
       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-        <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a></Button>
         {lead.portalUrl
-          ? <Button asChild variant="outline" className="w-full sm:w-auto bg-white"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+          ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
           : <p className="text-sm font-semibold self-center">Your Portal is being set up — we’ll email you when it’s ready.</p>}
+        <Button asChild variant="outline" className="w-full sm:w-auto bg-white"><a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a></Button>
       </div>
     )
     : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Unlock my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>;
