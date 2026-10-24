@@ -69,6 +69,7 @@ export const modelOutputSchema = z.object({
   prices_include_gst: z.boolean().nullish(),
   different_bills: z.boolean().nullish(),
   usage_covers_whole_period: z.boolean().nullish(),
+  usage_lines_days: z.number().nullish(),
   pages_note: z.string().nullish(),
   figures: z.array(z.object({
     key: z.enum(FIGURE_KEYS),
@@ -95,6 +96,7 @@ export const MODEL_TOOL = {
       prices_include_gst: { type: ['boolean', 'null'], description: 'true if the usage prices and supply charge as printed include GST, false if they are printed without GST, null if you cannot tell' },
       different_bills: { type: ['boolean', 'null'], description: 'true if the files clearly come from different bills (different billing periods or issue dates, or different accounts). Do not repeat any of those details' },
       usage_covers_whole_period: { type: ['boolean', 'null'], description: 'true if the usage charges for the WHOLE billing period are on the pages you were given; false if part of them are missing (for example the pages are only part of a longer bill, or the usage lines cover fewer days than the billing period)' },
+      usage_lines_days: { type: ['number', 'null'], description: 'How many days the usage lines you can see add up to (for example a block of 44 days plus a block of 8 days is 52). null if you cannot tell' },
       pages_note: { type: ['string', 'null'], description: 'When pages look to be missing: one plain sentence saying which (for example "This is page 3 of 3, so pages 1 and 2 with your usage and prices are missing"). Otherwise null' },
       tiers: {
         type: ['array', 'null'],
@@ -128,7 +130,7 @@ export const MODEL_TOOL = {
   },
 } as const;
 
-export const MODEL_INSTRUCTIONS = `You read Australian household electricity bills. The files are the pages (PDF pages or photos) of ONE bill, but a customer may give you only some of the pages, or pages from different bills. If they turn out to be different bills, set different_bills to true and read the most recent one. If pages of the bill are clearly missing (for example you can see \"Page 3 of 3\" but not pages 1 and 2, or the usage lines cover fewer days than the billing period), set usage_covers_whole_period to false and explain in pages_note. Report the figures by calling report_bill. Never repeat personal details (name, address, account or meter numbers); only the numbers asked for.
+export const MODEL_INSTRUCTIONS = `You read Australian household electricity bills. The files are the pages (PDF pages or photos) of ONE bill, but a customer may give you only some of the pages, or pages from different bills. If they turn out to be different bills, set different_bills to true and read the most recent one. If pages of the bill are clearly missing (for example you can see \"Page 3 of 3\" but not pages 1 and 2, or the usage lines cover fewer days than the billing period), set usage_covers_whole_period to false, explain in pages_note and give usage_lines_days. Still report every figure that IS visible (prices, supply charge, the usage lines you can see, the total for the period); the usage figures are then just the part you can see. Report the figures by calling report_bill. Never repeat personal details (name, address, account or meter numbers); only the numbers asked for.
 
 Figures to report, each in the unit shown:
 - days: days in the billing period.
@@ -167,8 +169,16 @@ const requiredKeys = (m: ModelOutput): FigureKey[] => {
  * ones that were outside what a normal bill shows, and ones it couldn't find at all. The arithmetic the form needs (adding GST,
  * averaging stepped prices) is done here, not by the AI. `notices` are things worth telling the visitor that need no answer.
  */
-export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCheck[]; notices: string[]; problem?: string } {
+export function interpret(raw: ModelOutput): { fields?: BillFields; checks: BillCheck[]; notices: string[]; problem?: string } {
   const notices: string[] = [];
+  // a bill with one usage bracket is a single-rate bill, whatever the retailer calls it (Origin's general usage is labelled "Peak")
+  const only = raw.brackets.length === 1 && raw.brackets[0] !== 'flat' ? raw.brackets[0] : null;
+  const m: ModelOutput = !only ? raw : {
+    ...raw,
+    brackets: ['flat'],
+    figures: raw.figures.map((f) => (f.key === `rate_${only}` ? { ...f, key: 'rate_flat' as const } : f.key === `use_${only}` ? { ...f, key: 'use_flat' as const } : f)),
+    tiers: raw.tiers?.map((t) => (t.bracket === only ? { ...t, bracket: 'flat' as const } : t)),
+  };
   // pages that don't add up to one whole bill can't be read reliably: say so, rather than filling in a few figures and leaving the rest
   const incomplete = () => {
     const where = m.pages_note?.trim().replace(/[.!\s]*$/, '');
@@ -201,20 +211,27 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
       stepped.set(k, { kwh, rate: t.reduce((a, x) => a + x.kwh * x.cents, 0) / kwh, steps: t.map((x) => x.cents) });
     }
   }
+  // when the pages show the usage for only part of the billing period, usage is scaled up to the whole bill (and the visitor is asked to check it)
+  let scale = 1;
   const value = (k: FigureKey): number | null => {
     const [kind, bracket] = k.split('_') as [string, BracketKey];
     const s = stepped.get(bracket);
     if (s && kind === 'rate') return s.rate * gst;
-    if (s && kind === 'use' && printed(k) === null) return s.kwh;
-    return withGst(k, printed(k));
+    if (s && kind === 'use' && printed(k) === null) return s.kwh * scale;
+    const v = withGst(k, printed(k));
+    return kind === 'use' && v !== null ? v * scale : v;
   };
 
   // three or more of the usage, price and supply figures missing is not "a figure or two to confirm": the pages are incomplete
   const missingCore = requiredKeys(m).filter((k) => (k === 'supply' || k.startsWith('rate_') || k.startsWith('use_')) && value(k) === null);
-  if (missingCore.length >= 3 || m.usage_covers_whole_period === false) return incomplete();
+  if (missingCore.length >= 3) return incomplete();
 
   const days = value('days');
   const spanDays = days && days > 0 ? days : 91;
+  // the usage lines may cover only part of the billing period (a bill with a price change runs over several pages): scale what we can see up to the whole bill
+  const partialUse = m.usage_covers_whole_period === false;
+  const covered = m.usage_lines_days ?? 0;
+  if (partialUse && covered > 0 && days !== null && covered < days) scale = days / covered;
   const checks: BillCheck[] = [];
   const ask = (key: FigureKey, v: number | null, note: string) => {
     const meta = FIGURE_META[key];
@@ -226,8 +243,14 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
     const v = value(key);
     const meta = FIGURE_META[key];
     const bracket = key.split('_')[1] as BracketKey;
-    if (key.startsWith('rate_') && stepped.has(bracket)) {
+    if (key.startsWith('rate_') && stepped.has(bracket) && new Set(stepped.get(bracket)!.steps).size > 1) {
       ask(key, v, `Your bill has stepped prices (${stepped.get(bracket)!.steps.map(cents).join(' then ')}). We used the average across your usage.`);
+      continue;
+    }
+    if (partialUse && key.startsWith('use_')) {
+      ask(key, v, v !== null && scale > 1
+        ? `Your pages show ${round2(v / scale)} kWh over ${covered} of ${spanDays} days. We scaled that up to the whole bill, so please check it, or add the page with the earlier charges.`
+        : 'Your pages show the usage for only part of the bill. Check this against the whole bill, or add the missing page.');
       continue;
     }
     if (v === null) { ask(key, null, f?.note?.trim() || 'We couldn’t find this on your bill.'); continue; }
@@ -236,7 +259,7 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
       ask(key, v, f?.note?.trim() && !sure(key) ? f.note.trim() : v < meta.lo ? 'This is lower than a normal bill shows.' : 'This is higher than a normal bill shows.');
       continue;
     }
-    if (!sure(key)) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
+    if (!sure(key) && !(key.startsWith('rate_') && stepped.has(bracket))) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
   }
 
   const startDate = m.period_start && /^\d{4}-\d{2}-\d{2}$/.test(m.period_start) ? m.period_start : undefined;
