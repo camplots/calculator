@@ -80,10 +80,10 @@ export const DEFAULT_HOURS: Period[] = Array.from({ length: 24 }, (_, h) =>
 
 export const SUN_HOURS = 4.2; // annual average kWh per kW of panels per day (Brisbane)
 export type SeasonKey = 'summer' | 'autumn' | 'winter' | 'spring';
-// How the seasons compare (summer best, winter leanest), then scaled so that, all weather included, the four seasons average exactly SUN_HOURS.
+// How the seasons compare (summer best, winter leanest), then scaled so the four seasons average exactly SUN_HOURS.
 const SEASON_RATIO: Record<SeasonKey, number> = { summer: 5.0, autumn: 3.9, winter: 3.4, spring: 4.7 };
 const RATIO_MEAN = (SEASON_RATIO.summer + SEASON_RATIO.autumn + SEASON_RATIO.winter + SEASON_RATIO.spring) / 4;
-/** `sun` = kWh per kW of panels in an average day of the season, all weather included. */
+/** `sun` = kWh per kW of panels in an average day of the season. */
 export const SEASONS: { key: SeasonKey; label: string; sun: number }[] = [
   { key: 'summer', label: 'Summer', sun: (SEASON_RATIO.summer * SUN_HOURS) / RATIO_MEAN },
   { key: 'autumn', label: 'Autumn', sun: (SEASON_RATIO.autumn * SUN_HOURS) / RATIO_MEAN },

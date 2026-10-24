@@ -128,7 +128,7 @@ const srcParts = (t: Totals) => [
 const BNE: Record<string, { months: string; temp: string; note: string; bg: string; edge: string; ink: string }> = {
   summer: { months: 'Dec–Feb', temp: '21–30°C', note: 'Longest days; storms and air-con', bg: '#fff1e6', edge: '#fdc9a4', ink: '#c2410c' },
   autumn: { months: 'Mar–May', temp: '15–27°C', note: 'Milder, moderate output', bg: '#fef9e7', edge: '#f6dd8c', ink: '#a16207' },
-  winter: { months: 'Jun–Aug', temp: '10–21°C', note: 'Clear but low sun; the leanest', bg: '#eaf3ff', edge: '#b4d2fb', ink: '#1d4ed8' },
+  winter: { months: 'Jun–Aug', temp: '10–21°C', note: 'Lowest sun of the year; the leanest', bg: '#eaf3ff', edge: '#b4d2fb', ink: '#1d4ed8' },
   spring: { months: 'Sep–Nov', temp: '15–27°C', note: 'Bright and mild; often the best', bg: '#ecfbf3', edge: '#a7e8c5', ink: '#047857' },
 };
 
@@ -658,7 +658,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal
 ${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${pct(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year, all weather; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>

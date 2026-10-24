@@ -47,7 +47,7 @@ export type Year = {
   peakKwh: number; fillSeasons: number; winterSelfPct: number; battKwh: number;
 };
 
-/** Each season is one average day (the season's all-weather solar, spread across the day by that season's shape).
+/** Each season is one average day (the season's average solar, spread across the day by that season's shape).
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
 export function annual(s: Settings): Year {
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
@@ -262,7 +262,7 @@ export function explainGridCharge(a: Option, b: Option, t: Tariff, windowSaving 
   else out.push('Solar sizing barely changes — the panels are already sized around your daytime use and exports rather than battery filling.');
   const dCap = b.cap - a.cap;
   if (dCap > 1) out.push(`A bigger battery (${b.cap.toFixed(0)} vs ${a.cap.toFixed(0)} kWh) becomes worthwhile because it can be reliably filled with cheap midday power, even in winter, then cover evening peak-rate use.`);
-  else if (dCap < -1) out.push(`A smaller battery (${b.cap.toFixed(0)} vs ${a.cap.toFixed(0)} kWh) is enough because it's topped up every afternoon instead of needing spare capacity for low-sun days.`);
+  else if (dCap < -1) out.push(`A smaller battery (${b.cap.toFixed(0)} vs ${a.cap.toFixed(0)} kWh) is enough because it's topped up every afternoon.`);
   else out.push('Battery size stays about the same; the top-up mainly makes it fill more reliably.');
   out.push(`On an average day the battery fills completely in ${b.fillSeasons} of 4 seasons with top-ups, versus ${a.fillSeasons} of 4 on solar alone.`);
   if (rate >= peak * 0.85) out.push(`Heads-up: your window rate (${rate}c) is close to your peak rate (${peak}c), so grid charging barely beats just buying at peak.`);

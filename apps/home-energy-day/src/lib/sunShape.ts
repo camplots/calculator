@@ -2,7 +2,7 @@
  * How a day's solar output is spread across the hours, for each Brisbane season.
  *
  * Each row is the share of the day's energy made in each half hour from midnight (48 values, adding up to 1). The day's total comes
- * from the season's all-weather average (see SEASONS in sim.ts, which average 4.2 kWh per kW of panels per day over the year), so
+ * from the season's average (see SEASONS in sim.ts, which average 4.2 kWh per kW of panels per day over the year), so
  * these rows only decide WHEN that energy arrives.
  *
  * Built from a fleet-average clear-sky model of Queensland rooftop solar (mostly north-facing about 20°, with some east- and
