@@ -172,10 +172,9 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const bl = baselines(h, prices);
   const night = nightUse(h);
   const exporting = h.existingPv > 0 && simulate({ ...base, cap: h.existingBatt }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
-  const minCap = night * BATT_HEADROOM;
-  const allCaps = BATTERY_SIZES.filter((c) => c > h.existingBatt + 1e-6);
-  const sized = allCaps.filter((c) => c >= minCap - 1e-6);
-  const caps = [h.existingBatt, ...(sized.length ? sized : allCaps.slice(-1))];
+  // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
+  // where it earns its place, through bigger savings or more energy independence
+  const caps = [h.existingBatt, ...BATTERY_SIZES.filter((c) => c > h.existingBatt + 1e-6)];
   // solar comes in whole panels; going over 13.3 kW in total (up to 15 kW) needs a battery in the system
   // a battery can't be installed without solar: with no existing solar, every battery comes with at least the minimum new system
   const pvNoBatt = [0, ...pvSizes(h.existingPv, prices, false)];
@@ -230,11 +229,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.blurb = 'One system leads on more than one measure.';
     } else picks.push({ ...p, keys: [p.key] });
   }
-  return { best, baseline: bl.y1, picks, night, minCap };
+  return { best, baseline: bl.y1, picks, night };
 }
-
-/** Battery must cover evening + overnight use with spare room for cloudy days, growth and fade. */
-export const BATT_HEADROOM = 1.3;
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */
 export function nightUse(h: Home) {

@@ -56,7 +56,7 @@ function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; ti
 function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs rounded-lg bg-emerald-500/10 text-emerald-900 px-3 py-2">Your home uses about <b>{r.night.toFixed(1)} kWh</b> between 3pm and 7am. Batteries are sized at least <b>{Math.ceil(r.minCap)} kWh</b> (+30%) so there’s spare capacity for cloudy days, rising usage and battery fade.</p>
+      <p className="text-xs rounded-lg bg-emerald-500/10 text-emerald-900 px-3 py-2">Your home uses about <b>{r.night.toFixed(1)} kWh</b> between 3pm and 7am. Every battery size is tested, and a bigger one is only recommended where it earns its place, through bigger savings or more energy independence.</p>
       <div className="flex sm:block gap-2 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 sm:space-y-2 pb-1">
         {r.picks.map((p: Rec) => (
           <div key={p.keys.join('-')} className="w-[88%] sm:w-full shrink-0 snap-start">

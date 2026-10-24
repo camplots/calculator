@@ -1,5 +1,5 @@
 import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
-import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
+import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
 import { controlledWords } from './controlled';
 import { chatBookingUrl } from './chat';
 import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
@@ -529,7 +529,7 @@ ${isA ? `<p class="lead">The best 10-year return out of hundreds of solar, batte
 ${both ? sysTiles(S) : ''}
 <div class="comp">
 <div>${icon('solar', C.sun)}<div class="k">New solar</div><div class="big">${Math.round(o.newPv / pk)} panels · ${fmtKw(o.newPv)} kW</div><div class="s">${solarSub}</div></div>
-<div>${icon('battery', C.green)}<div class="k">Battery</div><div class="big">${o.cap > 0 ? `${fmtKw(o.cap)} kWh` : 'None'}</div><div class="s">${o.cap > 0 ? `Evening and night use is ${n1(night)} kWh; sized ${Math.round(BATT_HEADROOM * 100 - 100)}% above that` : 'Evenings stay on the grid'}</div></div>
+<div>${icon('battery', C.green)}<div class="k">Battery</div><div class="big">${o.cap > 0 ? `${fmtKw(o.cap)} kWh` : 'None'}</div><div class="s">${o.cap > 0 ? `Evening and night use is ${n1(night)} kWh; this battery could carry ${night > 0.1 ? Math.min(100, Math.round((o.cap / night) * 100)) : 100}% of it` : 'Evenings stay on the grid'}</div></div>
 <div>${icon('inverter', C.violet)}<div class="k">Inverter</div><div class="big">${o.cap > 0 ? `${o.inverter} kW` : 'Solar only'}</div><div class="s">${o.cap > 0 ? 'Sets how fast the battery fills and empties' : 'No battery to control'}</div></div>
 </div>
 <h3>How well it suits your home</h3>
