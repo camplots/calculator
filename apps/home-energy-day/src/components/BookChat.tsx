@@ -84,7 +84,7 @@ export default function BookChat({ summary, billYear, highlight, bookingUrl }: {
       </ul>
       <div className="mt-4 rounded-xl bg-primary-foreground/10 p-3 text-sm flex gap-3">
         <ShieldCheck className="w-5 h-5 text-accent shrink-0 mt-0.5" />
-        <p><b>Why a Watts Better installer?</b> We’re the only business in Queensland that arranges <b>independent inspections of every install</b> through the Watts Better network, at no cost to you. You also get expert guidance on choosing the right solution and brand, and a quality, compliant installation.</p>
+        <p><b>Why a Watts Better installer?</b> We’re the only business in Queensland that arranges <b>independent inspections of every install</b> through the Watts Better network, a feature standard to Watts Better installer introductions. You also get expert guidance on choosing the right solution and brand, and a quality, compliant installation.</p>
       </div>
       <Button className="mt-4 w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => (bookingUrl ? window.open(bookingUrl, '_blank', 'noopener') : setOpen(true))} disabled={done}>
         {done ? <><Check className="w-4 h-4 mr-1" />Request sent</> : <><CalendarCheck className="w-4 h-4 mr-1" />Schedule my chat</>}

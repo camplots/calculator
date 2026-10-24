@@ -349,7 +349,7 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
 <div class="h"><span>Next step –</span> Schedule a 15-min Chat</div>
 <div class="s">These figures are a starting point. A 15-min Chat turns them into a recommendation you can act on:</div>
 <ul><li>Specific pricing from the Watts Better installer network</li><li>Battery brands and pricing for each option</li>${full ? '<li>Meter box and switchboard requirements</li><li>The electricity plan that suits your battery — including which plans work with which batteries</li><li>Time for your questions</li>' : ''}</ul>
-${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, at no cost to you — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
+${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, a feature standard to Watts Better installer introductions — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
 <a class="btn" href="${attr(chatUrl)}">Schedule 15-min Chat →</a>
 <div class="alt">${full ? 'The quickest route to a real recommendation. ' : ''}Prefer to just leave your details? ${portalUrl ? `<a href="${attr(portalUrl)}">Unlock your Portal</a>` : 'Unlock your Portal in the planner'} and we’ll be in touch, but talking it through is best.</div></div>`;
 
