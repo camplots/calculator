@@ -7,6 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { createLead, CreateLeadInputType } from 'zitejs/api';
+import { chatBookingUrl } from '../lib/chat';
 
 /** Wording shown next to the consent tick, and saved with the lead. */
 export const CONSENT_TEXT = 'I agree to Watts Better contacting me about my solar and battery options by phone, SMS and email, and to my bill figures, energy profile and report being saved to my Watts Better portal. I can opt out at any time.';
@@ -38,13 +39,13 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
   const errs = touched && !check.success ? Object.fromEntries(check.error.issues.map((i) => [i.path[0], i.message])) : {};
   const up = (p: Partial<typeof f>) => setF({ ...f, ...p });
 
-  /** book = true: save the details, then open the 15-minute chat booking page (pre-filled) in a new tab. */
+  /** book = true: save the details, and open the 15-minute chat booking page (pre-filled) in a new tab. */
   const submit = async (book: boolean) => {
     setTouched(true);
     if (!check.success || !agree) return;
-    // open the booking tab straight away, inside the tap so it isn't blocked, then point it at the pre-filled booking page once the lead exists
-    const tab = book ? window.open('', '_blank') : null;
-    tab?.document.write('<!doctype html><title>Book your chat</title><p style="font-family:sans-serif;padding:24px;color:#1d2140">Saving your details, then opening the booking page…</p>');
+    // The booking page opens straight away, inside the tap so it isn't blocked, already pointing at the right place: a blank tab that is
+    // redirected later does not always navigate. The visitor's details are in the link, and the lead is saved while they pick a time.
+    const opened = book && !!window.open(chatBookingUrl({ name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim() }), '_blank');
     setBusy(book ? 'chat' : 'portal');
     try {
       const { notes, reportHtml, energy, solution } = getPayload();
@@ -52,10 +53,9 @@ export function PortalDialog({ open, onOpenChange, onLead, getPayload }: {
       onLead({ ...r, name: f.name.trim(), email: f.email.trim() });
       onOpenChange(false);
       if (!book) toast.success('Your Portal is unlocked. A 15-min Chat is the quickest way to your full recommendation.');
-      else if (tab) { tab.location.href = r.bookingUrl; toast.success('Your Portal is unlocked. Pick a time for your chat in the new tab.'); }
+      else if (opened) toast.success('Your Portal is unlocked. Pick a time for your chat in the new tab.');
       else toast.success('Your Portal is unlocked. Use “Schedule 15-min Chat” to pick a time.');
     } catch {
-      tab?.close();
       toast.error('We couldn’t save your details. Please try again.');
     } finally { setBusy(null); }
   };

@@ -17,8 +17,10 @@ import type { Connected, NeedsConnect } from 'zitejs/runtime';
 
 export type { Connected, NeedsConnect };
 
-export type IntegrationName = never;
+export type IntegrationName = 'openai';
 
-export type IntegrationByName = {};
+export type IntegrationByName = {
+  'openai': Connected;
+};
 
 export const integrations = createIntegrationsClient<IntegrationByName>();
