@@ -66,12 +66,14 @@ export const modelOutputSchema = z.object({
   period_start: z.string().nullish(),
   brackets: z.array(z.enum(BRACKETS)),
   has_solar_export: z.boolean(),
+  prices_include_gst: z.boolean().nullish(),
   figures: z.array(z.object({
     key: z.enum(FIGURE_KEYS),
     value: z.number().nullable(),
     sure: z.boolean(),
     note: z.string().nullish(),
   })),
+  tiers: z.array(z.object({ bracket: z.enum(BRACKETS), kwh: z.number(), cents: z.number() })).nullish(),
 });
 export type ModelOutput = z.infer<typeof modelOutputSchema>;
 
@@ -87,6 +89,20 @@ export const MODEL_TOOL = {
       period_start: { type: ['string', 'null'], description: 'First day of the billing period, YYYY-MM-DD' },
       brackets: { type: 'array', items: { type: 'string', enum: [...BRACKETS] }, description: 'The usage price brackets on the bill. ["flat"] for a single rate; otherwise the time-of-use ones that appear (peak, shoulder, offpeak)' },
       has_solar_export: { type: 'boolean', description: 'true if the bill shows solar exports or a feed-in credit' },
+      prices_include_gst: { type: ['boolean', 'null'], description: 'true if the usage prices and supply charge as printed include GST, false if they are printed without GST, null if you cannot tell' },
+      tiers: {
+        type: ['array', 'null'],
+        description: 'Only when the usage price of a bracket steps with volume (for example the first 1,100 kWh at one price, the rest at another): one entry per step, with the kWh used in that step and its price as printed',
+        items: {
+          type: 'object',
+          properties: {
+            bracket: { type: 'string', enum: [...BRACKETS] },
+            kwh: { type: 'number', description: 'kWh billed at this step (not the step threshold)' },
+            cents: { type: 'number', description: 'price of this step in cents per kWh, as printed' },
+          },
+          required: ['bracket', 'kwh', 'cents'],
+        },
+      },
       figures: {
         type: 'array',
         description: 'One entry for every figure you can find or were looking for',
@@ -110,9 +126,9 @@ export const MODEL_INSTRUCTIONS = `You read Australian household electricity bil
 
 Figures to report, each in the unit shown:
 - days: days in the billing period.
-- supply: the daily supply charge, in cents per day, GST included.
+- supply: the daily supply charge, in cents per day, exactly as printed.
 - use_flat / use_peak / use_shoulder / use_offpeak: kWh bought from the grid over the whole billing period in that price bracket. Add up lines that belong to the same bracket.
-- rate_flat / rate_peak / rate_shoulder / rate_offpeak: usage price in cents per kWh, GST included.
+- rate_flat / rate_peak / rate_shoulder / rate_offpeak: usage price in cents per kWh, exactly as printed.
 - exported: kWh sent back to the grid (solar export) over the period. feedIn: the feed-in rate paid for exports, in cents per kWh.
 - invoiceTotal: dollars charged for this period, GST included. Not the amount due including earlier balances, and not a credit or rebate figure.
 
@@ -120,15 +136,16 @@ Rules:
 - "brackets" is ["flat"] for a single-rate bill, or the time-of-use brackets that appear ("peak", "shoulder", "offpeak"). Some bills have only peak and off-peak; do not invent a shoulder.
 - Give a usage figure and a price for every bracket you list.
 - Ignore controlled load / dedicated circuit / hot water tariffs, demand charges, one-off fees and green power levies. They are not general usage.
-- Convert dollars to cents (0.31 per kWh is 31 c/kWh). If prices are shown only without GST, multiply by 1.1 and set sure to false with a note that you added GST.
-- If the usage price steps up or down with volume (tiers), use the average price across the usage (weighted by kWh), set sure to false and say so in the note.
-- If the feed-in rate has two stages, report the first-stage rate, set sure to false and say so.
+- Convert dollars to cents (0.31 per kWh is 31 c/kWh) and do no other arithmetic on prices. Do NOT add or remove GST yourself: report prices as printed and say in prices_include_gst whether they include GST.
+- If the usage price of a bracket steps with volume, list every step in tiers (kWh used in the step and its price as printed). Give use_<bracket> as the total kWh and leave rate_<bracket> null.
+- If the feed-in rate has two stages, report the first-stage rate, set sure to false and say so. Feed-in rates have no GST added.
 - Set sure to false whenever you had to guess, the print is blurry or cut off, pages disagree, or the unit or GST basis is unclear. Use sure true only when the figure is printed plainly.
 - Never guess a missing number: use null and explain in the note.
 - has_solar_export is false when the bill shows no solar exports or feed-in credit; in that case you do not need exported or feedIn.
 - If the upload is not an electricity bill, or is too unclear to read, set is_electricity_bill to false and say why in problem.`;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const cents = (n: number) => `${round2(n)}c`;
 
 /** The set of figures a bill like this one has to give us. */
 const requiredKeys = (m: ModelOutput): FigureKey[] => {
@@ -140,35 +157,65 @@ const requiredKeys = (m: ModelOutput): FigureKey[] => {
 
 /**
  * Turns what the AI read into the form's figures, plus the figures worth confirming with the visitor: ones the AI wasn't sure of,
- * ones that were outside what a normal bill shows, and ones it couldn't find at all.
+ * ones that were outside what a normal bill shows, and ones it couldn't find at all. The arithmetic the form needs (adding GST,
+ * averaging stepped prices) is done here, not by the AI. `notices` are things worth telling the visitor that need no answer.
  */
-export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCheck[]; problem?: string } {
+export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCheck[]; notices: string[]; problem?: string } {
+  const notices: string[] = [];
   if (!m.is_electricity_bill || m.brackets.length === 0) {
-    return { checks: [], problem: m.problem?.trim() || undefined };
+    return { checks: [], notices, problem: m.problem?.trim() || undefined };
   }
   const byKey = new Map(m.figures.map((f) => [f.key, f]));
-  const val = (k: FigureKey) => { const v = byKey.get(k)?.value; return typeof v === 'number' && Number.isFinite(v) ? v : null; };
-  const days = val('days');
-  const spanDays = days && days > 0 ? days : 91;
+  const sure = (k: FigureKey) => byKey.get(k)?.sure === true;
+  const printed = (k: FigureKey) => { const v = byKey.get(k)?.value; return typeof v === 'number' && Number.isFinite(v) ? v : null; };
 
+  // GST: the form wants prices with GST. Add it when the bill prints them without.
+  const gst = m.prices_include_gst === false ? 1.1 : 1;
+  if (m.prices_include_gst === false) notices.push('Your bill shows prices without GST, so we added 10% to match the form.');
+  if (m.prices_include_gst == null) notices.push('We couldn’t tell whether the prices on your bill include GST. We’ve assumed they do, so check them against your bill.');
+  const withGst = (k: FigureKey, v: number | null) => (v === null ? null : k === 'supply' || k.startsWith('rate_') ? v * gst : v);
+
+  // stepped prices can't be represented in the form: use the average price across the kWh used, and ask the visitor to confirm it
+  const stepped = new Map<BracketKey, { kwh: number; rate: number; steps: number[] }>();
+  for (const k of BRACKETS) {
+    const t = (m.tiers ?? []).filter((x) => x.bracket === k && x.kwh > 0 && x.cents > 0);
+    if (t.length >= 2) {
+      const kwh = t.reduce((a, x) => a + x.kwh, 0);
+      stepped.set(k, { kwh, rate: t.reduce((a, x) => a + x.kwh * x.cents, 0) / kwh, steps: t.map((x) => x.cents) });
+    }
+  }
+  const value = (k: FigureKey): number | null => {
+    const [kind, bracket] = k.split('_') as [string, BracketKey];
+    const s = stepped.get(bracket);
+    if (s && kind === 'rate') return s.rate * gst;
+    if (s && kind === 'use' && printed(k) === null) return s.kwh;
+    return withGst(k, printed(k));
+  };
+
+  const days = value('days');
+  const spanDays = days && days > 0 ? days : 91;
   const checks: BillCheck[] = [];
-  const ask = (key: FigureKey, note: string) => {
+  const ask = (key: FigureKey, v: number | null, note: string) => {
     const meta = FIGURE_META[key];
-    const v = val(key);
     checks.push({ key, label: meta.label, unit: meta.unit, value: v === null ? null : round2(v), note });
   };
 
   for (const key of requiredKeys(m)) {
     const f = byKey.get(key);
-    const v = val(key);
+    const v = value(key);
     const meta = FIGURE_META[key];
-    if (v === null) { ask(key, f?.note?.trim() || 'We couldn’t find this on your bill.'); continue; }
-    if (v < 0) { ask(key, 'That came out negative, which can’t be right.'); continue; }
-    if (v < meta.lo || v > meta.hi(spanDays)) {
-      ask(key, f?.note?.trim() && !f.sure ? f.note.trim() : v < meta.lo ? 'This is lower than a normal bill shows.' : 'This is higher than a normal bill shows.');
+    const bracket = key.split('_')[1] as BracketKey;
+    if (key.startsWith('rate_') && stepped.has(bracket)) {
+      ask(key, v, `Your bill has stepped prices (${stepped.get(bracket)!.steps.map(cents).join(' then ')}). We used the average across your usage.`);
       continue;
     }
-    if (!f?.sure) ask(key, f?.note?.trim() || 'The print was hard to read.');
+    if (v === null) { ask(key, null, f?.note?.trim() || 'We couldn’t find this on your bill.'); continue; }
+    if (v < 0) { ask(key, v, 'That came out negative, which can’t be right.'); continue; }
+    if (v < meta.lo || v > meta.hi(spanDays)) {
+      ask(key, v, f?.note?.trim() && !sure(key) ? f.note.trim() : v < meta.lo ? 'This is lower than a normal bill shows.' : 'This is higher than a normal bill shows.');
+      continue;
+    }
+    if (!sure(key)) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
   }
 
   const startDate = m.period_start && /^\d{4}-\d{2}-\d{2}$/.test(m.period_start) ? m.period_start : undefined;
@@ -176,7 +223,7 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
   const rates: Record<string, number> = {};
   const use: Record<string, number> = {};
   for (const k of BRACKETS) {
-    const r = val(`rate_${k}` as FigureKey), u = val(`use_${k}` as FigureKey);
+    const r = value(`rate_${k}` as FigureKey), u = value(`use_${k}` as FigureKey);
     if (m.brackets.includes(k)) {
       if (r !== null && r > 0) rates[k] = round2(r);
       if (u !== null && u >= 0) use[k] = round2(u);
@@ -184,10 +231,10 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
       use[k] = 0; // a bracket this bill doesn't have must not keep the form's starting figure
     }
   }
-  const exported = m.has_solar_export ? val('exported') : 0;
-  const feedIn = m.has_solar_export ? val('feedIn') : null;
-  const total = val('invoiceTotal');
-  const supply = val('supply');
+  const exported = m.has_solar_export ? value('exported') : 0;
+  const feedIn = m.has_solar_export ? value('feedIn') : null;
+  const total = value('invoiceTotal');
+  const supply = value('supply');
   const fields: BillFields = {
     ...(days !== null && days > 0 ? { days: Math.round(days) } : {}),
     ...(startDate ? { startDate } : {}),
@@ -199,7 +246,7 @@ export function interpret(m: ModelOutput): { fields?: BillFields; checks: BillCh
     ...(exported !== null && exported >= 0 ? { exported: round2(exported) } : {}),
     ...(total !== null && total > 0 ? { invoiceTotal: round2(total) } : {}),
   };
-  return { fields, checks };
+  return { fields, checks, notices };
 }
 
 /** Sets one confirmed figure in the fields. */

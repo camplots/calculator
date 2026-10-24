@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
 import { parseBill, ParseBillOutputType } from 'zitejs/api';
 import { Bill } from '../lib/bill';
 import { SeasonKey } from '../lib/sim';
+import { BillCheck, FigureKey, withFigure } from '../lib/billScan';
 
 type Fields = NonNullable<ParseBillOutputType['fields']>;
 
@@ -38,30 +39,129 @@ export function apply(b: Bill, f: Fields): Bill {
 /** What happened to an uploaded bill: `read` is true when the figures were filled in automatically. */
 export type UploadResult = { fileName: string; read: boolean; message: string };
 
-/** Uploads a bill and asks the bill-reading service for its figures. Whether or not they could be read, `onResult` reports it. */
+/** A bill read that is waiting on the visitor to confirm one or two figures before the form is filled in. */
+export type PendingCheck = { fields: Fields; checks: BillCheck[]; fileName: string; notes: string[] };
+
+export type StagedFile = { id: string; file: File; preview: string | null };
+
+export const MAX_FILES = 8;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+/** Up to this many unsure figures are put to the visitor one by one; more than this and the form is filled in with them flagged. */
+const MAX_CONFIRM = 2;
+
+const isReadable = (f: File) => f.type === 'application/pdf' || f.type.startsWith('image/');
+const keyOf = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
+
+/** Phone photos can be many megabytes. Shrink big ones to a sharp, smaller JPEG (this also drops any location data in the photo). */
+async function shrink(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || file.size <= 1_500_000) return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.88));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], `${file.name.replace(/\.\w+$/, '')}.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return file; // a format this browser can't open: send it as it is
+  }
+}
+
+/**
+ * Collects the pages of a bill (PDFs or photos, as many as it takes), uploads them and asks the bill-reading service for the figures.
+ * If it is unsure of one or two, `pending` holds them for the visitor to confirm before the form is filled in. Whether or not the
+ * bill could be read, `onResult` reports what happened.
+ */
 export function useBillUpload(b: Bill, set: (b: Bill) => void, onResult: (r: UploadResult) => void) {
   const ref = useRef<HTMLInputElement>(null);
-  const { upload, isUploading } = useUpload();
+  const { upload } = useUpload();
+  const [files, setFiles] = useState<StagedFile[]>([]);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<PendingCheck | null>(null);
+  const bRef = useRef(b); bRef.current = b;
+  const filesRef = useRef(files); filesRef.current = files;
+  useEffect(() => () => filesRef.current.forEach((s) => s.preview && URL.revokeObjectURL(s.preview)), []);
 
-  const onFile = async (file?: File) => {
-    if (!file) return;
-    if (!(file.type === 'application/pdf' || file.type.startsWith('image/'))) {
-      toast.error('Please choose a PDF or a photo of your bill.');
-      return;
+  const add = (list?: FileList | File[] | null) => {
+    const incoming = Array.from(list ?? []);
+    if (!incoming.length) return;
+    const have = new Set(filesRef.current.map((s) => keyOf(s.file)));
+    const next: StagedFile[] = [];
+    let wrongType = false, tooBig = false, full = false;
+    for (const file of incoming) {
+      if (!isReadable(file)) { wrongType = true; continue; }
+      if (file.size > (file.type === 'application/pdf' ? MAX_PDF_BYTES : MAX_IMAGE_BYTES)) { tooBig = true; continue; }
+      if (have.has(keyOf(file))) continue;
+      if (filesRef.current.length + next.length >= MAX_FILES) { full = true; break; }
+      have.add(keyOf(file));
+      next.push({ id: `${keyOf(file)}:${Math.random().toString(36).slice(2, 7)}`, file, preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null });
     }
+    if (wrongType) toast.error('Please choose PDFs or photos of your bill.');
+    if (tooBig) toast.error('That file is too large. Try a smaller PDF or photo.');
+    if (full) toast.error(`You can add up to ${MAX_FILES} pages.`);
+    if (next.length) setFiles((prev) => [...prev, ...next]);
+  };
+
+  const remove = (id: string) => setFiles((prev) => {
+    prev.filter((s) => s.id === id).forEach((s) => s.preview && URL.revokeObjectURL(s.preview));
+    return prev.filter((s) => s.id !== id);
+  });
+
+  const read = async () => {
+    if (busy || files.length === 0) return;
     setBusy(true);
     try {
-      const { url } = await upload(file);
-      const res = await parseBill({ fileUrl: url, fileName: file.name, mimeType: file.type || 'application/octet-stream' });
-      if (res.fields) set(apply(b, res.fields));
-      onResult({ fileName: file.name, read: !!res.fields, message: res.message });
+      const prepared = await Promise.all(files.map((s) => shrink(s.file)));
+      const uploaded = await Promise.all(prepared.map(async (f) => ({ url: (await upload(f)).url, name: f.name, type: f.type })));
+      const res = await parseBill({ files: uploaded.map((u) => ({ fileUrl: u.url, fileName: u.name, mimeType: u.type || 'application/octet-stream' })) });
+      const fileName = files.length === 1 ? files[0].file.name : `${files.length} files`;
+      const checks = res.checks ?? [];
+      if (!res.fields) { onResult({ fileName, read: false, message: res.message }); return; }
+      if (checks.length > 0 && checks.length <= MAX_CONFIRM) {
+        setPending({ fields: res.fields, checks, fileName, notes: res.notes ?? [] }); // the visitor confirms these first
+        return;
+      }
+      set(apply(bRef.current, res.fields));
+      onResult({ fileName, read: true, message: res.message });
     } catch {
       toast.error('Upload failed — please try again.');
     } finally {
       setBusy(false);
-      if (ref.current) ref.current.value = '';
     }
   };
-  return { ref, working: busy || isUploading, onFile, choose: () => ref.current?.click() };
+
+  /** The visitor confirmed (or corrected) the unsure figures: fill the form in with them. */
+  const confirm = (values: Partial<Record<FigureKey, number>>) => {
+    if (!pending) return;
+    let f = pending.fields;
+    for (const c of pending.checks) {
+      const v = values[c.key];
+      if (typeof v === 'number' && Number.isFinite(v)) f = withFigure(f, c.key, v);
+    }
+    const missing = pending.checks.filter((c) => typeof values[c.key] !== 'number');
+    set(apply(bRef.current, f));
+    onResult({
+      fileName: pending.fileName, read: true,
+      message: [missing.length ? `Bill read. Still to fill in: ${missing.map((c) => c.label.toLowerCase()).join(', ')}.` : 'Bill read, and you checked the figures we weren’t sure of.', ...pending.notes].join(' '),
+    });
+    setPending(null);
+  };
+
+  /** The visitor closed the check without answering: fill the form in with our best reading and flag those figures. */
+  const skip = () => {
+    if (!pending) return;
+    set(apply(bRef.current, pending.fields));
+    onResult({ fileName: pending.fileName, read: true, message: [`Bill read. Please check these against your bill: ${pending.checks.map((c) => c.label.toLowerCase()).join(', ')}.`, ...pending.notes].join(' ') });
+    setPending(null);
+  };
+
+  return { ref, files, add, remove, read, working: busy, choose: () => ref.current?.click(), pending, confirm, skip };
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { FileUp, LineChart, Loader2, Pencil, Check, ArrowLeft, Sparkles } from 'lucide-react';
+import { FileText, FileUp, LineChart, Loader2, Pencil, Plus, Check, ArrowLeft, Sparkles, X } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Bill } from '../lib/bill';
-import { UploadResult, useBillUpload } from './BillUpload';
+import { MAX_FILES, UploadResult, useBillUpload } from './BillUpload';
+import ConfirmFigures from './ConfirmFigures';
 import { SunBurst } from './Brand';
 
 const READS = [
@@ -14,7 +15,7 @@ const READS = [
 ];
 
 const STEPS = [
-  { n: '01', icon: FileUp, title: 'Upload your bill', body: 'A PDF or photo of your latest electricity bill.', bg: 'bg-[#ffd1e0]', sh: 'sh-navy' },
+  { n: '01', icon: FileUp, title: 'Upload your bill', body: 'A PDF, or photos of every page of your latest electricity bill.', bg: 'bg-[#ffd1e0]', sh: 'sh-navy' },
   { n: '02', icon: LineChart, title: 'We map your energy profile', body: 'Built from your own usage and prices — shown as a chart or as a day of energy flow.', bg: 'bg-[#c9f3dc]', sh: 'sh-navy' },
   { n: '03', icon: Sparkles, title: 'See your best upgrade', body: 'Compare systems, savings and payback.', bg: 'bg-[#ddd2ff]', sh: 'sh-navy' },
 ];
@@ -42,7 +43,7 @@ function Marquee() {
 export default function UploadStart({ b, set, onResult, onManual, onBack }: {
   b: Bill; set: (b: Bill) => void; onResult: (r: UploadResult) => void; onManual: () => void; onBack?: () => void;
 }) {
-  const { ref, working, onFile, choose } = useBillUpload(b, set, onResult);
+  const { ref, files, add, remove, read, working, choose, pending, confirm, skip } = useBillUpload(b, set, onResult);
   const [drag, setDrag] = useState(false);
   return (
     <div>
@@ -64,18 +65,46 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
             className={cn('relative nb-card bg-white p-5 sm:p-8 text-center transition-transform', drag && '-translate-y-1')}
             style={{ ['--nb-shadow' as string]: '#ffc93c' }}
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-            onDrop={(e) => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files?.[0]); }}>
+            onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}>
             <div className={cn('rounded-2xl border-[3px] border-dashed border-[#13204b] px-4 py-7 sm:py-9 transition-colors', drag ? 'bg-[#fff0a8]' : 'bg-[#fff7d1]')}>
               <span className="mx-auto grid place-items-center w-16 h-16 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] shadow-[3px_3px_0_#13204b] text-[#13204b]"><FileUp className="w-8 h-8" /></span>
               <h2 className="font-display text-3xl sm:text-4xl uppercase mt-4 text-[#13204b]">Upload your electricity bill</h2>
               <p className="text-sm sm:text-base text-[#13204b]/80 font-semibold mt-2 max-w-sm mx-auto">
                 We’ll read the figures for you — you can check and change anything before we build your energy profile.
               </p>
-              <button type="button" onClick={choose} disabled={working} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base mt-5 disabled:opacity-60">
-                {working ? <><Loader2 className="animate-spin" />Reading your bill…</> : <><FileUp />Choose a file</>}
-              </button>
-              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">PDF or photo · or drag and drop it here</p>
-              <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+              {files.length > 0 && (
+                <ul className="mt-5 grid gap-2 text-left">
+                  {files.map((s) => (
+                    <li key={s.id} className="flex items-center gap-3 rounded-xl border-[3px] border-[#13204b] bg-white px-2.5 py-2">
+                      {s.preview
+                        ? <img src={s.preview} alt="" className="w-10 h-10 rounded-lg object-cover border-2 border-[#13204b] shrink-0" />
+                        : <span className="grid place-items-center w-10 h-10 rounded-lg bg-[#ffd1e0] border-2 border-[#13204b] text-[#13204b] shrink-0"><FileText className="w-5 h-5" /></span>}
+                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#13204b]">{s.file.name}</span>
+                      <button type="button" aria-label={`Remove ${s.file.name}`} onClick={() => remove(s.id)} disabled={working}
+                        className="grid place-items-center w-8 h-8 rounded-full border-2 border-[#13204b] bg-[#fff0a8] text-[#13204b] disabled:opacity-40 shrink-0"><X className="w-4 h-4" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {files.length === 0 ? (
+                <button type="button" onClick={choose} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base mt-5">
+                  <FileUp />Choose files
+                </button>
+              ) : (
+                <div className="mt-4 flex flex-col sm:flex-row gap-2.5 justify-center">
+                  <button type="button" onClick={read} disabled={working} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base disabled:opacity-60">
+                    {working ? <><Loader2 className="animate-spin" />Reading your bill…</> : <><FileUp />Read my bill{files.length > 1 ? ` (${files.length} pages)` : ''}</>}
+                  </button>
+                  {files.length < MAX_FILES && (
+                    <button type="button" onClick={choose} disabled={working} className="nb-btn bg-white h-12 px-6 text-base disabled:opacity-60">
+                      <Plus />Add another page or photo
+                    </button>
+                  )}
+                </div>
+              )}
+              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">PDF or photos · add every page · or drag and drop here</p>
+              <input ref={ref} type="file" accept="application/pdf,image/*" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+              <ConfirmFigures pending={pending} onConfirm={confirm} onSkip={skip} />
             </div>
           </div>
         </div>
