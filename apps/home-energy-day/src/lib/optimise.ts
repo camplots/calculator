@@ -1,4 +1,4 @@
-import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
+import { maxPv, SUN_HOURS, SEASONS, cloudFactor, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
 
 export type Prices = { solarPerKw: number; battPerKwh: number; inverterPerKw: number; escalation: number; usageGrowth: number; panelW: number };
 export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 1100, inverterPerKw: 250, escalation: 3, usageGrowth: 2, panelW: 475 };
@@ -58,12 +58,13 @@ export function annual(s: Settings): Year {
     const share = CLOUDY_SHARE[season.key];
     const cloudyN = Math.max(1, Math.round(share * N));
     const days = Array.from({ length: N }, (_, i) => (Math.floor((i + 1) * cloudyN / N) > Math.floor(i * cloudyN / N) ? 75 : 0));
-    const sunHours = season.sun / (1 - share * 0.48);
+    // the clear-day level that makes sunny and overcast days together average the season's figure exactly (so the year averages 4.2)
+    const sunHours = season.sun / (days.reduce((a, c) => a + cloudFactor(season.key, c), 0) / N);
     let soc = s.cap * 0.5;
     let cloudyFull = false;
     for (let pass = 0; pass < 2; pass++) {
       for (const cloud of days) {
-        const steps = runDay({ ...s, cloud, sunHours }, soc);
+        const steps = runDay({ ...s, cloud, sunHours, season: season.key }, soc);
         const last = steps[STEPS - 1];
         soc = last.socOld + last.socSun + last.socGrid;
         if (pass === 0) continue;

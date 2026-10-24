@@ -1,3 +1,5 @@
+import { sunShare, ShapeKey } from './sunShape';
+
 export const STEPS = 48; // 30-minute steps
 export const DT = 24 / STEPS;
 export const MAX_PV = 13.3; // largest total array (existing + new) when there is no battery
@@ -5,9 +7,6 @@ export const MAX_PV_BATT = 15; // largest total array when a battery is part of 
 export const maxPv = (hasBattery: boolean) => (hasBattery ? MAX_PV_BATT : MAX_PV);
 export const EXPORT_LIMIT = 5;
 export const BATT_EFF = 0.92; // round-trip efficiency, applied when charging
-const SUNRISE = 6.2; // effective generation window — panels make little in the first/last hour of daylight
-const SUNSET = 17.6;
-const SUN_SHAPE = 2.2; // higher = more concentrated around midday
 
 export type Period = 'peak' | 'shoulder' | 'offpeak';
 
@@ -80,13 +79,17 @@ export const DEFAULT_HOURS: Period[] = Array.from({ length: 24 }, (_, h) =>
 );
 
 export const SUN_HOURS = 4.2; // annual average kWh per kW of panels per day (Brisbane)
-export const SEASONS = [
-  { key: 'summer', label: 'Summer', sun: 5.0 },
-  { key: 'autumn', label: 'Autumn', sun: 3.9 },
-  { key: 'winter', label: 'Winter', sun: 3.4 },
-  { key: 'spring', label: 'Spring', sun: 4.7 },
-] as const;
-export type SeasonKey = (typeof SEASONS)[number]['key'];
+export type SeasonKey = 'summer' | 'autumn' | 'winter' | 'spring';
+// How the seasons compare (summer best, winter leanest), then scaled so that, all weather included, the four seasons average exactly SUN_HOURS.
+const SEASON_RATIO: Record<SeasonKey, number> = { summer: 5.0, autumn: 3.9, winter: 3.4, spring: 4.7 };
+const RATIO_MEAN = (SEASON_RATIO.summer + SEASON_RATIO.autumn + SEASON_RATIO.winter + SEASON_RATIO.spring) / 4;
+/** `sun` = kWh per kW of panels in a typical day of the season, sunny and overcast days together. */
+export const SEASONS: { key: SeasonKey; label: string; sun: number }[] = [
+  { key: 'summer', label: 'Summer', sun: (SEASON_RATIO.summer * SUN_HOURS) / RATIO_MEAN },
+  { key: 'autumn', label: 'Autumn', sun: (SEASON_RATIO.autumn * SUN_HOURS) / RATIO_MEAN },
+  { key: 'winter', label: 'Winter', sun: (SEASON_RATIO.winter * SUN_HOURS) / RATIO_MEAN },
+  { key: 'spring', label: 'Spring', sun: (SEASON_RATIO.spring * SUN_HOURS) / RATIO_MEAN },
+];
 
 export type Settings = {
   existingPv: number;
@@ -97,6 +100,7 @@ export type Settings = {
   inverter: number; // kW, battery charge/discharge rate
   loadScale?: number[]; // 24 hourly multipliers calibrated from the bill
   sunHours?: number; // kWh per kW for the simulated day
+  season?: SeasonKey; // which season's day shape to use (when the solar arrives); omitted = an average day of the year
   tariff: Tariff;
   exportLimit?: number; // kW — 5 kW on single-phase homes
   threePhase?: boolean; // 3-phase supply: batteries over 24 kWh step up to a 20 kW inverter, and the export limit is higher
@@ -129,17 +133,18 @@ function importCents(t: Tariff, hour: number, kWh: number, acc: { used: number }
   return kWh * rateAt(t, hour);
 }
 
-const SUN_NORM = SUN_HOURS / Array.from({ length: 1000 }, (_, i) => {
-  const p = (i + 0.5) / 1000;
-  return Math.pow(Math.sin(Math.PI * p), SUN_SHAPE) * ((SUNSET - SUNRISE) / 1000);
-}).reduce((a, b) => a + b, 0);
-
-function solarAt(hour: number, pv: number, cloud: number, i: number, sunHours: number) {
-  if (hour <= SUNRISE || hour >= SUNSET) return 0;
-  const p = (hour - SUNRISE) / (SUNSET - SUNRISE);
-  const clear = Math.pow(Math.sin(Math.PI * p), SUN_SHAPE) * pv * SUN_NORM * (sunHours / SUN_HOURS);
-  const wobble = 0.5 + 0.5 * Math.sin(i * 1.7);
-  return Math.max(0, clear * (1 - (cloud / 100) * (0.45 + 0.35 * wobble)));
+/** Solar output (kW) in step `i`: the array's kWh for the day (size × kWh per kW) spread by the season's day shape, less cloud. */
+function solarAt(i: number, pv: number, cloud: number, sunHours: number, season?: SeasonKey) {
+  const clear = (pv * sunHours * sunShare(season as ShapeKey | undefined, i * DT, (i + 1) * DT)) / DT;
+  return Math.max(0, clear * cloudMult(i, cloud));
+}
+/** What's left of a clear step's sun under `cloud` % of cloud: patchy through the day, never the same two steps in a row. */
+const cloudMult = (i: number, cloud: number) => 1 - (cloud / 100) * (0.45 + 0.35 * (0.5 + 0.5 * Math.sin(i * 1.7)));
+/** The share of a clear day's solar energy that still arrives under `cloud` % of cloud (weighted by when the sun makes its energy). */
+export function cloudFactor(season: SeasonKey | undefined, cloud: number) {
+  let f = 0;
+  for (let i = 0; i < STEPS; i++) f += sunShare(season as ShapeKey | undefined, i * DT, (i + 1) * DT) * cloudMult(i, cloud);
+  return f;
 }
 
 export function loadAt(hour: number) {
@@ -169,7 +174,7 @@ function runDay(s: Settings, startOld: number) {
   const rateE = s.inverter * DT;
   for (let i = 0; i < STEPS; i++) {
     const hour = i * DT;
-    const pv = solarAt(hour + DT / 2, pvSize, s.cloud, i, sunHours);
+    const pv = solarAt(i, pvSize, s.cloud, sunHours, s.season);
     const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour); // + the controlled load, when it's on a daytime timer
     // solar always covers the home first, then fills the battery, then exports
     const sunHome = Math.min(pv, load);

@@ -2,7 +2,7 @@ import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
 import { BATT_HEADROOM, Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
 import { controlledWords } from './controlled';
 import { chatBookingUrl } from './chat';
-import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
+import { DT, NAVY, cloudFactor, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
@@ -146,10 +146,12 @@ function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
 
   // seasons: a sunny and an overcast day for this system, blended by Brisbane's share of cloudy days
   const seasons = SEASONS.map((x) => {
-    const sunny = totalsUpTo(simulate({ ...s, cloud: 0, sunHours: x.sun }), STEPS - 1, s.tariff);
-    const dull = totalsUpTo(simulate({ ...s, cloud: 75, sunHours: x.sun }), STEPS - 1, s.tariff);
-    const self = (z: Totals) => (z.load > 0 ? ((z.load - z.gridHome) / z.load) * 100 : 0);
     const cloudy = BNE[x.key].cloudy;
+    // x.sun is the season's all-weather average, so a sunny day makes more than that and an overcast day less
+    const clearSun = x.sun / (1 - cloudy * (1 - cloudFactor(x.key, 75)));
+    const sunny = totalsUpTo(simulate({ ...s, cloud: 0, sunHours: clearSun, season: x.key }), STEPS - 1, s.tariff);
+    const dull = totalsUpTo(simulate({ ...s, cloud: 75, sunHours: clearSun, season: x.key }), STEPS - 1, s.tariff);
+    const self = (z: Totals) => (z.load > 0 ? ((z.load - z.gridHome) / z.load) * 100 : 0);
     const blendCost = netCost(sunny) * (1 - cloudy) + netCost(dull) * cloudy;
     const blendSelf = self(sunny) * (1 - cloudy) + self(dull) * cloudy;
     const before = sunny.noSolarCost;
@@ -661,7 +663,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal
 ${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${pct(BNE[x.key].cloudy * 100)}</td><td class="num">${n1(x.pv)} / ${n1(x.dullPv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num">$${x.sunnyCost.toFixed(2)}</td><td class="num">$${x.dullCost.toFixed(2)}</td><td class="num"><b>$${x.blendCost.toFixed(2)}</b></td><td class="num">${pct(x.blendSelf)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day over the year, sunny and overcast days together; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>

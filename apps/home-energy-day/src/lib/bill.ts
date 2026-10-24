@@ -131,7 +131,7 @@ export function calibrate(b: Bill): Calibration {
   keys.forEach((k) => { target[k] = b.use[k] / b.days; });
   const expTarget = b.existingPv > 0 ? b.exported / b.days : 0;
   const sun = SEASONS.find((s) => s.key === b.season)!.sun;
-  const base: Settings = { existingPv: b.existingPv, newPv: 0, cap: 0, cloud: 0, gridCharge: false, inverter: 5, sunHours: sun, tariff: t };
+  const base: Settings = { existingPv: b.existingPv, newPv: 0, cap: 0, cloud: 0, gridCharge: false, inverter: 5, sunHours: sun, season: b.season, tariff: t };
   const flat = t.mode === 'flat';
   const scale = Array.from({ length: 24 }, (_, h) => (flat ? patternShape(b.pattern ?? 'balanced', h) / loadAt(h + 0.5) : 1));
   const hourly = (steps: Step[]) => {
