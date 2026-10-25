@@ -69,7 +69,7 @@ export default createEndpoint({
   inputSchema: z.object({
     inputs: z.unknown(),
     /** Battery sizes (kWh) the Portal can offer, from the battery database */
-    capacities: z.array(z.number()).max(80).optional(),
+    capacities: z.array(z.number()).max(150).optional(),
   }),
   outputSchema: z.object({
     systems: z.array(systemSchema),
