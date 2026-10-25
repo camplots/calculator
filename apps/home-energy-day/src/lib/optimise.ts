@@ -132,7 +132,7 @@ function paybackFrom(years: number[], upfront: number) {
 }
 
 /** Ten-year projection: usage growth, price rises, panel wear and cycle-dependent battery fade. */
-function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number): Option {
+export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number): Option {
   const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
   const health10 = s.cap > h.existingBatt ? batteryHealth(cyclesYr, 10) : 1;
   const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)));

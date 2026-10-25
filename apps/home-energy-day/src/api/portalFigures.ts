@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { DEFAULT_PRICES, Home, Prices, evaluate, inverterFor, optimise, panelKw } from '../lib/optimise';
-import { Tariff } from '../lib/sim';
+import { DEFAULT_PRICES, Home, Prices, annual, baselines, costOf, inverterFor, optimise, panelKw, project } from '../lib/optimise';
+import { Settings, Tariff } from '../lib/sim';
 import { PREVIEW_PLAN, previewTariff } from '../lib/plans';
 
 /**
@@ -120,6 +120,8 @@ export default createEndpoint({
     const caps = [...new Set([0, ...bases.map(s => s.batteryKwh), ...(input.capacities ?? [])].map(r2))]
       .filter(k => k >= 0 && k <= 60).sort((x, y) => x - y);
 
+    const blCur = baselines(home, prices, tariff);
+    const blTou = baselines({ ...home, tariff: tou }, prices, tou);
     const rowsFor = (newPv: number, plan: 'current' | 'tou') => caps
       // a battery needs solar: with no existing panels and no new ones there is nothing to fill it
       .filter(k => k === 0 || newPv > 0 || home.existingPv > 0)
@@ -127,7 +129,10 @@ export default createEndpoint({
         const cap = home.existingBatt + k;
         const inverter = inverterFor(cap, tp);
         const cfg = { newPv, cap, inverter, gridCharge: plan === 'tou' && cap > 0, exportLimit, threePhase: tp };
-        const { o } = evaluate(home, prices, cfg, plan === 'tou' ? tou : tariff);
+        // the same sums as evaluate(), with each plan's "no new equipment" baseline worked out once rather than per row
+        const t = plan === 'tou' ? tou : tariff;
+        const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
+        const o = project(home, prices, plan === 'tou' ? blTou : blCur, s, annual(s), costOf(home, prices, cfg));
         const solarCost = newPv * prices.solarPerKw;
         const extra = plan === 'tou' ? touPlanSaving : 0; // the plan's own saving counts in the battery-friendly figures, as in the planner
         return {
