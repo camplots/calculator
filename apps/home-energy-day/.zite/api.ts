@@ -7,6 +7,7 @@ import type { default as _ChatSlotsEp } from '../src/api/chatSlots';
 import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVerified';
 import type { default as _CreateLeadEp } from '../src/api/createLead';
 import type { default as _ParseBillEp } from '../src/api/parseBill';
+import type { default as _PortalFiguresEp } from '../src/api/portalFigures';
 import type { default as _RenderReportEp } from '../src/api/renderReport';
 import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
 import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
@@ -36,6 +37,11 @@ export type ParseBillInputType = NonNullable<_ParseBillCfg['inputSchema']> exten
 export type ParseBillOutputType = Awaited<ReturnType<_ParseBillCfg['execute']>>;
 export const parseBill = createCaller<ParseBillInputType, ParseBillOutputType>('parseBill');
 
+type _PortalFiguresCfg = typeof _PortalFiguresEp;
+export type PortalFiguresInputType = NonNullable<_PortalFiguresCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_PortalFiguresCfg['execute']>[0]['input'];
+export type PortalFiguresOutputType = Awaited<ReturnType<_PortalFiguresCfg['execute']>>;
+export const portalFigures = createCaller<PortalFiguresInputType, PortalFiguresOutputType>('portalFigures');
+
 type _RenderReportCfg = typeof _RenderReportEp;
 export type RenderReportInputType = NonNullable<_RenderReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RenderReportCfg['execute']>[0]['input'];
 export type RenderReportOutputType = Awaited<ReturnType<_RenderReportCfg['execute']>>;
@@ -58,6 +64,7 @@ export const api = {
   checkEmailVerified,
   createLead,
   parseBill,
+  portalFigures,
   renderReport,
   sendEmailCode,
   verifyEmailCode,

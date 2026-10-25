@@ -96,6 +96,12 @@ export function buildLeadSolution(p: { home: Home; prices: Prices; rec: Settings
       current: solFig(f.current),
       preview: solFig(f.plan),
     } : null,
+    // what the planner worked from, so the Portal can re-run the same engine when a real battery and plan are chosen
+    inputs: {
+      home: { existingPv: home.existingPv, existingBatt: home.existingBatt, loadScale: home.loadScale.map((x) => fin(x, 4)), tariff: home.tariff },
+      prices,
+      rec: { ...cfg(rec), existingPv: rec.existingPv, tariff: rec.tariff },
+    },
   };
 }
 

@@ -41,6 +41,8 @@ const solutionSchema = z.object({
     wins: z.array(z.object({ key: z.string().max(20), label: z.string().max(80), pct: num })).max(5),
     current: figSchema, preview: figSchema,
   }).nullable(),
+  // the planner's own inputs (home, prices, chosen system), so the Portal can re-run the same engine; checked when it is used
+  inputs: z.record(z.unknown()).optional(),
 });
 
 export default createEndpoint({
