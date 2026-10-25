@@ -96,7 +96,8 @@ export default function App() {
       notes: buildLeadNotes({ bill, calib: calib!, home: home!, prices, rec, cur, uplift }),
       energy: buildLeadEnergy({ bill, calib: calib!, rec, cur }),
       solution: buildLeadSolution({ home: home!, prices, rec, uplift }),
-      reportHtml: buildReport({ bill, calib: calib!, home: home!, prices, rec, cur }),
+      // the report is saved to the Portal being created right now, so the first stage is already done in the copy they keep
+      reportHtml: buildReport({ bill, calib: calib!, home: home!, prices, rec, cur, progress: { portal: true, plans: !!uplift } }),
     };
   };
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
@@ -180,7 +181,7 @@ export default function App() {
               if (!tab) { toast.error('Please allow pop-ups so the report can open in a new tab.'); return; }
               tab.document.write('<!doctype html><title>Watts Better report</title><p style="font-family:sans-serif;padding:24px;color:#1d2140">Preparing your report…</p>');
               try {
-                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined }, 'web');
+                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, progress: { portal: !!lead, plans: !!uplift } }, 'web');
                 tab.document.open(); tab.document.write(html); tab.document.close();
                 setReportDone(true);
               } catch {
@@ -193,7 +194,7 @@ export default function App() {
               const tab = window.open('', '_blank');
               try {
                 await new Promise((r) => setTimeout(r, 30));
-                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined });
+                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, progress: { portal: !!lead, plans: !!uplift } });
                 const { url } = await renderReport({ html });
                 if (tab) tab.location.href = url; else window.location.href = url;
                 toast.success('Report ready — next, Schedule 15-min Chat'); setReportDone(true);

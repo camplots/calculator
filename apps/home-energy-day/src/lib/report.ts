@@ -269,6 +269,17 @@ ul { margin: 4px 0 8px; padding-left: 18px; } li { margin: 3px 0; }
 .mom b { display: block; font-size: 12pt; letter-spacing: -.01em; } .mom span { font-size: 8.2pt; color: #475569; line-height: 1.25; display: block; }
 .chk { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .chk > div { flex: 1 1 45%; display: flex; gap: 9px; align-items: flex-start; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; break-inside: avoid; page-break-inside: avoid; }
 .chk .n { flex: none; width: 21px; height: 21px; border-radius: 50%; background: ${C.orange}; color: #fff; font-size: 9pt; font-weight: 800; text-align: center; line-height: 21px; } .chk b { display: block; font-size: 9.5pt; } .chk span { font-size: 8.6pt; color: #475569; line-height: 1.3; }
+.chk .n.ok { background: ${C.green}; }
+.jr { margin: 10px 0 6px; padding: 10px 10px 9px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fffaf2; }
+.jr .jh { display: flex; justify-content: space-between; align-items: baseline; font-size: 8.4pt; color: #64748b; } .jr .jh b { font-size: 9.5pt; color: ${C.navy}; }
+.jr .row { display: flex; margin-top: 10px; }
+.jr .st { flex: 1; position: relative; text-align: center; padding: 0 3px; }
+.jr .st::before { content: ''; position: absolute; top: 10px; left: -50%; width: 100%; height: 3px; background: #e2e8f0; }
+.jr .st:first-child::before { display: none; } .jr .st.done::before, .jr .st.now::before { background: ${C.green}; }
+.jr .dot { position: relative; z-index: 2; width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; background: #fff; border: 2px solid #cbd5e1; color: #94a3b8; font-size: 9pt; font-weight: 800; line-height: 18px; }
+.jr .st.done .dot { background: ${C.green}; border-color: ${C.green}; color: #fff; } .jr .st.now .dot { background: ${C.orange}; border-color: ${C.orange}; color: #fff; }
+.jr .lb { margin-top: 5px; font-size: 7.8pt; font-weight: 800; line-height: 1.2; color: ${C.navy}; } .jr .sb { margin-top: 2px; font-size: 7.2pt; line-height: 1.2; color: #64748b; }
+.jr .st.now .sb { color: #c2410c; font-weight: 700; } .jr .st.done .sb { color: #047857; font-weight: 700; }
 .plans { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; } .plans span { padding: 3px 10px; border-radius: 999px; font-size: 8.4pt; font-weight: 700; border: 1.5px solid ${C.navy}; background: #fff; } .plans span.now { background: ${C.yellow}; }
 .dband { margin: 18px 0 8px; padding: 10px 16px; border-radius: 12px; background: ${C.navy}; color: #fff; break-after: avoid; page-break-after: avoid; border-bottom: 4px solid ${C.orange}; } .dband b { font-size: 14pt; display: block; } .dband span { font-size: 9pt; color: #cbd5e1; }
 `;
@@ -298,11 +309,12 @@ const WEB_CSS = `
   td, th { padding: 4px 5px; }
   .hb { flex-wrap: wrap; row-gap: 2px; } .hb .lab { width: 100%; } .hb .trk { flex: 1 1 50%; } .hb .pl { width: auto; }
   .comp { flex-direction: column; } .chk > div { flex-basis: 100%; }
+  .jr .row { flex-wrap: wrap; row-gap: 12px; } .jr .st { flex: 1 1 33%; } .jr .st::before { display: none; } .jr .jh { flex-direction: column; }
   .hv { font-size: 17pt; }
 }
 `;
 
-export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string }, mode: 'pdf' | 'web' = 'pdf') {
+export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; plans?: boolean; brands?: boolean } }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
   // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
   const chatUrl = p.chatUrl ?? chatBookingUrl();
@@ -470,6 +482,30 @@ ${hbars([{ label: 'Today', v: A.baseline.cost, color: C.slate, text: dollars(A.b
 ${sources(A)}`}
 ${cta()}
 </section>`);
+
+  // your journey: the six stages from this report to an installer introduction (the Portal tracks the same six, live)
+  const prog = p.progress ?? {};
+  const journey = [
+    { label: 'Portal Generation', done: !!prog.portal, note: prog.portal ? 'Done' : 'Unlock your Portal', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
+    { label: 'Energy Plans applied', done: !!prog.plans, note: prog.plans ? 'Done' : 'Compared in your Portal', text: 'Your usage is run against real electricity plans, including battery-friendly ones, to see what each would change.' },
+    { label: 'Battery Brands considered', done: !!prog.brands, note: prog.brands ? 'Done' : 'Chosen in your Portal', text: 'You choose the battery brands you would like priced, so the quotes you get back are for brands you actually want.' },
+    { label: 'Complete Report', done: true, note: 'This report', text: 'Your bill, your energy profile, the recommended system and what it is worth over ten years.' },
+    { label: 'Request Installer Introduction / schedule 15-min Chat', done: false, note: 'Next: book a time', text: 'A 15-minute chat turns these figures into a recommendation, and is where you ask to be introduced to an installer.' },
+    { label: 'Introduced to a Watts Better installer partner', done: false, note: 'After your chat', text: 'We introduce you to an installer from the Watts Better network, with an independent inspection of the install.' },
+  ];
+  const jrDone = journey.filter((j) => j.done).length;
+  const jrNow = journey.findIndex((j) => !j.done);
+  const tick = '✓';
+  const jdot = (j: { done: boolean }, i: number) => (j.done ? tick : String(i + 1));
+  const jcls = (j: { done: boolean }, i: number) => (j.done ? 'st done' : i === jrNow ? 'st now' : 'st');
+  const jrCards = journey.map((j, i) => '<div><div class="n' + (j.done ? ' ok' : '') + '">' + jdot(j, i) + '</div><div><b>' + j.label + '</b><span>' + j.text + '</span></div></div>').join('');
+  const jrStrip = journey.map((j, i) => '<div class="' + jcls(j, i) + '"><div class="dot">' + jdot(j, i) + '</div><div class="lb">' + j.label + '</div><div class="sb">' + j.note + '</div></div>').join('');
+  const jrLead = p.portalUrl ? '<a href="' + attr(p.portalUrl) + '">Your Portal</a> shows where you are in real time.' : 'Your Portal shows where you are in real time.';
+  const jrHead = '<b>' + jrDone + ' of ' + journey.length + ' stages done</b><span>Your Portal keeps this up to date</span>';
+  pages.push(section(h2('Your journey with Watts Better', C.orange)
+    + '<p class="lead">Six stages take you from this report to being introduced to an installer in the Watts Better network. ' + jrLead + '</p>'
+    + '<div class="jr keep"><div class="jh">' + jrHead + '</div><div class="row">' + jrStrip + '</div></div>'
+    + '<div class="chk">' + jrCards + '</div>'));
 
   // where you start
   pages.push(section(`${h2('Where you’re starting from', C.rose)}
