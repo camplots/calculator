@@ -487,10 +487,10 @@ ${cta()}
   const prog = p.progress ?? {};
   const journey = [
     { label: 'Portal Generation', done: !!prog.portal, note: prog.portal ? 'Done' : 'Unlock your Portal', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
-    { label: 'Energy Plans applied', done: !!prog.plans, note: prog.plans ? 'Done' : 'Compared in your Portal', text: 'Your usage is run against real electricity plans, including battery-friendly ones, to see what each would change.' },
-    { label: 'Battery Brands considered', done: !!prog.brands, note: prog.brands ? 'Done' : 'Chosen in your Portal', text: 'You choose the battery brands you would like priced, so the quotes you get back are for brands you actually want.' },
+    { label: 'Energy Plans applied', done: prog.plans ?? true, note: (prog.plans ?? true) ? 'Done' : 'Compared in your Portal', text: 'Your electricity plan (rates, usage and time-of-use hours) is applied to every figure in this report. Your Portal goes further and compares battery-friendly plans.' },
+    { label: 'Battery Brands considered', done: !!prog.brands, note: prog.brands ? 'Done' : 'Shortlisted with you', text: 'Battery brands are shortlisted with you, so the pricing you get back is for brands you would actually choose.' },
     { label: 'Complete Report', done: true, note: 'This report', text: 'Your bill, your energy profile, the recommended system and what it is worth over ten years.' },
-    { label: 'Request Installer Introduction / schedule 15-min Chat', done: false, note: 'Next: book a time', text: 'A 15-minute chat turns these figures into a recommendation, and is where you ask to be introduced to an installer.' },
+    { label: 'Requesting Installer Introduction / schedule 15-min Chat', done: false, note: 'Next: book a time', text: 'A 15-minute chat turns these figures into a recommendation. You can also ask, from your Portal, to be introduced to an installer.' },
     { label: 'Introduced to a Watts Better installer partner', done: false, note: 'After your chat', text: 'We introduce you to an installer from the Watts Better network, with an independent inspection of the install.' },
   ];
   const jrDone = journey.filter((j) => j.done).length;
