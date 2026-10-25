@@ -325,6 +325,8 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const t = bill.tariff;
   const days = Math.max(1, bill.days);
   const pc = calib.totals;
+  // the controlled load is on its own circuit, outside the simulated main-meter day: add it back to the totals so they match the bill
+  const clDay = bill.controlled && bill.controlled.kWh > 0 ? bill.controlled.kWh / days : 0;
   const night = nightUse(home);
   const peakRate = t.mode === 'flat' ? t.flat : t.peak;
   const date = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -517,12 +519,12 @@ ${t.mode === 'tou' ? `<div class="small" style="margin-top:6px">Peak power costs
 <h3>A typical day at home</h3>
 ${lineChart([{ values: calib.steps.map((s) => s.load), color: C.ink, label: 'Home use', fill: true }, ...(bill.existingPv > 0 ? [{ values: calib.steps.map((s) => s.pv), color: C.sun, label: 'Your existing solar', fill: true }] : [])], calib.steps.map(stepTicks), 'kW', bands)}
 ${tiles([
-    hero('Home uses', `${n1(pc.load)}<small> kWh/day</small>`, C.navy),
-    hero('Bought from grid', `${n1(pc.gridHome)}<small> kWh/day</small>`, C.slate),
+    hero('Home uses', `${n1(pc.load + clDay)}<small> kWh/day</small>`, C.navy, clDay > 0 ? `incl. ${n1(clDay)} controlled load` : ''),
+    hero('Bought from grid', `${n1(pc.gridHome + clDay)}<small> kWh/day</small>`, C.slate, clDay > 0 ? `incl. ${n1(clDay)} controlled load` : ''),
     hero('Used 3pm–7am', `${pct((night / Math.max(0.1, pc.load)) * 100)}`, C.rose, `${n1(night)} kWh · little solar then`),
     bill.existingPv > 0 ? hero('Exported', `${n1(pc.exportE)}<small> kWh/day</small>`, C.sun, `earns just ${t.feedIn}c`) : hero('Peak rate', `${peakRate}c`, C.sun, 'per kWh'),
   ])}
-<p class="small muted">Rebuilt from the bill figures you entered, so the same kWh in each time bracket${bill.existingPv > 0 ? ' and the same exports' : ''} cost the same. Every result is tested against this day.</p>`, false));
+<p class="small muted">Rebuilt from the bill figures you entered, so the same kWh in each time bracket${bill.existingPv > 0 ? ' and the same exports' : ''} cost the same. Every result is tested against this day.${clDay > 0 ? ` The curve is your main meter: your controlled load (${n1(clDay)} kWh a day) is on its own circuit and tariff, so it is in the totals above but not in the hour-by-hour picture.` : ''}</p>`, false));
 
   // a controlled load: what it is, what the customer chose, and what a daytime timer changes
   const clWords = controlledWords(cur.tariff);

@@ -48,6 +48,13 @@ export const withTimer = (t: Tariff, timer: boolean): Tariff => (t.controlled &&
 /** What the controlled load costs a day on its own tariff (energy + its supply charge), in dollars. */
 export const clTariffDay = (t: Tariff) => (t.controlled && t.controlled.kWhPerDay > 0 ? (t.controlled.kWhPerDay * t.controlled.rate + t.controlled.supply) / 100 : 0);
 
+/**
+ * kWh a day the controlled load uses on its own circuit, outside the simulated home use (the simulated load is the main meter only).
+ * Zero when there is no controlled load, or once it is on a daytime timer, because it is then already part of the home's use.
+ * Add it to the simulated figures wherever the whole home's daily use is shown, so the total matches the bill.
+ */
+export const clOutsideKwh = (t: Tariff) => (t.controlled && !t.controlled.timer && t.controlled.kWhPerDay > 0 ? t.controlled.kWhPerDay : 0);
+
 /** When the daytime timer runs and how hard it draws: the energy is spread evenly across a window of at least 4 hours centred on the middle of the day (longer if the element couldn't deliver it in 4). */
 export function clWindow(t: Tariff): { from: number; to: number; kw: number } | null {
   const c = t.controlled;

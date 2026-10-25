@@ -108,12 +108,11 @@ export default function App() {
   };
   const openPortal = () => { setIntent('portal'); setUnlockOpen(true); };
   /**
-   * "Schedule 15-min Chat" from anywhere. A visitor who already has a Portal goes straight to the booking page (their link names their
-   * own Portal, so the time shows there). One who doesn't gets the Portal created first, then the booking page — never a chat booked
-   * with no lead or Portal behind it.
+   * "Schedule 15-min Chat" from anywhere: the calendar opens first. A visitor who already has a Portal just picks a time and confirms.
+   * One who doesn't picks a time, then confirms their details, and the lead, the Portal and the booking are all made together, so a chat is
+   * never booked with no lead or Portal behind it. The last screen confirms the time and opens the Portal.
    */
   const scheduleChat = (o?: Option, tariff?: Tariff, p?: Prices) => {
-    if (lead) { window.open(lead.bookingUrl, '_blank', 'noopener'); return; }
     if (p) setPrices(p);
     if (!chosen && o && tariff) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
     setIntent('chat');
@@ -206,9 +205,9 @@ export default function App() {
         )}
 
         {stage === 4 && chosen && (
-          <PlanStage lead={lead} uplift={uplift} pending={!uplift} onUnlock={openPortal} onBack={() => go(3)} />
+          <PlanStage lead={lead} uplift={uplift} pending={!uplift} onUnlock={openPortal} onSchedule={() => scheduleChat()} onBack={() => go(3)} />
         )}
-        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} onLead={setLead} getPayload={leadPayload} />}
+        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} lead={lead} onLead={setLead} getPayload={leadPayload} />}
 
         {stage < 3 && (
           <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t-4 border-[#13204b] sm:border-0 bg-[#c9e8ff] sm:bg-transparent px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">

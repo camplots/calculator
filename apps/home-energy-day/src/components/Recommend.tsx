@@ -96,7 +96,7 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
   onExplore: (o: Option, t: Tariff, p: Prices) => void;
   /** The visitor tapped "Unlock my Portal"; the best system on their plan is passed so it can be saved with them. */
   onUnlock: (o: Option, t: Tariff, p: Prices) => void;
-  /** The visitor tapped "Schedule 15-min Chat" without a Portal yet: their details and Portal are taken first, then the booking page opens. */
+  /** The visitor tapped "Schedule 15-min Chat": the calendar opens first, then their details (if they haven't given them) and the Portal opens when it's booked. */
   onSchedule: (o: Option, t: Tariff, p: Prices) => void;
   /** How much better the preview plan looks, for the plan stage to show too. */
   onPreview: (u: Uplift | null) => void;
@@ -155,7 +155,7 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
           : <Results r={a} onPick={(o) => setPending({ o, t: home.tariff })} />}
       </section>
 
-      {a && !busy && <UpliftTeaser u={uplift} pending={!uplift} lead={lead} onUnlock={() => onUnlock(a.best, home.tariff, prices)} />}
+      {a && !busy && <UpliftTeaser u={uplift} pending={!uplift} lead={lead} onUnlock={() => onUnlock(a.best, home.tariff, prices)} onSchedule={() => onSchedule(a.best, home.tariff, prices)} />}
 
       <Dialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <DialogContent className="max-w-lg">
@@ -169,13 +169,9 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
           </Button>
           <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 space-y-2.5 text-[#13204b]">
             <p className="text-sm"><b>Prefer to talk it through?</b> Go through your options in detail with a 15-minute chat.</p>
-            {lead
-              ? <Button asChild variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80">
-                  <a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a>
-                </Button>
-              : <Button variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80" onClick={() => { if (pending) onSchedule(pending.o, pending.t, prices); setPending(null); }}>
-                  <CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat
-                </Button>}
+            <Button variant="outline" className="w-full bg-white border-[#13204b] text-[#13204b] hover:bg-white/80" onClick={() => { if (pending) onSchedule(pending.o, pending.t, prices); setPending(null); }}>
+              <CalendarCheck className="w-4 h-4 mr-1.5" />{lead?.chatAt ? 'View my booked chat' : 'Schedule 15-min Chat'}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

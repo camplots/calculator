@@ -68,7 +68,7 @@ function Feature({ icon: Icon, title, body, unlocked }: { icon: LucideIcon; titl
 }
 
 /** Stage 5: the electricity plan. Everything before this was modelled on the visitor's own plan; here we explain that batteries connect to different plans, and unlock the rest. */
-export default function PlanStage({ lead, uplift, pending, onUnlock, onBack }: { lead: Lead | null; uplift: Uplift | null; pending: boolean; onUnlock: () => void; onBack: () => void }) {
+export default function PlanStage({ lead, uplift, pending, onUnlock, onSchedule, onBack }: { lead: Lead | null; uplift: Uplift | null; pending: boolean; onUnlock: () => void; onSchedule: () => void; onBack: () => void }) {
   return (
     <div className="space-y-5 sm:space-y-6 pb-8">
       <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[5px_5px_0_#13204b] p-4 sm:p-5 flex gap-3">
@@ -83,14 +83,15 @@ export default function PlanStage({ lead, uplift, pending, onUnlock, onBack }: {
 
       <p className="text-xs sm:text-sm text-[#13204b]/75 flex gap-2 rounded-xl border-2 border-dashed border-[#13204b]/40 p-3"><Info className="w-4 h-4 shrink-0 mt-0.5" /><span>A battery can only be linked to one of these at a time, and whether it connects depends on the exact battery model, inverter and software version, so a brand being on a list isn’t a guarantee. Your Portal checks this for you.</span></p>
 
-      <UpliftTeaser u={uplift} pending={pending} lead={lead} onUnlock={onUnlock} />
+      {/* the buttons (Portal and 15-min Chat) live in the one card further down, so they are offered once on this page */}
+      <UpliftTeaser u={uplift} pending={pending} lead={lead} onUnlock={onUnlock} hideCta />
 
       <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
         <Feature icon={Layers} title="Battery comparison" unlocked={!!lead} body="Compare battery brands and models side by side, and see which plans each one can connect to." />
         <Feature icon={TrendingUp} title="Your full solution" unlocked={!!lead} body="Your system re-sized and re-costed for the plan and battery you choose, with rebates, your installer and your existing set-up all taken into account." />
       </div>
 
-      <PortalPanel lead={lead} onOpen={onUnlock} />
+      <PortalPanel lead={lead} onOpen={onUnlock} onSchedule={onSchedule} />
 
       <div className="flex"><Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="w-4 h-4 mr-1" />Back to your day</Button></div>
       <p className="text-[11px] text-[#13204b]/60">Plans, rates and which batteries connect to them change often. Confirm with the retailer and battery maker before signing up.</p>

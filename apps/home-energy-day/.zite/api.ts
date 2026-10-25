@@ -2,12 +2,24 @@
 
 import { createCaller } from 'zitejs/caller';
 
+import type { default as _BookChatEp } from '../src/api/bookChat';
+import type { default as _ChatSlotsEp } from '../src/api/chatSlots';
 import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVerified';
 import type { default as _CreateLeadEp } from '../src/api/createLead';
 import type { default as _ParseBillEp } from '../src/api/parseBill';
 import type { default as _RenderReportEp } from '../src/api/renderReport';
 import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
 import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
+
+type _BookChatCfg = typeof _BookChatEp;
+export type BookChatInputType = NonNullable<_BookChatCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_BookChatCfg['execute']>[0]['input'];
+export type BookChatOutputType = Awaited<ReturnType<_BookChatCfg['execute']>>;
+export const bookChat = createCaller<BookChatInputType, BookChatOutputType>('bookChat');
+
+type _ChatSlotsCfg = typeof _ChatSlotsEp;
+export type ChatSlotsInputType = NonNullable<_ChatSlotsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ChatSlotsCfg['execute']>[0]['input'];
+export type ChatSlotsOutputType = Awaited<ReturnType<_ChatSlotsCfg['execute']>>;
+export const chatSlots = createCaller<ChatSlotsInputType, ChatSlotsOutputType>('chatSlots');
 
 type _CheckEmailVerifiedCfg = typeof _CheckEmailVerifiedEp;
 export type CheckEmailVerifiedInputType = NonNullable<_CheckEmailVerifiedCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckEmailVerifiedCfg['execute']>[0]['input'];
@@ -41,6 +53,8 @@ export const verifyEmailCode = createCaller<VerifyEmailCodeInputType, VerifyEmai
 
 
 export const api = {
+  bookChat,
+  chatSlots,
   checkEmailVerified,
   createLead,
   parseBill,

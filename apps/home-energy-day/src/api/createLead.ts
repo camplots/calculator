@@ -65,6 +65,8 @@ export default createEndpoint({
     leadId: z.string(),
     duplicate: z.boolean(),
     portalUrl: z.string().nullable(),
+    /** The Portal's own token, so a chat booked straight afterwards joins this exact lead. */
+    portalToken: z.string().nullable(),
     reportUrl: z.string().nullable(),
     emailSent: z.boolean(),
     bookingUrl: z.string(),
@@ -101,7 +103,7 @@ export default createEndpoint({
     }
 
     const notes = [
-      ...(input.scheduledChat ? ['REQUESTED A 15-MIN CHAT: chose to schedule a chat; their Portal was created first and the booking page opens against it.', ...(input.chatQuestions ? [`QUESTIONS FOR THE CHAT: ${input.chatQuestions}`] : []), ''] : []),
+      ...(input.scheduledChat ? ['REQUESTED A 15-MIN CHAT: chose a time first, then confirmed their details; their Portal was created and the chat booked against it straight away (check the calendar).', ...(input.chatQuestions ? [`QUESTIONS FOR THE CHAT: ${input.chatQuestions}`] : []), ''] : []),
       input.notes,
       '',
       reportUrl ? `REPORT (PDF): ${reportUrl}` : 'REPORT: could not be generated at the time',
@@ -149,6 +151,7 @@ export default createEndpoint({
       leadId: data.leadId,
       duplicate: !!data.duplicate,
       portalUrl: data.portalUrl || null,
+      portalToken: portalToken || null,
       reportUrl,
       emailSent: !!data.emailSent,
       bookingUrl,

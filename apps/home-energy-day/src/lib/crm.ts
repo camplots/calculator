@@ -44,7 +44,8 @@ export function buildLeadEnergy(p: { bill: Bill; calib: Calibration; rec: Settin
   const flatRate = fin(t.flat / 100, 4);
   const hasPv = bill.existingPv > 0;
   return {
-    dailyUsageKwh: fin(calib.totals.load),
+    // the whole home's daily use, as the bill's average daily use: the main meter plus any controlled load on its own circuit
+    dailyUsageKwh: fin(calib.totals.load + (bill.controlled && bill.controlled.kWh > 0 ? bill.controlled.kWh / days : 0)),
     quarterlyBill: fin((b.total / days) * 91, 0),
     tariffType: tou ? ('TOU' as const) : ('Flat' as const),
     ...(tou ? { peakUsageKwh: perDay('peak'), shoulderUsageKwh: perDay('shoulder'), offPeakUsageKwh: perDay('offpeak') } : {}),
@@ -105,6 +106,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
   const b = billLines(bill);
   const days = Math.max(1, bill.days);
   const pc = calib.totals;
+  const clKwhDay = bill.controlled && bill.controlled.kWh > 0 ? bill.controlled.kWh / days : 0; // on its own circuit, outside the simulated day
   const tweaked = JSON.stringify(cfg(rec)) !== JSON.stringify(cfg(cur)) || rec.existingPv !== cur.existingPv || JSON.stringify(rec.tariff) !== JSON.stringify(cur.tariff);
   const usage = b.lines.map((l) => `${PERIOD_META[l.key].label} ${Math.round(l.kWh)} kWh @ ${l.rate}c`).join(', ');
   const lines = [
@@ -123,7 +125,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
     bill.existingPv > 0 ? `- Existing solar ${n1(bill.existingPv)} kW · exported ${Math.round(bill.exported)} kWh @ ${t.feedIn}c/kWh` : '- No existing solar',
     '',
     'ENERGY PROFILE (typical day, replicated from the bill)',
-    `- Home uses ${n1(pc.load)} kWh/day: ${n1(pc.gridHome)} from the grid, ${n1(pc.sunHome)} from existing solar; exports ${n1(pc.exportE)} kWh/day`,
+    `- Home uses ${n1(pc.load + clKwhDay)} kWh/day${clKwhDay > 0 ? ` (${n1(pc.load)} main meter + ${n1(clKwhDay)} controlled load)` : ''}: ${n1(pc.gridHome + clKwhDay)} from the grid${clKwhDay > 0 ? ' (including the controlled load)' : ''}, ${n1(pc.sunHome)} from existing solar; exports ${n1(pc.exportE)} kWh/day`,
     `- Evening and overnight use (3pm–7am): ${n1(nightUse(home))} kWh/day`,
     `- Current electricity cost: about ${dollars((b.total / days) * 365)} a year`,
     '',

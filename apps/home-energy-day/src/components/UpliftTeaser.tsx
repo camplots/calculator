@@ -3,6 +3,7 @@ import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Uplift, upliftText } from '../lib/plans';
 import type { Lead } from './PortalPanel';
+import { slotShort } from './ChatTimePicker';
 
 /** Stand-in figures for the blurred strip. They are never the visitor's real numbers, so nothing is hidden behind the blur. */
 const PLACEHOLDER: [string, string][] = [
@@ -25,7 +26,13 @@ function Bar({ label, v, color, strong }: { label: string; v: number; color: str
  * Shown with the first solutions and again at the plan stage. It says how much better the results could be with the right plan
  * and battery, and blurs everything specific: the numbers, the plan and the battery all sit behind the visitor's Portal.
  */
-export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift | null; pending: boolean; lead: Lead | null; onUnlock: () => void }) {
+export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, hideCta }: {
+  u: Uplift | null; pending: boolean; lead: Lead | null; onUnlock: () => void;
+  /** Schedule the 15-min Chat (the calendar opens first). */
+  onSchedule?: () => void;
+  /** Leave out the buttons: the page already has one card that holds them (the plan stage's Portal card), so they aren't offered twice. */
+  hideCta?: boolean;
+}) {
   const unlocked = !!lead;
   const cta = unlocked
     ? (
@@ -33,7 +40,9 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift
         {lead.portalUrl
           ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
           : <p className="text-sm font-semibold self-center">Your Portal is being set up — we’ll email you when it’s ready.</p>}
-        <Button asChild variant="outline" className="w-full sm:w-auto bg-white"><a href={lead.bookingUrl} target="_blank" rel="noopener noreferrer"><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</a></Button>
+        {lead.chatAt
+          ? <span className="inline-flex items-center justify-center gap-1.5 rounded-md border-2 border-[#13204b] bg-white px-3 py-2 text-sm font-bold"><CalendarCheck className="w-4 h-4" />Chat booked: {slotShort(lead.chatAt)}</span>
+          : onSchedule && <Button variant="outline" className="w-full sm:w-auto bg-white" onClick={onSchedule}><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</Button>}
       </div>
     )
     : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Unlock my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>;
@@ -92,10 +101,12 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock }: { u: Uplift
         <div className="rounded-xl border-2 border-[#13204b]/40 bg-white/70 p-3.5 text-sm">On a battery-friendly plan your numbers look much the same as they do today. The right battery and plan can still matter for your home, and your Portal compares real options side by side.</div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        {cta}
-        <p className="text-xs text-[#13204b]/70">{unlocked ? 'The battery comparison and your full solution are in your Portal. A 15-min Chat is the quickest way to turn them into a recommendation.' : 'Unlocks the battery comparison and your full solution. Schedule a 15-min Chat when you sign up for the best result.'}</p>
-      </div>
+      {!hideCta && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          {cta}
+          <p className="text-xs text-[#13204b]/70">{unlocked ? 'The battery comparison and your full solution are in your Portal. A 15-min Chat is the quickest way to turn them into a recommendation.' : 'Unlocks the battery comparison and your full solution. Schedule a 15-min Chat when you sign up for the best result.'}</p>
+        </div>
+      )}
       <p className="text-[11px] text-[#13204b]/60">Preview based on a battery-friendly plan with $0 power in the middle of the day. Real plans, batteries and prices differ; this is an estimate, not a quote.</p>
     </section>
   );
