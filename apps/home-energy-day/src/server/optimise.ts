@@ -1,21 +1,10 @@
-import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
+import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from '../lib/sim';
+import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
+export type { Prices, Home, Year, Config, Option, PickKey, Pick };
+export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
-export type Prices = { solarPerKw: number; battPerKwh: number; inverterPerKw: number; escalation: number; usageGrowth: number; panelW: number };
 export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 1100, inverterPerKw: 250, escalation: 3, usageGrowth: 2, panelW: 475 };
-export type Home = { existingPv: number; existingBatt: number; loadScale: number[]; tariff: Tariff };
 
-/** Smallest new solar system we'll recommend (kW). Systems are built from whole panels, so with 475 W panels this is 8 panels (3.8 kW). */
-export const MIN_NEW_PV = 3.6;
-/** Usable battery sizes (kWh) we recommend: 9.6–25.6 in 3.2 kWh steps, plus 16–48 in 8 kWh steps — together they give finer sizing at the small end and still reach 48 kWh. */
-export const BATTERY_SIZES = [9.6, 12.8, 16, 19.2, 22.4, 24, 25.6, 32, 40, 48];
-/** In 3-phase homes, batteries over this size step up to a 20 kW inverter. */
-export const THREE_PHASE_CAP = 24;
-
-/** Inverter for a battery size: 10 kW on single-phase; 3-phase steps up to 20 kW above 24 kWh. (No battery: size doesn't matter.) */
-export const inverterFor = (cap: number, threePhase: boolean) => (cap <= 0 ? 5 : threePhase && cap > THREE_PHASE_CAP + 1e-6 ? 20 : 10);
-
-/** Panel size in kW. */
-export const panelKw = (p: Prices) => Math.max(0.1, p.panelW / 1000);
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
 export function pvSizes(existingPv: number, p: Prices, hasBattery: boolean): number[] {
@@ -29,9 +18,6 @@ export function neighbourCaps(cap: number) {
   const sizes = [0, ...BATTERY_SIZES];
   return { lower: [...sizes].reverse().find((c) => c < cap - 1e-6), higher: sizes.find((c) => c > cap + 1e-6) };
 }
-export const fmtKw = (v: number) => `${+v.toFixed(2)}`;
-/** Typical warranty: at least 70% of capacity after 10 years. */
-export const WARRANTY_HEALTH = 0.7;
 const CAL_FADE = 0.01; // %/yr lost to age alone
 const CYCLE_FADE = 0.02 / 365; // per full cycle — 1 cycle/day reaches the 70% warranty floor at 10 years
 const PANEL_WEAR = 0.995; // panels lose ~0.5%/yr
@@ -42,10 +28,6 @@ export function batteryHealth(cyclesYr: number, years: number) {
   return Math.max(WARRANTY_HEALTH, 1 - years * (CAL_FADE + cyclesYr * CYCLE_FADE));
 }
 
-export type Year = {
-  cost: number; selfPct: number; gridChargeKwh: number; gridChargeCost: number;
-  peakKwh: number; fillSeasons: number; winterSelfPct: number; battKwh: number;
-};
 
 /** Each season is one average day (the season's average solar, spread across the day by that season's shape).
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
@@ -73,11 +55,6 @@ export function annual(s: Settings): Year {
   return y;
 }
 
-export type Config = { newPv: number; cap: number; inverter: number; gridCharge: boolean; exportLimit?: number; threePhase?: boolean };
-export type Option = Year & Config & {
-  panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
-  cyclesYr: number; health10: number; years: number[]; cost10: number;
-};
 type Baselines = { y1: Year; y10: Year };
 
 const baseSettings = (h: Home, tariff: Tariff): Settings =>
@@ -163,9 +140,6 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
   return { yearly: on.yearlySaving - off.yearlySaving, ten: on.tenYear - off.tenYear };
 }
 
-export type PickKey = 'payback' | 'independence' | 'roi';
-/** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
-export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {

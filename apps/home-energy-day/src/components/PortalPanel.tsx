@@ -48,7 +48,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
   /** The visitor's saved details and Portal, once they have them. */
   lead: Lead | null;
   onLead: (l: Lead) => void;
-  getPayload: () => { notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution'] };
+  getPayload: () => Promise<{ notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution'] }>;
 }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
   const [questions, setQuestions] = useState('');
@@ -91,7 +91,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
   const save = async (proof: string) => {
     setStep('saving');
     try {
-      const { notes, reportHtml, energy, solution } = getPayload();
+      const { notes, reportHtml, energy, solution } = await getPayload();
       const r = await createLead({
         ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml,
         ...(mode === 'chat' ? { scheduledChat: true, chatQuestions: questions.trim() || undefined } : {}),

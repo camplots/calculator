@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon } from 'lucide-react';
 import CompareReport from './CompareReport';
-import { Home, Prices, fmtKw, panelKw, timerValue } from '../lib/optimise';
+import { Home, Prices, Uplift, panelKw } from '../lib/types';
+import { useDebounce } from 'use-debounce';
+import { timerWorth as fetchTimerWorth } from 'zitejs/api';
 import ControlledLoadCard, { configOf } from './ControlledLoad';
 import { Slider } from './TouchSlider';
 import { Button } from '@project/components/ui/button';
@@ -15,7 +17,7 @@ import { Timeline, CostCard, FitCard } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
 import type { Lead } from './PortalPanel';
-import type { Uplift } from '../lib/plans';
+
 import DetailCard, { liveSentence } from './DetailCard';
 import { DT, STEPS, Settings, fmtTime, milestones, simulate, totalsUpTo } from '../lib/sim';
 
@@ -93,7 +95,15 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const day = useMemo(() => totalsUpTo(steps, STEPS - 1, s.tariff), [steps, s.tariff]);
   const stages = useMemo(() => milestones(steps, s.cap, s.tariff), [steps, s.cap, s.tariff]);
   // what a daytime timer for the controlled load is worth with the system on screen
-  const timerWorth = useMemo(() => (s.tariff.controlled ? timerValue(home, prices, configOf(s), s.tariff).yearly : null), [s, home, prices]);
+  const [timerWorth, setTimerWorth] = useState<number | null>(null);
+  const [settled] = useDebounce(s, 400);
+  useEffect(() => {
+    if (!settled.tariff.controlled) { setTimerWorth(null); return; }
+    let live = true;
+    setTimerWorth(null);
+    fetchTimerWorth({ home, prices, system: configOf(settled), tariff: settled.tariff }).then((r) => { if (live) setTimerWorth(r.yearly); }).catch(() => {});
+    return () => { live = false; };
+  }, [settled, home, prices]);
 
   useEffect(() => {
     if (!playing || flow) return;

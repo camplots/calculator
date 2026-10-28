@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarCheck, ExternalLink, Loader2, Lock, TrendingUp, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
-import { Uplift, upliftText } from '../lib/plans';
+import { Uplift, upliftText } from '../lib/types';
 import type { Lead } from './PortalPanel';
 import { slotShort } from './ChatTimePicker';
 

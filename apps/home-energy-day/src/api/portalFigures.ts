@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { DEFAULT_PRICES, Home, Prices, annual, baselines, costOf, inverterFor, optimise, panelKw, project } from '../lib/optimise';
+import { DEFAULT_PRICES, Home, Prices, annual, baselines, costOf, inverterFor, optimise, panelKw, project } from '../server/optimise';
 import { Settings, Tariff } from '../lib/sim';
-import { PREVIEW_PLAN, previewTariff } from '../lib/plans';
+import { PREVIEW_PLAN, previewTariff } from '../server/plans';
 
 /**
  * The planner's own engine, run for the visitor's Portal (the Watts Better CRM calls this). Given what the planner saved for the

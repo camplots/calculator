@@ -5,6 +5,10 @@ declare namespace NodeJS {
   interface ProcessEnv {
     /** Public URL of the current app. */
     ZITE_APP_URL: string;
+    /** openai access token (openai) */
+    ZITE_OPENAI_ACCESS_TOKEN: string;
+    /** API key for CRM */
+    ZITE_CRM_API_KEY: string;
     [key: string]: string | undefined;
   }
 }

@@ -1,4 +1,4 @@
-import type { Config } from './optimise';
+import type { Config } from './types';
 import { Settings, Tariff, clTariffDay, clWindow, dollars, fmtTime } from './sim';
 
 /** The system part of some settings, which is what a saving is worked out for. */

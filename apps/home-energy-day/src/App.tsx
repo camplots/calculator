@@ -14,11 +14,8 @@ import Explorer from './components/Explorer';
 import { PortalDialog, Lead } from './components/PortalPanel';
 import { Bill, DEFAULT_BILL, billErrors, billLines, calibrate, tariffOf } from './lib/bill';
 import { Settings, Tariff, withTimer } from './lib/sim';
-import { DEFAULT_PRICES, Option, Prices } from './lib/optimise';
-import type { Uplift } from './lib/plans';
-import { buildReport } from './lib/report';
-import { buildLeadNotes, buildLeadEnergy, buildLeadSolution } from './lib/crm';
-import { renderReport } from 'zitejs/api';
+import type { Option, Prices, Uplift } from './lib/types';
+import { renderReport, leadPayload as fetchLeadPayload } from 'zitejs/api';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -56,7 +53,7 @@ export default function App() {
   const [maxStage, setMaxStage] = useState(0);
   const [chosen, setChosen] = useState<Settings | null>(null);
   const [sim, setSim] = useState<Settings | null>(null);
-  const [prices, setPrices] = useState<Prices>(DEFAULT_PRICES);
+  const [prices, setPrices] = useState<Prices | null>(null);
   const [showNote, setShowNote] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportDone, setReportDone] = useState(false);
@@ -88,16 +85,9 @@ export default function App() {
   // a system as the day explorer and the report want it: on the visitor's own plan, battery filled from their own panels
   const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: bill.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
   // everything saved with the visitor's Portal
-  const leadPayload = () => {
-    const rec = chosen!, cur = sim ?? chosen!;
-    return {
-      notes: buildLeadNotes({ bill, calib: calib!, home: home!, prices, rec, cur, uplift }),
-      energy: buildLeadEnergy({ bill, calib: calib!, rec, cur }),
-      solution: buildLeadSolution({ bill, home: home!, prices, rec, uplift }),
-      // the report is saved to the Portal being created right now, so the first stage is already done in the copy they keep
-      reportHtml: buildReport({ bill, calib: calib!, home: home!, prices, rec, cur, progress: { portal: true } }),
-    };
-  };
+  const leadPayload = () => fetchLeadPayload({ bill, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
+  // the report is built on the server from the visitor's figures
+  const reportInput = (mode: 'pdf' | 'web') => ({ bill, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim!, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, hasPortal: !!lead, mode });
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
     setPrices(p);
     if (!chosen) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
@@ -168,18 +158,18 @@ export default function App() {
             setPrices(p); setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
           }} />
         )}
-        {stage === 3 && sim && chosen && home && (
+        {stage === 3 && sim && chosen && home && prices && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
             reportDone={reportDone} billDaily={total / Math.max(1, bill.days)} reportBusy={reportBusy} onSchedule={() => scheduleChat()}
             lead={lead} uplift={uplift} onUnlock={openPortal}
-            onViewReport={() => {
+            onViewReport={async () => {
               // open the tab straight away (inside the tap, so it isn't blocked), then fill it with the report
               const tab = window.open('', '_blank');
               if (!tab) { toast.error('Please allow pop-ups so the report can open in a new tab.'); return; }
               tab.document.write('<!doctype html><title>Watts Better report</title><p style="font-family:sans-serif;padding:24px;color:#1d2140">Preparing your report…</p>');
               try {
-                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, progress: { portal: !!lead } }, 'web');
-                tab.document.open(); tab.document.write(html); tab.document.close();
+                const { html } = await renderReport(reportInput('web'));
+                tab.document.open(); tab.document.write(html ?? ''); tab.document.close();
                 setReportDone(true);
               } catch {
                 tab.close();
@@ -190,9 +180,8 @@ export default function App() {
               setReportBusy(true);
               const tab = window.open('', '_blank');
               try {
-                await new Promise((r) => setTimeout(r, 30));
-                const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, progress: { portal: !!lead } });
-                const { url } = await renderReport({ html });
+                const { url } = await renderReport(reportInput('pdf'));
+                if (!url) throw new Error('No report');
                 if (tab) tab.location.href = url; else window.location.href = url;
                 toast.success('Report ready — next, save your results to your Portal'); setReportDone(true);
               } catch {

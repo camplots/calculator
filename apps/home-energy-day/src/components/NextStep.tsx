@@ -3,7 +3,7 @@ import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import type { Lead } from './PortalPanel';
 import { slotShort } from './ChatTimePicker';
-import { Uplift, upliftText } from '../lib/plans';
+import { Uplift, upliftText } from '../lib/types';
 
 const GETS = [
   'Your report, kept up to date in one place',

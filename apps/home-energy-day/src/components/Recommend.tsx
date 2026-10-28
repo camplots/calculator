@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { recommend, planUplift } from 'zitejs/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Zap, ArrowRight, Loader2, ChevronDown, Star } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { cn } from '@project/components/lib/utils';
-import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, fmtKw, optimise, timerValue } from '../lib/optimise';
+import { Home, Option, Pick as Rec, Prices, Recommendation, THREE_PHASE_CAP, WARRANTY_HEALTH, Uplift, fmtKw } from '../lib/types';
 import ControlledLoadCard from './ControlledLoad';
-import { Uplift, previewTariff, upliftOf } from '../lib/plans';
 import { Tariff, dollars } from '../lib/sim';
 import UpliftTeaser from './UpliftTeaser';
 import type { Lead } from './PortalPanel';
 
-type Result = ReturnType<typeof optimise>;
+type Result = Recommendation;
 export const yrs = (p: number) => (p < 50 ? `${p.toFixed(1)} yrs` : '—');
 
 function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
@@ -131,46 +132,47 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
   /** How much better the preview plan looks, for the plan stage to show too. */
   onPreview: (u: Uplift | null) => void;
 }) {
-  // the planner's standard prices (after rebates); they aren't editable by visitors
-  const prices: Prices = DEFAULT_PRICES;
+  // the planner's standard prices (after rebates) come back from the server with the results; they aren't editable by visitors
+  const [prices, setPrices] = useState<Prices | null>(null);
   const [a, setA] = useState<Result | null>(null);
-  const [b, setB] = useState<Result | null>(null);
+  const [uplift, setUplift] = useState<Uplift | null>(null);
+  const [timerWorth, setTimerWorth] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [threePhase, setThreePhase] = useState<boolean | null>(null);
   const tp = threePhase === true;
 
-  const runA = () => { const p = tp; setBusy(true); setB(null); setTimeout(() => { setA(optimise(home, prices, false, p)); setBusy(false); }, 30); };
-  useEffect(runA, [home, threePhase]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the better-plan preview waits until the visitor's own results are on screen
   useEffect(() => {
-    if (!a) return;
     let live = true;
-    const id = setTimeout(() => { const r = optimise({ ...home, tariff: previewTariff(home.tariff) }, prices, true, tp); if (live) setB(r); }, 80);
-    return () => { live = false; clearTimeout(id); };
-  }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
-  const uplift = useMemo(() => (a && b ? upliftOf(a, b) : null), [a, b]);
-  useEffect(() => { onPreview(uplift); }, [uplift]); // eslint-disable-line react-hooks/exhaustive-deps
+    setBusy(true); setUplift(null); onPreview(null);
+    recommend({ home, threePhase: tp })
+      .then((r) => {
+        if (!live) return;
+        setA(r.result); setPrices(r.prices); setTimerWorth(r.timerWorth); setBusy(false);
+        // the better-plan preview follows once the visitor's own results are on screen
+        return planUplift({ home, threePhase: tp }).then(({ uplift: u }) => { if (live) { setUplift(u); onPreview(u); } });
+      })
+      .catch(() => { if (live) { setBusy(false); toast.error('Couldn’t work out your recommendations. Please try again.'); } });
+    return () => { live = false; };
+  }, [home, threePhase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [pending, setPending] = useState<{ o: Option; t: Tariff } | null>(null);
   const big = (r: Result | null) => !!r && r.picks.some((p) => p.o.cap > THREE_PHASE_CAP + 1e-6);
   const askPhase = threePhase !== null || big(a);
-  // what a daytime timer for the controlled load is worth with the system we'd recommend
-  const timerWorth = useMemo(() => (a && !busy && home.tariff.controlled ? timerValue(home, prices, a.best, home.tariff).yearly : null), [a, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {home.tariff.controlled && <ControlledLoadCard tariff={home.tariff} onChange={onTimer} yearly={timerWorth} />}
+      {home.tariff.controlled && <ControlledLoadCard tariff={home.tariff} onChange={onTimer} yearly={busy ? null : timerWorth} />}
 
       <section>
         <h3 className="font-serif text-lg sm:text-xl font-bold mb-1">Recommended systems</h3>
         <p className="text-sm text-muted-foreground mb-3">On your current electricity plan, with the battery filled from your own panels.</p>
         {askPhase && <ThreePhase value={threePhase} onChange={setThreePhase} />}
-        {busy || !a
+        {busy || !a || !prices
           ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
           : <Results r={a} onPick={(o) => setPending({ o, t: home.tariff })} />}
       </section>
 
-      {a && !busy && <UpliftTeaser u={uplift} pending={!uplift} lead={lead} onUnlock={() => onUnlock(a.best, home.tariff, prices)} onSchedule={() => onSchedule(a.best, home.tariff, prices)} />}
+      {a && prices && !busy && <UpliftTeaser u={uplift} pending={!uplift} lead={lead} onUnlock={() => onUnlock(a.best, home.tariff, prices)} onSchedule={() => onSchedule(a.best, home.tariff, prices)} />}
 
       <Dialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <DialogContent className="max-w-lg">
@@ -179,7 +181,7 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
             <DialogDescription>These are starting-point recommendations.</DialogDescription>
           </DialogHeader>
           <p className="text-sm">A few things can change which system suits your home best: <b>battery brand</b>, <b>choice of installer</b>, <b>compatibility with energy plans</b> and <b>your existing set-up</b> (meter box, switchboard, inverter). These figures use a typical battery price.</p>
-          <Button className="btn-go w-full" onClick={() => { if (pending) onExplore(pending.o, pending.t, prices); setPending(null); }}>
+          <Button className="btn-go w-full" onClick={() => { if (pending && prices) onExplore(pending.o, pending.t, prices); setPending(null); }}>
             Continue to explore <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
           <p className="text-xs text-muted-foreground">Battery brands, plans and real prices come next, in your Portal.</p>

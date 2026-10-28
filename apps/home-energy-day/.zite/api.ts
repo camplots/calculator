@@ -5,12 +5,17 @@ import { createCaller } from 'zitejs/caller';
 import type { default as _BookChatEp } from '../src/api/bookChat';
 import type { default as _ChatSlotsEp } from '../src/api/chatSlots';
 import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVerified';
+import type { default as _CompareSystemsEp } from '../src/api/compareSystems';
 import type { default as _CreateLeadEp } from '../src/api/createLead';
+import type { default as _LeadPayloadEp } from '../src/api/leadPayload';
 import type { default as _ParseBillEp } from '../src/api/parseBill';
+import type { default as _PlanUpliftEp } from '../src/api/planUplift';
 import type { default as _PortalFiguresEp } from '../src/api/portalFigures';
 import type { default as _PortalReportEp } from '../src/api/portalReport';
+import type { default as _RecommendEp } from '../src/api/recommend';
 import type { default as _RenderReportEp } from '../src/api/renderReport';
 import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
+import type { default as _TimerWorthEp } from '../src/api/timerWorth';
 import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
 
 type _BookChatCfg = typeof _BookChatEp;
@@ -28,15 +33,30 @@ export type CheckEmailVerifiedInputType = NonNullable<_CheckEmailVerifiedCfg['in
 export type CheckEmailVerifiedOutputType = Awaited<ReturnType<_CheckEmailVerifiedCfg['execute']>>;
 export const checkEmailVerified = createCaller<CheckEmailVerifiedInputType, CheckEmailVerifiedOutputType>('checkEmailVerified');
 
+type _CompareSystemsCfg = typeof _CompareSystemsEp;
+export type CompareSystemsInputType = NonNullable<_CompareSystemsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CompareSystemsCfg['execute']>[0]['input'];
+export type CompareSystemsOutputType = Awaited<ReturnType<_CompareSystemsCfg['execute']>>;
+export const compareSystems = createCaller<CompareSystemsInputType, CompareSystemsOutputType>('compareSystems');
+
 type _CreateLeadCfg = typeof _CreateLeadEp;
 export type CreateLeadInputType = NonNullable<_CreateLeadCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CreateLeadCfg['execute']>[0]['input'];
 export type CreateLeadOutputType = Awaited<ReturnType<_CreateLeadCfg['execute']>>;
 export const createLead = createCaller<CreateLeadInputType, CreateLeadOutputType>('createLead');
 
+type _LeadPayloadCfg = typeof _LeadPayloadEp;
+export type LeadPayloadInputType = NonNullable<_LeadPayloadCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_LeadPayloadCfg['execute']>[0]['input'];
+export type LeadPayloadOutputType = Awaited<ReturnType<_LeadPayloadCfg['execute']>>;
+export const leadPayload = createCaller<LeadPayloadInputType, LeadPayloadOutputType>('leadPayload');
+
 type _ParseBillCfg = typeof _ParseBillEp;
 export type ParseBillInputType = NonNullable<_ParseBillCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ParseBillCfg['execute']>[0]['input'];
 export type ParseBillOutputType = Awaited<ReturnType<_ParseBillCfg['execute']>>;
 export const parseBill = createCaller<ParseBillInputType, ParseBillOutputType>('parseBill');
+
+type _PlanUpliftCfg = typeof _PlanUpliftEp;
+export type PlanUpliftInputType = NonNullable<_PlanUpliftCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_PlanUpliftCfg['execute']>[0]['input'];
+export type PlanUpliftOutputType = Awaited<ReturnType<_PlanUpliftCfg['execute']>>;
+export const planUplift = createCaller<PlanUpliftInputType, PlanUpliftOutputType>('planUplift');
 
 type _PortalFiguresCfg = typeof _PortalFiguresEp;
 export type PortalFiguresInputType = NonNullable<_PortalFiguresCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_PortalFiguresCfg['execute']>[0]['input'];
@@ -48,6 +68,11 @@ export type PortalReportInputType = NonNullable<_PortalReportCfg['inputSchema']>
 export type PortalReportOutputType = Awaited<ReturnType<_PortalReportCfg['execute']>>;
 export const portalReport = createCaller<PortalReportInputType, PortalReportOutputType>('portalReport');
 
+type _RecommendCfg = typeof _RecommendEp;
+export type RecommendInputType = NonNullable<_RecommendCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RecommendCfg['execute']>[0]['input'];
+export type RecommendOutputType = Awaited<ReturnType<_RecommendCfg['execute']>>;
+export const recommend = createCaller<RecommendInputType, RecommendOutputType>('recommend');
+
 type _RenderReportCfg = typeof _RenderReportEp;
 export type RenderReportInputType = NonNullable<_RenderReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RenderReportCfg['execute']>[0]['input'];
 export type RenderReportOutputType = Awaited<ReturnType<_RenderReportCfg['execute']>>;
@@ -57,6 +82,11 @@ type _SendEmailCodeCfg = typeof _SendEmailCodeEp;
 export type SendEmailCodeInputType = NonNullable<_SendEmailCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendEmailCodeCfg['execute']>[0]['input'];
 export type SendEmailCodeOutputType = Awaited<ReturnType<_SendEmailCodeCfg['execute']>>;
 export const sendEmailCode = createCaller<SendEmailCodeInputType, SendEmailCodeOutputType>('sendEmailCode');
+
+type _TimerWorthCfg = typeof _TimerWorthEp;
+export type TimerWorthInputType = NonNullable<_TimerWorthCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_TimerWorthCfg['execute']>[0]['input'];
+export type TimerWorthOutputType = Awaited<ReturnType<_TimerWorthCfg['execute']>>;
+export const timerWorth = createCaller<TimerWorthInputType, TimerWorthOutputType>('timerWorth');
 
 type _VerifyEmailCodeCfg = typeof _VerifyEmailCodeEp;
 export type VerifyEmailCodeInputType = NonNullable<_VerifyEmailCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyEmailCodeCfg['execute']>[0]['input'];
@@ -68,11 +98,16 @@ export const api = {
   bookChat,
   chatSlots,
   checkEmailVerified,
+  compareSystems,
   createLead,
+  leadPayload,
   parseBill,
+  planUplift,
   portalFigures,
   portalReport,
+  recommend,
   renderReport,
   sendEmailCode,
+  timerWorth,
   verifyEmailCode,
 };

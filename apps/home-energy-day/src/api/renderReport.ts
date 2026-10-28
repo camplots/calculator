@@ -1,16 +1,25 @@
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zitejs/backend';
+import { createEndpoint } from 'zitejs/backend';
 import { ZitePdf } from 'zitejs/pdf';
+import { buildReport } from '../server/report';
+import type { Bill, Calibration } from '../lib/bill';
+import type { Settings } from '../lib/sim';
+import type { Home, Prices } from '../lib/types';
 
 export default createEndpoint({
-  description: 'Renders the full solar and battery report as a downloadable PDF',
-  inputSchema: z.object({ html: z.string() }),
-  outputSchema: z.object({ url: z.string() }),
+  description: 'Builds the full solar and battery report, as a web page or a downloadable PDF',
+  inputSchema: z.object({
+    bill: z.custom<Bill>(), calib: z.custom<Calibration>(), home: z.custom<Home>(), prices: z.custom<Prices>(),
+    rec: z.custom<Settings>(), cur: z.custom<Settings>(),
+    chatUrl: z.string().optional(), portalUrl: z.string().optional(), hasPortal: z.boolean(),
+    mode: z.enum(['pdf', 'web']),
+  }),
+  outputSchema: z.object({ url: z.string().optional(), html: z.string().optional() }),
   execute: async ({ input }) => {
-    if (input.html.length > 400_000 || !input.html.startsWith('<!doctype html>')) {
-      throw new ZiteError({ code: 'INTERNAL_ERROR', message: 'Invalid report HTML', userFacingMessage: 'The report could not be generated.' });
-    }
-    const { url } = await ZitePdf.renderHtml({ html: input.html, filename: 'watts-better-report.pdf' });
+    const { mode, hasPortal, ...p } = input;
+    const html = buildReport({ ...p, progress: { portal: hasPortal } }, mode);
+    if (mode === 'web') return { html };
+    const { url } = await ZitePdf.renderHtml({ html, filename: 'watts-better-report.pdf' });
     return { url };
   },
 });

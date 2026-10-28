@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { Bill, billErrors, calibrate } from '../lib/bill';
-import { DEFAULT_PRICES, Home, Option, Prices, battDiscount, evaluate, inverterFor, optimise } from '../lib/optimise';
+import { DEFAULT_PRICES, Home, Option, Prices, battDiscount, evaluate, inverterFor, optimise } from '../server/optimise';
 import { Settings, Tariff } from '../lib/sim';
-import { previewTariff } from '../lib/plans';
-import { PortalPart, buildReport } from '../lib/report';
+import { previewTariff } from '../server/plans';
+import { PortalPart, buildReport } from '../server/report';
 
 /**
  * The customer's Complete Report, built from their Portal choices (the Watts Better CRM calls this). It is the planner's own report,

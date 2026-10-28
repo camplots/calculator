@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { compareSystems } from 'zitejs/api';
 import { Printer, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
-import { Home, Option, Prices, evaluate, fmtKw } from '../lib/optimise';
+import { Home, Option, Prices, fmtKw } from '../lib/types';
 import { Settings, dollars } from '../lib/sim';
 import { yrs } from './Recommend';
 
@@ -75,12 +77,16 @@ function printReport(a: Option, b: Option, rs: Row[], notes: string[]) {
 export default function CompareReport({ open, onOpenChange, home, prices, rec, cur }: {
   open: boolean; onOpenChange: (v: boolean) => void; home: Home; prices: Prices; rec: Settings; cur: Settings;
 }) {
-  const data = useMemo(() => {
-    if (!open) return null;
-    const cfg = (s: Settings) => ({ newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase });
-    const a = evaluate({ ...home, existingPv: rec.existingPv }, prices, cfg(rec), rec.tariff).o;
-    const b = evaluate({ ...home, existingPv: cur.existingPv }, prices, cfg(cur), cur.tariff).o;
-    return { a, b, rs: rows(a, b), notes: summary(a, b) };
+  const [data, setData] = useState<{ a: Option; b: Option; rs: Row[]; notes: string[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    setData(null); setFailed(false);
+    compareSystems({ home, prices, rec, cur })
+      .then(({ a, b }) => { if (live) setData({ a, b, rs: rows(a, b), notes: summary(a, b) }); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
   }, [open, home, prices, rec, cur]);
 
   return (
@@ -90,6 +96,8 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
           <DialogTitle className="font-serif text-2xl">Comparison report</DialogTitle>
           <DialogDescription>Your tweaked system vs. the recommendation, over 10 years.</DialogDescription>
         </DialogHeader>
+        {!data && !failed && <p className="text-sm text-muted-foreground flex items-center gap-2 py-6"><Loader2 className="w-4 h-4 animate-spin" />Projecting ten years for both systems…</p>}
+        {failed && <p className="text-sm text-destructive py-6">Couldn’t build the comparison. Please close and try again.</p>}
         {data && (
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-2 text-sm">

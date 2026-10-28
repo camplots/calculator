@@ -1,5 +1,6 @@
-import type { Option } from './optimise';
-import type { Tariff } from './sim';
+import type { Option, Win, PlanFigures, Uplift } from '../lib/types';
+export type { Win, PlanFigures, Uplift };
+import type { Tariff } from '../lib/sim';
 
 /**
  * The plan behind the "better with the right plan" preview: free power in a midday window, like the South East Queensland
@@ -8,35 +9,6 @@ import type { Tariff } from './sim';
  */
 export const PREVIEW_PLAN = { window: { start: 11, end: 14 }, gridChargeRate: 0, freeCapKwh: 24 };
 export const previewTariff = (t: Tariff): Tariff => ({ ...t, ...PREVIEW_PLAN });
-
-/** One way the better-plan version beats the visitor's current-plan one. */
-export type Win = { key: 'roi' | 'upfront' | 'payback'; label: string; pct: number };
-
-/** The numbers for one system on one plan. Only saved with the visitor's Portal — the free pages never show them. */
-export type PlanFigures = {
-  newPv: number; panelKw: number; cap: number; inverter: number;
-  upfront: number; yearlySaving: number; payback: number; tenYear: number; roi: number; selfPct: number;
-};
-
-/** How much better the visitor's results could be on a battery-friendly plan, boiled down to what the free preview may show. */
-export type Uplift = {
-  /** The figures behind the percentages, kept for the visitor's Portal (they unlock it by signing up). */
-  figures: {
-    /** What this year's bill drops by from the plan alone, before any new equipment. */
-    planSaving: number;
-    /** Today's yearly electricity cost, with no new equipment. */
-    billYear: number;
-    current: PlanFigures;
-    plan: PlanFigures;
-  };
-  /** At least one measure is better by 3% or more. */
-  better: boolean;
-  /** The measures that are better, biggest first, as whole percentages. */
-  wins: Win[];
-  /** Bar lengths (0–1) for the return on the visitor's money on each plan, so the picture shows the gap without the dollars. */
-  barCurrent: number;
-  barPlan: number;
-};
 
 type Run = { best: Option; baseline: { cost: number } };
 
@@ -77,8 +49,6 @@ export function upliftOf(a: Run, b: Run): Uplift {
   };
 }
 
-/** "37%", or "150%+" once the gap is huge (it is only a preview). */
-export const upliftText = (pct: number) => (pct > 150 ? '150%+' : `${pct}%`);
 
 /**
  * The kinds of plan a home battery can be linked to, from the Brisbane plans workbook. Kept to the kind of plan on purpose:

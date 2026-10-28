@@ -2,7 +2,7 @@ import { Slider } from './TouchSlider';
 import { Switch } from '@project/components/ui/switch';
 import { Label } from '@project/components/ui/label';
 import { MAX_PV, MAX_PV_BATT, Settings, maxPv } from '../lib/sim';
-import { BATTERY_SIZES, MIN_NEW_PV, THREE_PHASE_CAP, fmtKw, inverterFor } from '../lib/optimise';
+import { BATTERY_SIZES, MIN_NEW_PV, THREE_PHASE_CAP, fmtKw, inverterFor } from '../lib/types';
 
 type Props = { s: Settings; set: (p: Partial<Settings>) => void; panelKw: number; existingBatt?: number };
 

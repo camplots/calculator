@@ -1,6 +1,6 @@
-import { Bill, Calibration, billLines, useKeys } from './bill';
+import { Bill, Calibration, billLines, useKeys } from '../lib/bill';
 import { Home, Prices, battRate, evaluate, fmtKw, nightUse, panelKw } from './optimise';
-import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, windowLabel } from './sim';
+import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, windowLabel } from '../lib/sim';
 import { PREVIEW_PLAN } from './plans';
 import type { PlanFigures, Uplift } from './plans';
 

@@ -21,7 +21,7 @@
   },
   "envVars": {
     "ZITE_CRM_API_KEY": {
-      "description": "The Watts Better CRM's API key (CRM → API reference → Authentication). Lets this planner save leads, energy profiles and reports to the CRM."
+      "description": "API key for CRM"
     }
   }
 }

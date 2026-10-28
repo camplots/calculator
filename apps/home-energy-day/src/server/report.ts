@@ -1,8 +1,8 @@
-import { Bill, Calibration, billLines, useKeys, solarPerDay } from './bill';
+import { Bill, Calibration, billLines, useKeys, solarPerDay } from '../lib/bill';
 import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
-import { controlledWords } from './controlled';
-import { chatBookingUrl } from './chat';
-import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
+import { controlledWords } from '../lib/controlled';
+import { chatBookingUrl } from '../lib/chat';
+import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from '../lib/sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
