@@ -318,6 +318,7 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const { bill, calib, home, prices, rec, cur } = p;
   // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
   const chatUrl = p.chatUrl ?? chatBookingUrl();
+  const prog0 = p.progress ?? {};
   const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const portalUrl = p.portalUrl ?? (typeof window !== 'undefined' ? window.location.origin : '');
   const ctx: Ctx = { bill, calib, home, prices };
@@ -359,13 +360,20 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const banner = (S: Sys, sub: string) => `<div class="banner" style="background:${accent(S)}">${nameOf(S)}<small>${sysLine(S.o)} — ${sub}</small></div>`;
   const sources = (S: Sys) => cols(`<div class="card"><b>Today</b>${stack(srcParts(pc))}<span class="small muted">${n1(pc.gridHome)} kWh/day from the grid</span></div>`, `<div class="card"><b>With the system</b> <span class="small muted">(typical day)</span>${stack(srcParts(S.day))}<span class="small muted">${n1(S.day.gridHome)} kWh/day from the grid</span></div>`) + legend(SRC.map((s) => [s.label, s.color]));
 
+  // Next step: the Portal (where they shortlist real batteries) comes first; the chat is offered alongside for anyone who'd rather talk now.
+  // The saved copy is built before the Portal exists, so it points to the email that carries the Portal link.
+  const portalLink = p.portalUrl
+    ? `<a class="btn" href="${attr(p.portalUrl)}">Open my Portal &amp; shortlist batteries →</a>`
+    : prog0.portal
+      ? `<div class="s"><b>Open your Portal from the email we sent you</b> to shortlist the batteries you’d consider.</div>`
+      : `<a class="btn" href="${attr(portalUrl)}">Save my results &amp; build a battery shortlist →</a>`;
   const cta = (full = false) => `<div class="cta">
-<div class="h"><span>Next step –</span> Schedule a 15-min Chat</div>
-<div class="s">These figures are a starting point. A 15-min Chat turns them into a recommendation you can act on:</div>
-<ul><li>Specific pricing from the Watts Better installer network</li><li>Battery brands and pricing for each option</li>${full ? '<li>Meter box and switchboard requirements</li><li>The electricity plan that suits your battery — including which plans work with which batteries</li><li>Time for your questions</li>' : ''}</ul>
+<div class="h"><span>Next step –</span> Build your battery shortlist</div>
+<div class="s">These figures use a typical battery price. In your free Portal you compare real batteries side by side and shortlist 2 to 4, each priced on your system:</div>
+<ul><li>Brands, models and sizes compared side by side, with our expert verdict</li><li>Each battery priced on your own system and electricity plan</li>${full ? '<li>Battery-friendly electricity plans compared</li><li>Your Complete Report, built from your shortlist</li>' : ''}</ul>
 ${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, a feature standard to Watts Better installer introductions — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
-<a class="btn" href="${attr(chatUrl)}">Schedule 15-min Chat →</a>
-<div class="alt">${full ? 'The quickest route to a real recommendation. ' : ''}Prefer to just leave your details? ${portalUrl ? `<a href="${attr(portalUrl)}">Unlock your Portal</a>` : 'Unlock your Portal in the planner'} and we’ll be in touch, but talking it through is best.</div></div>`;
+${portalLink}
+<div class="alt">Rather talk it through now? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we give you installer pricing for the batteries you’d consider and answer your questions.</div></div>`;
 
   // payback: where the running total crosses zero
   const cum = (o: Option) => o.years.map((_, i) => o.years.slice(0, i + 1).reduce((x, y) => x + y, 0) - o.upfront);
@@ -490,9 +498,9 @@ ${cta()}
   const journey = [
     { label: 'Portal Generation', done: !!prog.portal, note: prog.portal ? 'Done' : 'Unlock your Portal', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
     { label: 'Energy Plans applied', done: prog.plans ?? true, note: (prog.plans ?? true) ? 'Done' : 'Compared in your Portal', text: 'Your electricity plan (rates, usage and time-of-use hours) is applied to every figure in this report. Your Portal goes further and compares battery-friendly plans.' },
-    { label: 'Battery Brands considered', done: !!prog.brands, note: prog.brands ? 'Done' : 'Shortlisted with you', text: 'Battery brands are shortlisted with you, so the pricing you get back is for brands you would actually choose.' },
+    { label: 'Battery shortlist', done: !!prog.brands, note: prog.brands ? 'Done' : 'In your Portal', text: 'You compare real batteries and shortlist 2 to 4 you would consider, each priced on your system, so the pricing you get back is for batteries you would actually choose.' },
     { label: 'Complete Report', done: true, note: 'This report', text: 'Your bill, your energy profile, the recommended system and what it is worth over ten years.' },
-    { label: 'Requesting Installer Introduction / schedule 15-min Chat', done: false, note: 'Next: book a time', text: 'A 15-minute chat turns these figures into a recommendation. You can also ask, from your Portal, to be introduced to an installer.' },
+    { label: 'Requesting Installer Introduction / schedule 15-min Chat', done: false, note: 'Next: book a time', text: 'A 15-minute chat gives you installer pricing for your shortlist and turns these figures into a recommendation. You can also ask, from your Portal, to be introduced to an installer.' },
     { label: 'Introduced to a Watts Better installer partner', done: false, note: 'After your chat', text: 'We introduce you to an installer from the Watts Better network, with an independent inspection of the install.' },
   ];
   const jrDone = journey.filter((j) => j.done).length;

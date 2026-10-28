@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Check, ExternalLink, FileText, Loader2, LockOpen, CalendarCheck, UserRound } from 'lucide-react';
+import { Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -186,18 +186,13 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
           <>
             <DialogHeader>
               <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is unlocked, {first}</DialogTitle>
-              <DialogDescription>Your energy profile, figures and report are saved there, ready for the battery comparison and your full solution.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
+              <DialogDescription>Your energy profile, figures and report are saved there. Next, compare real batteries and shortlist 2 to 4, each priced on your system.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {portalButton(true)}
-              <div className="rounded-xl border-2 border-[#13204b] bg-[#fff0a8] p-3 text-sm space-y-2.5">
-                {lead.chatAt
-                  ? <p><b>Your 15-min Chat is booked</b> for {slotShort(lead.chatAt)}.</p>
-                  : <>
-                    <p><b>Want your full recommendation?</b> A 15-min Chat is the quickest way to turn these figures into a plan you can act on.</p>
-                    <Button variant="outline" className="w-full bg-white" onClick={() => { setMode('chat'); setStep('time'); }}><CalendarCheck className="w-4 h-4 mr-2" />Schedule 15-min Chat</Button>
-                  </>}
-              </div>
+              {lead.chatAt
+                ? <p className="text-sm text-center"><b>Your 15-min Chat is booked</b> for {slotShort(lead.chatAt)}.</p>
+                : <p className="text-sm text-center">Rather talk now? <button type="button" className="font-bold underline underline-offset-4 decoration-2" onClick={() => { setMode('chat'); setStep('time'); }}>Schedule a 15-min chat</button></p>}
               <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </>
@@ -246,10 +241,10 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
         {view === 'form' && (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif">{mode === 'chat' ? 'Confirm your 15-min Chat' : 'Unlock your Portal'}</DialogTitle>
+              <DialogTitle className="font-serif">{mode === 'chat' ? 'Confirm your 15-min Chat' : 'Save your results'}</DialogTitle>
               <DialogDescription>{mode === 'chat'
                 ? 'Your time is held while you confirm. We’ll set up your own Portal at the same time, with your energy profile, figures and report, and your chat time shows in it.'
-                : 'We’ll save your energy profile, the figures you entered and your report to your Portal, where the battery comparison and your full solution are waiting.'}</DialogDescription>
+                : 'We’ll save your energy profile, the figures you entered and your report to your free Portal, where you compare real batteries and shortlist the ones you’d consider.'}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {mode === 'chat' && slot && (
@@ -273,59 +268,14 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
                 <span>{CONSENT_TEXT}</span>
               </label>
               {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
-              <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Unlock my Portal'}</Button>
+              <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Save & open my Portal'}</Button>
               <p className="text-xs text-muted-foreground text-center">{mode === 'chat'
                 ? 'We’ll email you a code to confirm your address. Then your chat is booked and you can open your Portal.'
-                : 'We’ll email you a code to confirm your address. Then you can open your Portal or Schedule 15-min Chat, the quickest way to your full recommendation.'}</p>
+                : 'We’ll email you a code to confirm your address. Then your Portal opens, ready for your battery shortlist.'}</p>
             </div>
           </>
         )}
       </DialogContent>
     </Dialog>
-  );
-}
-
-/**
- * The single card for the visitor's Portal and chat. Before they unlock it invites them to; afterwards it holds their links, and the
- * one place to schedule a 15-min Chat (or the booked time once they have).
- */
-export default function PortalPanel({ lead, onOpen, onSchedule }: { lead: Lead | null; onOpen: () => void; onSchedule: () => void }) {
-  if (lead) {
-    return (
-      <div className="rounded-2xl p-4 sm:p-5 border-2 border-emerald-500/50 bg-emerald-500/10 space-y-3">
-        <div className="flex gap-3">
-          <span className="grid place-items-center w-10 h-10 rounded-xl bg-emerald-500 text-white shrink-0"><Check className="w-5 h-5" /></span>
-          <div>
-            <h3 className="font-serif text-xl font-bold leading-tight">Your Portal is unlocked, {lead.name.split(' ')[0]}</h3>
-            <p className="text-sm text-muted-foreground mt-0.5">Your energy profile, the figures you entered and your recommendation are saved there, ready for the battery comparison and your full solution.{lead.emailSent ? ' We’ve also emailed you the link to your Portal, so you can come back to it any time.' : ''}</p>
-          </div>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2">
-          {lead.portalUrl && <Button asChild className="btn-go"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>}
-          {lead.chatAt
-            ? <span className="inline-flex items-center gap-1.5 rounded-md border-2 border-emerald-600/60 bg-white px-3 py-2 text-sm font-bold"><CalendarCheck className="w-4 h-4" />15-min Chat booked: {slotShort(lead.chatAt)}</span>
-            : <Button variant="outline" onClick={onSchedule}><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</Button>}
-          {lead.reportUrl && <Button asChild variant="outline"><a href={lead.reportUrl} target="_blank" rel="noopener noreferrer"><FileText className="w-4 h-4 mr-1.5" />My report (PDF)</a></Button>}
-        </div>
-        <p className="text-xs text-muted-foreground">{lead.chatAt ? 'Your chat time is in your Portal too, and in the confirmation email we sent you.' : 'A 15-min Chat is the quickest way to turn these figures into a recommendation you can act on.'}</p>
-        {!lead.reportUrl && <p className="text-xs text-muted-foreground">Your PDF report couldn’t be prepared just now — use “View report” to open it.</p>}
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-2xl p-4 sm:p-5 border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[5px_5px_0_#13204b]">
-      <div className="flex gap-3">
-        <span className="grid place-items-center w-11 h-11 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] text-[#13204b] shrink-0"><LockOpen className="w-6 h-6" /></span>
-        <div>
-          <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight">Unlock your Portal</h3>
-          <p className="text-sm text-muted-foreground mt-1">Enter your details and your energy profile, figures and report are saved to your own Watts Better Portal. That opens the battery comparison and the full solution, with your plan, battery and installer details all taken into account. Prefer to talk it through? Schedule a 15-min Chat and your Portal is set up as you book.</p>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-col sm:flex-row gap-2">
-        <Button className="btn-go w-full sm:w-auto" onClick={onOpen}>Unlock my Portal</Button>
-        <Button variant="outline" className="w-full sm:w-auto bg-white" onClick={onSchedule}><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</Button>
-      </div>
-    </div>
   );
 }

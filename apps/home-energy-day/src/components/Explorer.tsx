@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon, PlugZap, ArrowRight } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Prices, fmtKw, panelKw, timerValue } from '../lib/optimise';
 import ControlledLoadCard, { configOf } from './ControlledLoad';
@@ -13,7 +13,9 @@ import TariffControls from './TariffControls';
 import { SupplyChart, BatteryChart } from './Charts';
 import { Timeline, CostCard, FitCard } from './Panels';
 import LiveStats from './LiveStats';
-import BookChat from './BookChat';
+import NextStep from './NextStep';
+import type { Lead } from './PortalPanel';
+import type { Uplift } from '../lib/plans';
 import DetailCard, { liveSentence } from './DetailCard';
 import { DT, STEPS, Settings, fmtTime, milestones, simulate, totalsUpTo } from '../lib/sim';
 
@@ -49,14 +51,18 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
-export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, onNext, onSchedule }: {
+export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, lead, uplift, onUnlock, onSchedule }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
   onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
-  /** Move on to the electricity plan stage. */
-  onNext: () => void;
-  /** "Schedule my chat": straight to the booking page with a Portal, otherwise the details and email check first. */
+  /** The visitor's saved details and Portal, once they have them */
+  lead: Lead | null;
+  /** How much better a battery-friendly plan looks (the next-step card mentions the size of the gap) */
+  uplift: Uplift | null;
+  /** "Save my results & build a battery shortlist": the details form, then the Portal */
+  onUnlock: () => void;
+  /** "Rather talk now?": the calendar first, then details if they haven't given them */
   onSchedule: () => void;
 }) {
   const [report, setReport] = useState(false);
@@ -162,12 +168,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               <Button size="sm" variant="outline" onClick={onFullReport} disabled={reportBusy}>{reportBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Download PDF'}</Button>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[4px_4px_0_#13204b] p-3 sm:p-3.5">
-            <span className="grid place-items-center w-10 h-10 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] shrink-0"><PlugZap className="w-5 h-5" /></span>
-            <p className="text-sm flex-1 leading-snug"><b>Next: your electricity plan.</b> These results use the plan you’re on today. See how different plans and batteries could change them.</p>
-            <Button size="sm" className="btn-go" onClick={onNext}>Continue<ArrowRight className="w-4 h-4 ml-1" /></Button>
-          </div>
-          <BookChat highlight={reportDone} onSchedule={onSchedule} />
+          <NextStep lead={lead} uplift={uplift} highlight={reportDone} onUnlock={onUnlock} onSchedule={onSchedule} />
           <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           {s.tariff.controlled && (
             <div className={tab === 'results' || tab === 'setup' ? '' : 'hidden lg:block'}>

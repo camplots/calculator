@@ -34,18 +34,20 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, h
   hideCta?: boolean;
 }) {
   const unlocked = !!lead;
-  const cta = unlocked
-    ? (
-      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-        {lead.portalUrl
-          ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
-          : <p className="text-sm font-semibold self-center">Your Portal is being set up — we’ll email you when it’s ready.</p>}
-        {lead.chatAt
-          ? <span className="inline-flex items-center justify-center gap-1.5 rounded-md border-2 border-[#13204b] bg-white px-3 py-2 text-sm font-bold"><CalendarCheck className="w-4 h-4" />Chat booked: {slotShort(lead.chatAt)}</span>
-          : onSchedule && <Button variant="outline" className="w-full sm:w-auto bg-white" onClick={onSchedule}><CalendarCheck className="w-4 h-4 mr-1.5" />Schedule 15-min Chat</Button>}
-      </div>
-    )
-    : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Unlock my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>;
+  // one main button (the Portal, where real batteries are compared and shortlisted); the chat is a quiet link beside it
+  const chatLink = lead?.chatAt
+    ? <span className="inline-flex items-center gap-1.5 text-sm font-bold"><CalendarCheck className="w-4 h-4" />Chat booked: {slotShort(lead.chatAt)}</span>
+    : onSchedule && <button type="button" onClick={onSchedule} className="text-sm font-bold underline underline-offset-4 decoration-2 text-left">Rather talk now? Schedule a 15-min chat</button>;
+  const cta = (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
+      {unlocked
+        ? (lead.portalUrl
+          ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal &amp; shortlist batteries<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+          : <p className="text-sm font-semibold self-center">Your Portal is being set up — we’ll email you when it’s ready.</p>)
+        : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; build a battery shortlist<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
+      {chatLink}
+    </div>
+  );
 
   return (
     <section className="rounded-2xl border-[3px] border-[#13204b] bg-[#ddd2ff] shadow-[5px_5px_0_#13204b] p-4 sm:p-5 space-y-4">
@@ -102,9 +104,9 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, h
       )}
 
       {!hideCta && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="space-y-2">
           {cta}
-          <p className="text-xs text-[#13204b]/70">{unlocked ? 'The battery comparison and your full solution are in your Portal. A 15-min Chat is the quickest way to turn them into a recommendation.' : 'Unlocks the battery comparison and your full solution. Schedule a 15-min Chat when you sign up for the best result.'}</p>
+          <p className="text-xs text-[#13204b]/70">{unlocked ? 'In your Portal you compare real batteries and shortlist 2 to 4, each priced on your system.' : 'Free. Your Portal saves these results and lets you compare real batteries, then shortlist 2 to 4 priced on your system.'}</p>
         </div>
       )}
       <p className="text-[11px] text-[#13204b]/60">Preview based on a battery-friendly plan with $0 power in the middle of the day. Real plans, batteries and prices differ; this is an estimate, not a quote.</p>

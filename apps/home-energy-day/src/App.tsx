@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ReceiptText, LineChart, Sparkles, Sun, Check, PlugZap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ReceiptText, LineChart, Sparkles, Sun, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Toaster } from '@project/components/ui/sonner';
 import { Button } from '@project/components/ui/button';
@@ -11,7 +11,6 @@ import { UploadResult } from './components/BillUpload';
 import ProfileView from './components/ProfileView';
 import Recommend from './components/Recommend';
 import Explorer from './components/Explorer';
-import PlanStage from './components/PlanStage';
 import { PortalDialog, Lead } from './components/PortalPanel';
 import { Bill, DEFAULT_BILL, billErrors, billLines, calibrate, tariffOf } from './lib/bill';
 import { Settings, Tariff, withTimer } from './lib/sim';
@@ -28,7 +27,6 @@ const STAGES = [
   { icon: LineChart, label: 'Your profile', title: 'Replicating your energy profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
   { icon: Sparkles, label: 'Best upgrade', title: 'Find the upgrade with the best return', note: 'Systems are sized from whole panels and standard battery sizes, and tested on the electricity plan you’re on now, with the battery filled from your own panels.' },
   { icon: Sun, label: 'Explore a day', title: 'Watch a day with your new system', note: 'Scrub through the day to see where every kWh comes from and what it costs.' },
-  { icon: PlugZap, label: 'Your plan', title: 'Which electricity plan suits your battery?', note: 'Everything so far uses the plan you’re on today. Batteries connect to different plans, and the right pairing can change your results.' },
 ];
 
 function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go: (i: number) => void }) {
@@ -173,7 +171,7 @@ export default function App() {
         {stage === 3 && sim && chosen && home && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
             reportDone={reportDone} billDaily={total / Math.max(1, bill.days)} reportBusy={reportBusy} onSchedule={() => scheduleChat()}
-            onNext={() => go(4)}
+            lead={lead} uplift={uplift} onUnlock={openPortal}
             onViewReport={() => {
               // open the tab straight away (inside the tap, so it isn't blocked), then fill it with the report
               const tab = window.open('', '_blank');
@@ -196,7 +194,7 @@ export default function App() {
                 const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, progress: { portal: !!lead } });
                 const { url } = await renderReport({ html });
                 if (tab) tab.location.href = url; else window.location.href = url;
-                toast.success('Report ready — next, Schedule 15-min Chat'); setReportDone(true);
+                toast.success('Report ready — next, build your battery shortlist'); setReportDone(true);
               } catch {
                 tab?.close();
                 toast.error('Couldn’t create the report. Please try again.');
@@ -204,9 +202,6 @@ export default function App() {
             }} />
         )}
 
-        {stage === 4 && chosen && (
-          <PlanStage lead={lead} uplift={uplift} pending={!uplift} onUnlock={openPortal} onSchedule={() => scheduleChat()} onBack={() => go(3)} />
-        )}
         {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} lead={lead} onLead={setLead} getPayload={leadPayload} />}
 
         {stage < 3 && (
