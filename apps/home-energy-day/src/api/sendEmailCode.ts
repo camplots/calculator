@@ -16,7 +16,7 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     try {
-      const r = await crmCall<{ ok?: boolean; message?: string; proof?: string; retryInSeconds?: number }>('sendEmailCode', { email: input.email, proof: input.proof });
+      const r = await crmCall<{ ok?: boolean; message?: string; proof?: string; retryInSeconds?: number }>('sendEmailCode', { email: input.email, proof: input.proof, purpose: 'portal' });
       if (!r.ok || !r.data || typeof r.data.ok !== 'boolean') {
         console.error('sendEmailCode: CRM refused', r.status);
         return { ok: false, message: 'We couldn’t send the email just now. Please try again in a moment.' };

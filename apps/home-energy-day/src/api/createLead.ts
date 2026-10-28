@@ -131,6 +131,8 @@ export default createEndpoint({
             // the report and the unlocked solution show in the lead's Portal, and the report is linked from the email they get
             ...(reportUrl ? { reportUrl } : {}),
             ...(input.solution ? { plannerSolution: JSON.stringify(input.solution) } : {}),
+            // lets the "Verify my email" button in the email open this Portal
+            emailProof: input.emailProof,
           },
         }),
       });

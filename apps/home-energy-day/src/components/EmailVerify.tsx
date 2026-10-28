@@ -104,8 +104,8 @@ export default function EmailVerify({ email, onVerified, onChangeEmail }: {
         <>
           <Input
             value={code} onChange={(e) => onCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6}
-            placeholder="123456" aria-label="6-digit code" disabled={busy}
-            className="h-14 bg-white text-center text-2xl font-extrabold tracking-[0.5em] tabular-nums"
+            placeholder="––––––" aria-label="6-digit code" disabled={busy}
+            className="h-14 bg-white text-center text-2xl font-extrabold tracking-[0.5em] tabular-nums placeholder:text-[#13204b]/30 placeholder:font-bold"
           />
           <p className="text-xs flex items-center gap-1.5">
             <Loader2 className="w-3 h-3 animate-spin shrink-0" />{busy ? 'Checking…' : 'Waiting for your code or the button in the email. This carries on by itself.'}
