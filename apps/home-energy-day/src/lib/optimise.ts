@@ -148,8 +148,10 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
 }
 
 /** Full evaluation of one specific system (used for the comparison report). */
-export function evaluate(h: Home, prices: Prices, c: Config, tariff: Tariff) {
-  const base = baselines(h, prices, tariff);
+/** `baseTariff`: the plan the savings are measured against (default: the same plan). Pass today's plan when the system runs on a
+ *  different one, so the saving includes the switch. */
+export function evaluate(h: Home, prices: Prices, c: Config, tariff: Tariff, baseTariff: Tariff = tariff) {
+  const base = baselines(h, prices, baseTariff);
   const s: Settings = { ...baseSettings(h, tariff), ...c };
   return { o: project(h, prices, base, s, annual(s), costOf(h, prices, c)), baseline: base.y1 };
 }

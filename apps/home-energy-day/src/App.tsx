@@ -93,7 +93,7 @@ export default function App() {
     return {
       notes: buildLeadNotes({ bill, calib: calib!, home: home!, prices, rec, cur, uplift }),
       energy: buildLeadEnergy({ bill, calib: calib!, rec, cur }),
-      solution: buildLeadSolution({ home: home!, prices, rec, uplift }),
+      solution: buildLeadSolution({ bill, home: home!, prices, rec, uplift }),
       // the report is saved to the Portal being created right now, so the first stage is already done in the copy they keep
       reportHtml: buildReport({ bill, calib: calib!, home: home!, prices, rec, cur, progress: { portal: true } }),
     };

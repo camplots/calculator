@@ -132,23 +132,25 @@ const BNE: Record<string, { months: string; temp: string; note: string; bg: stri
   spring: { months: 'Sep–Nov', temp: '15–27°C', note: 'Bright and mild; often the best', bg: '#ecfbf3', edge: '#a7e8c5', ink: '#047857' },
 };
 
-type Ctx = { bill: Bill; calib: Calibration; home: Home; prices: Prices };
+type Ctx = { bill: Bill; calib: Calibration; home: Home; prices: Prices; baseTariff?: Tariff };
 
 /** Everything the report needs to know about one system. */
 function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const { home, prices, calib } = ctx;
   const s: Settings = s0;
   const sHome = { ...home, existingPv: s.existingPv };
-  const R = evaluate(sHome, prices, cfg(s), s.tariff);
+  const bt = ctx.baseTariff ?? s.tariff; // savings are measured against today's plan when the system runs on another
+  const R = evaluate(sHome, prices, cfg(s), s.tariff, bt);
   const o = R.o;
   const steps = simulate(s);
   const day = totalsUpTo(steps, STEPS - 1, s.tariff);
 
   // seasons: one average day for each season, on this system
   const seasons = SEASONS.map((x) => {
-    const typical = totalsUpTo(simulate({ ...s, sunHours: x.sun, season: x.key }), STEPS - 1, s.tariff);
+    const sim = simulate({ ...s, sunHours: x.sun, season: x.key });
+    const typical = totalsUpTo(sim, STEPS - 1, s.tariff);
     const self = typical.load > 0 ? ((typical.load - typical.gridHome) / typical.load) * 100 : 0;
-    const before = typical.noSolarCost;
+    const before = bt === s.tariff ? typical.noSolarCost : totalsUpTo(sim, STEPS - 1, bt).noSolarCost;
     const cost = netCost(typical);
     return { key: x.key, label: x.label, pv: typical.pv, before, cost, self,
       quarterBefore: before * 91, quarterAfter: cost * 91, quarterSave: (before - cost) * 91 };
@@ -170,14 +172,14 @@ function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
     ...(s.newPv - pvStep >= MIN_NEW_PV - 1e-6 ? [{ label: `Solar −${fmtKw(pvStep)} kW (${fmtKw(s.newPv - pvStep)} kW)`, why: 'Lower outlay, less winter cover', c: { ...cfg(s), newPv: r3(s.newPv - pvStep) } }] : []),
     { label: 'Solar only, no battery', why: 'Lowest cost; evenings on the grid', c: { ...cfg(s), cap: 0, inverter: 5, newPv: s.newPv <= keepNoBatt + 1e-6 ? s.newPv : keepNoBatt >= MIN_NEW_PV ? r3(keepNoBatt) : 0 } },
   ];
-  const whatIf = variants.map((v) => ({ ...v, o: evaluate(sHome, prices, v.c, s.tariff).o }));
+  const whatIf = variants.map((v) => ({ ...v, o: evaluate(sHome, prices, v.c, s.tariff, bt).o }));
 
   const sens = [
     { label: 'No electricity price rises', p: { ...prices, escalation: 0 } },
     { label: `Faster price rises (${prices.escalation + 3}%/yr)`, p: { ...prices, escalation: prices.escalation + 3 } },
     { label: 'Usage stays flat', p: { ...prices, usageGrowth: 0 } },
     { label: 'Install costs 15% higher', p: { ...prices, solarPerKw: prices.solarPerKw * 1.15, battPerKwh: prices.battPerKwh * 1.15 } },
-  ].map((x) => ({ ...x, o: evaluate(sHome, x.p, cfg(s), s.tariff).o }));
+  ].map((x) => ({ ...x, o: evaluate(sHome, x.p, cfg(s), s.tariff, bt).o }));
 
   // environmental: grid kWh avoided × Queensland emissions factor
   const pc = calib.totals;
@@ -314,14 +316,36 @@ const WEB_CSS = `
 }
 `;
 
-export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; plans?: boolean; brands?: boolean } }, mode: 'pdf' | 'web' = 'pdf') {
+/** What the customer has chosen in their Portal, with each option already worked out by the engine. Turns the planner's report into
+ *  their Complete Report: one report that fills in as they choose. Anything not chosen yet shows as "to be chosen". */
+export type PortalPart = {
+  name?: string;
+  /** Actively chosen in the Portal (not just the suggested default) */
+  confirmed: { system: boolean; plan: boolean };
+  planTitle: string;
+  /** The plan isn't modelled (VPP, wholesale): figures are on today's plan */
+  planModelled: boolean;
+  /** Their favourite battery and how its price was set */
+  favourite: { name: string; kwh: number; price: number; priceText: string } | null;
+  /** Every shortlisted battery priced on their system (favourite first) */
+  shortlist: { name: string; kwh: number; priceText: string; fav: boolean; o: Option }[];
+  /** The electricity plans compared on their system */
+  plans: { title: string; note: string; o: Option | null; chosen: boolean; best: boolean }[];
+  /** The planner's recommended systems on their plan */
+  systems: { label: string; blurb: string; o: Option; chosen: boolean }[];
+  bookingUrl?: string;
+  chatTime?: string | null;
+};
+
+export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; plans?: boolean; brands?: boolean; chat?: boolean; introduced?: boolean }; portal?: PortalPart; baseTariff?: Tariff }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
+  const P = p.portal;
   // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
   const chatUrl = p.chatUrl ?? chatBookingUrl();
   const prog0 = p.progress ?? {};
   const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const portalUrl = p.portalUrl ?? (typeof window !== 'undefined' ? window.location.origin : '');
-  const ctx: Ctx = { bill, calib, home, prices };
+  const ctx: Ctx = { bill, calib, home, prices, baseTariff: p.baseTariff };
   const b = billLines(bill);
   const t = bill.tariff;
   const days = Math.max(1, bill.days);
@@ -337,7 +361,8 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const B = tweaked ? analyse(ctx, 'B', cur) : null;
   const systems: Sys[] = B ? [A, B] : [A];
   const both = !!B;
-  const nameOf = (S: Sys) => (both ? (S.tag === 'A' ? 'Option A · Recommended system' : 'Option B · Your system') : 'Recommended system');
+  const bName = P ? (P.confirmed.system ? 'Your Portal choice' : 'Your Portal selection') : 'Your system';
+  const nameOf = (S: Sys) => (both ? (S.tag === 'A' ? 'Option A · Recommended system' : `Option B · ${bName}`) : P && P.confirmed.system ? 'Your chosen system' : 'Recommended system');
   const shortName = (S: Sys) => (both ? (S.tag === 'A' ? 'Option A' : 'Option B') : 'Your system');
   const accent = (S: Sys) => (S.tag === 'B' ? C.blue : C.orange);
   const pk = panelKw(prices);
@@ -367,7 +392,13 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
     : prog0.portal
       ? `<div class="s"><b>Open your Portal from the email we sent you</b> to shortlist the batteries you’d consider.</div>`
       : `<a class="btn" href="${attr(portalUrl)}">Save my results &amp; build a battery shortlist →</a>`;
-  const cta = (full = false) => `<div class="cta">
+  const chatWhen = P?.chatTime ? new Date(P.chatTime).toLocaleString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Brisbane' }) : null;
+  const portalCta = () => `<div class="cta">
+<div class="h"><span>Next step –</span> ${chatWhen ? 'Your 15-min chat is booked' : P!.shortlist.length ? `Get installer pricing for your ${P!.shortlist.length > 1 ? `${P!.shortlist.length} batteries` : 'battery'}` : 'Finish your choices'}</div>
+<div class="s">${chatWhen ? `We’ll go through this report, with installer pricing for your shortlist, on <b>${chatWhen}</b>. Change your choices in your Portal any time before then and this report updates.` : P!.shortlist.length ? 'Battery prices here are the upper end of typical ranges after rebates. In a free 15-minute chat we give you installer pricing for your shortlist, check which suits your switchboard and plan, and answer your questions. No obligation.' : 'Choose your system, your electricity plan and the batteries you’d consider in your Portal. This report fills in as you go.'}</div>
+${!chatWhen && P!.shortlist.length && P!.bookingUrl ? `<a class="btn" href="${attr(P!.bookingUrl)}">Book my 15-min chat →</a>` : ''}
+${p.portalUrl ? `<div class="alt"><a href="${attr(p.portalUrl)}">Open my Portal</a> to change your choices.</div>` : ''}</div>`;
+  const cta = (full = false) => P ? portalCta() : `<div class="cta">
 <div class="h"><span>Next step –</span> Build your battery shortlist</div>
 <div class="s">These figures use a typical battery price. In your free Portal you compare real batteries side by side and shortlist 2 to 4, each priced on your system:</div>
 <ul><li>Brands, models and sizes compared side by side, with our expert verdict</li><li>Each battery priced on your own system and electricity plan</li>${full ? '<li>Battery-friendly electricity plans compared</li><li>Your Complete Report, built from your shortlist</li>' : ''}</ul>
@@ -456,7 +487,7 @@ ${legend([['Solar, direct', C.sun], ['Battery', C.green], ['Grid', C.slate], ['S
     const good = (d > 0) === up;
     return `<span class="pill" style="background:${same ? '#f1f5f9' : good ? '#d1fae5' : '#ffe4e6'};color:${same ? '#64748b' : good ? '#047857' : '#be123c'}">${same ? 'same' : good ? 'better' : 'worse'}</span>`;
   };
-  const cmpTable = (withSystemRow: boolean) => B ? `<table class="keep wide"><thead><tr><th></th><th class="num" style="color:${C.orange}">Option A · Recommended</th><th class="num" style="color:${C.blue}">Option B · Your system</th><th class="num">B vs A</th></tr></thead><tbody>
+  const cmpTable = (withSystemRow: boolean) => B ? `<table class="keep wide"><thead><tr><th></th><th class="num" style="color:${C.orange}">Option A · Recommended</th><th class="num" style="color:${C.blue}">Option B · ${bName}</th><th class="num">B vs A</th></tr></thead><tbody>
 ${withSystemRow ? `<tr><td>System</td><td class="num small" style="white-space:normal">${sysLine(A.o)}</td><td class="num small" style="white-space:normal">${sysLine(B.o)}</td><td></td></tr>` : ''}
 ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td><td class="num">${f(B.o)}</td><td class="num">${diffPill(v(A.o), v(B.o), up)}</td></tr>`).join('')}
 </tbody></table>` : '';
@@ -478,9 +509,9 @@ ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td
     : `<div class="hl">Your bill could fall from <b>${dollars(A.baseline.cost)}</b> to <b>${dollars(A.o.cost)}</b> a year</div><div class="hl2">…and the system pays for itself in about <b>${yrs(A.o.payback)}</b>, leaving you <b>${dollars(A.o.tenYear)}</b> ahead after ten years.</div>`;
   pages.push(`<section class="page">
 <div class="cover">
-  <div class="tag">Solar &amp; battery planner</div>
+  <div class="tag">${P ? 'Your Complete Report' : 'Solar &amp; battery planner'}</div>
   <div>${logo(34, C.orange, C.navy)}<span class="wm">Watts <b>Better</b></span></div>
-  <div class="sub">Your solar &amp; battery report · Brisbane household · ${date}</div>
+  <div class="sub">${P ? `Prepared for ${P.name ? P.name.replace(/[<>&]/g, '') : 'you'}` : 'Your solar &amp; battery report · Brisbane household'} · ${date}</div>
   ${headline}
   ${systems.map((S) => `<div class="chip${S.tag === 'B' ? ' b' : ''}"><b>${both ? `Option ${S.tag}` : 'Recommended'}</b>${both ? (S.tag === 'A' ? 'Recommended system: ' : 'Your system: ') : ''}${sysLine(S.o)}</div>`).join('')}
 </div>
@@ -497,11 +528,11 @@ ${cta()}
   const prog = p.progress ?? {};
   const journey = [
     { label: 'Portal Generation', done: !!prog.portal, note: prog.portal ? 'Done' : 'Unlock your Portal', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
-    { label: 'Energy Plans applied', done: prog.plans ?? true, note: (prog.plans ?? true) ? 'Done' : 'Compared in your Portal', text: 'Your electricity plan (rates, usage and time-of-use hours) is applied to every figure in this report. Your Portal goes further and compares battery-friendly plans.' },
+    { label: 'Energy Plan chosen', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'You compare your current plan with a battery-friendly one on your own system, and choose the one you’d go with.' },
     { label: 'Battery shortlist', done: !!prog.brands, note: prog.brands ? 'Done' : 'In your Portal', text: 'You compare real batteries and shortlist 2 to 4 you would consider, each priced on your system, so the pricing you get back is for batteries you would actually choose.' },
-    { label: 'Complete Report', done: true, note: 'This report', text: 'Your bill, your energy profile, the recommended system and what it is worth over ten years.' },
-    { label: 'Requesting Installer Introduction / schedule 15-min Chat', done: false, note: 'Next: book a time', text: 'A 15-minute chat gives you installer pricing for your shortlist and turns these figures into a recommendation. You can also ask, from your Portal, to be introduced to an installer.' },
-    { label: 'Introduced to a Watts Better installer partner', done: false, note: 'After your chat', text: 'We introduce you to an installer from the Watts Better network, with an independent inspection of the install.' },
+    { label: 'Complete Report', done: !!P && P.confirmed.system && P.confirmed.plan && (P.shortlist.length > 0 || rec.cap <= home.existingBatt), note: P ? 'This report' : 'Fills in, in your Portal', text: 'This report, filled in with the system, plan and batteries you choose: your energy profile, the options, what each is worth over ten years.' },
+    { label: 'Requesting Installer Introduction / schedule 15-min Chat', done: !!prog.chat, note: prog.chat ? 'Chat booked' : 'Next: book a time', text: 'A 15-minute chat gives you installer pricing for your shortlist and turns these figures into a recommendation. You can also ask, from your Portal, to be introduced to an installer.' },
+    { label: 'Introduced to a Watts Better installer partner', done: !!prog.introduced, note: prog.introduced ? 'Done' : 'After your chat', text: 'We introduce you to an installer from the Watts Better network, with an independent inspection of the install.' },
   ];
   const jrDone = journey.filter((j) => j.done).length;
   const jrNow = journey.findIndex((j) => !j.done);
@@ -516,6 +547,31 @@ ${cta()}
     + '<p class="lead">Six stages take you from this report to being introduced to an installer in the Watts Better network. ' + jrLead + '</p>'
     + '<div class="jr keep"><div class="jh">' + jrHead + '</div><div class="row">' + jrStrip + '</div></div>'
     + '<div class="chk">' + jrCards + '</div>'));
+
+  // the Portal: what they've chosen so far, and what's still to choose
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const status = (kind: 'chosen' | 'suggested' | 'todo', text?: string) => {
+    const m = { chosen: ['#d1fae5', '#047857', 'Chosen'], suggested: ['#fef3c7', '#b45309', 'Suggested · still to choose'], todo: ['#ffe4e6', '#be123c', 'To be chosen'] }[kind];
+    return `<span class="pill" style="background:${m[0]};color:${m[1]}">${text ?? m[2]}</span>`;
+  };
+  if (P) {
+    const mySys = B ?? A;
+    const fav = P.shortlist.find((x) => x.fav);
+    const others = P.shortlist.filter((x) => !x.fav);
+    const hasBatt = mySys.o.cap > home.existingBatt;
+    const rows: [string, string, string][] = [
+      ['System', sysLine(mySys.o), status(P.confirmed.system ? 'chosen' : 'suggested')],
+      ['Electricity plan', P.confirmed.plan ? `${esc(P.planTitle)}${P.planModelled ? '' : ' <span class="small muted">(priced in your chat; figures here use your current plan)</span>'}` : 'Your current plan, until you choose', status(P.confirmed.plan ? 'chosen' : 'todo')],
+      ['Battery shortlist', fav ? `★ <b>${esc(fav.name)}</b> ${fmtKw(fav.kwh)} kWh (favourite)${others.length ? `<br/>${others.map((x) => `${esc(x.name)} ${fmtKw(x.kwh)} kWh`).join('<br/>')}` : ''}` : hasBatt ? 'None yet: figures use a typical battery price' : 'No battery in this system', fav ? status(P.shortlist.length >= 2 ? 'chosen' : 'chosen', P.shortlist.length >= 2 ? 'Shortlisted' : 'Add 1 more to compare') : hasBatt ? status('todo') : ''],
+      ['15-min chat', chatWhen ? chatWhen : 'Not booked yet', chatWhen ? status('chosen', 'Booked') : status('todo', 'Next step')],
+    ];
+    const missing = [!P.confirmed.system && 'your system', !P.confirmed.plan && 'your electricity plan', hasBatt && !fav && 'your batteries'].filter(Boolean) as string[];
+    pages.push(section(`${h2('Your choices so far', C.orange)}
+<p class="lead">${missing.length ? `This report fills in as you choose in your Portal. Still to choose: <b>${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}</b>.` : 'Everything is chosen. These are the figures for the system, plan and battery you picked.'}</p>
+<table class="keep wide"><tbody>${rows.map(([k, v, s]) => `<tr><td style="width:24%;font-weight:700">${k}</td><td style="white-space:normal">${v}</td><td class="num" style="width:26%">${s}</td></tr>`).join('')}</tbody></table>
+${tiles([hero('Upfront (after rebates)', dollars(mySys.o.upfront), C.navy), hero('Saves in year 1', dollars(mySys.o.yearlySaving), C.green), hero('Pays for itself in', yrs(mySys.o.payback), C.orange), hero('10-year net', dollars(mySys.o.tenYear), C.violet, `${pct(mySys.o.roi)} return`)])}
+${P.favourite ? `<p class="small muted">Battery priced from your favourite, ${esc(P.favourite.name)}: ${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh after rebates, using the upper end so the figures don’t under-promise.</p>` : ''}`));
+  }
 
   // where you start
   pages.push(section(`${h2('Where you’re starting from', C.rose)}
@@ -549,6 +605,40 @@ ${tiles([
 <p>${clWords.caveats}</p>`, false));
   }
 
+  // ---------- the Portal: the options side by side ----------
+  if (P) {
+    const best = (xs: { o: Option | null }[]) => Math.max(...xs.map((x) => x.o?.tenYear ?? -Infinity));
+    const optRow = (label: string, sub: string, o: Option, chosen: boolean, top: boolean) => `<tr${chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${label}</b>${chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}${top ? ' <span class="pill" style="background:#fef3c7;color:#b45309">Best 10 years</span>' : ''}<div class="small muted">${sub}</div></td><td class="num">${dollars(o.upfront)}</td><td class="num">${dollars(o.yearlySaving)}</td><td class="num">${yrs(o.payback)}</td><td class="num">${dollars(o.tenYear)}</td><td class="num">${pct(o.selfPct)}</td></tr>`;
+    const head = '<thead><tr><th>Option</th><th class="num">Upfront</th><th class="num">Saves yr 1</th><th class="num">Payback</th><th class="num">10-yr net</th><th class="num">Self-powered</th></tr></thead>';
+    // best opportunities: the planner's recommended systems
+    if (P.systems.length) {
+      const top = best(P.systems);
+      pages.push(section(`${h2('Your best opportunities', C.green)}
+<p class="lead">The planner’s recommended systems for your home, each on ${P.confirmed.plan && P.planModelled ? esc(P.planTitle.toLowerCase()) : 'your current plan'}${P.favourite ? ` with your favourite battery’s pricing` : ''}. Each was picked for a different goal.</p>
+${hbars(P.systems.map((s) => ({ label: esc(s.label), sub: `${sysLine(s.o)} · pays back ${yrs(s.o.payback)}`, v: s.o.tenYear, color: s.chosen ? C.orange : C.slate, text: dollars(s.o.tenYear), pill: s.chosen ? '<span class="good">your choice</span>' : '', strong: s.chosen })))}
+<table class="wide keep">${head}<tbody>${P.systems.map((s) => optRow(esc(s.label), `${sysLine(s.o)} · ${esc(s.blurb)}`, s.o, s.chosen, Math.abs(s.o.tenYear - top) < 0.5)).join('')}</tbody></table>`));
+    }
+    // electricity plans on their system
+    if (P.plans.length) {
+      const top = best(P.plans);
+      const modelled = P.plans.filter((x) => x.o);
+      pages.push(section(`${h2('Electricity plans compared', C.sky)}
+<p class="lead">The same system on each plan. A battery-friendly plan lets the battery fill from cheap or free midday power as well as your panels. Savings are measured against your bill today, so a plan switch counts.</p>
+${hbars(modelled.map((x) => ({ label: esc(x.title), sub: `saves ${dollars(x.o!.yearlySaving)} a year · pays back ${yrs(x.o!.payback)}`, v: x.o!.tenYear, color: x.chosen ? C.orange : C.sky, text: dollars(x.o!.tenYear), pill: x.chosen ? '<span class="good">your choice</span>' : '', strong: x.chosen })))}
+<table class="wide keep">${head}<tbody>${P.plans.map((x) => x.o ? optRow(esc(x.title), esc(x.note), x.o, x.chosen, Math.abs(x.o.tenYear - top) < 0.5) : `<tr${x.chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${esc(x.title)}</b>${x.chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}<div class="small muted">${esc(x.note)}</div></td><td colspan="5" class="num small muted">Priced with you in your chat: only listed batteries can join</td></tr>`).join('')}</tbody></table>
+${P.confirmed.plan ? '' : callout(C.rose, 'Still to choose:', 'pick a plan in your Portal. Staying on your current plan is fine, but choose it so we know.')}`));
+    }
+    // the battery shortlist on their system
+    if (P.shortlist.length) {
+      const top = best(P.shortlist);
+      pages.push(section(`${h2('Your battery shortlist, priced on your system', C.green)}
+<p class="lead">Each battery you shortlisted, at its size nearest what your system needs, priced at the upper end of its typical installed range after rebates. Installer pricing for these is given in your 15-min chat.</p>
+${hbars(P.shortlist.map((x) => ({ label: `${x.fav ? '★ ' : ''}${esc(x.name)}`, sub: `${fmtKw(x.kwh)} kWh · ${x.priceText} · pays back ${yrs(x.o.payback)}`, v: x.o.tenYear, color: x.fav ? C.orange : C.green, text: dollars(x.o.tenYear), pill: x.fav ? '<span class="good">favourite</span>' : '', strong: x.fav })))}
+<table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${x.priceText}`, x.o, x.fav, Math.abs(x.o.tenYear - top) < 0.5)).join('')}</tbody></table>
+${P.shortlist.length < 2 ? callout(C.orange, 'Tip:', 'add at least one more battery to your shortlist so we can price two side by side in your chat.') : ''}`));
+    }
+  }
+
   // ---------- one set of pages per system ----------
   const diffs = (): string[] => {
     if (!B) return [];
@@ -569,7 +659,7 @@ ${tiles([
 
     // the system itself
     const solarSub = `Whole array ${n1(S.totalPv)} kW · about ${n1(S.totalPv * (solarPerDay({ ...bill, existingPv: 1 }) || 4.2))} kWh a day in ${bill.season}`;
-    out.push(section(`${both ? banner(S, isA ? 'the combination with the best 10-year return' : 'the system you built in the planner') : ''}${h2(isA ? (both ? 'Option A — the recommended system' : 'Your recommended system') : 'Option B — your system', accent(S))}
+    out.push(section(`${both ? banner(S, isA ? 'the combination with the best 10-year return' : P ? 'the system and battery from your Portal' : 'the system you built in the planner') : ''}${h2(isA ? (both ? 'Option A — the recommended system' : nameOf(S) === 'Your chosen system' ? 'Your chosen system' : 'Your recommended system') : P ? `Option B — ${bName}` : 'Option B — your system', accent(S))}
 ${isA ? `<p class="lead">The best 10-year return out of hundreds of solar, battery and inverter combinations, each tested across every season.</p>`
       : `<div class="callout" style="border-left-color:${C.blue};background:#eff6ff"><b style="color:${C.blue}">What you changed</b><ul style="margin:4px 0 0 16px">${diffs().map((d) => `<li>${d}</li>`).join('') || '<li>Settings were adjusted but the system is effectively the same.</li>'}</ul></div>`}
 ${both ? sysTiles(S) : ''}
@@ -662,9 +752,9 @@ ${step(5, 'Use the midday sun', 'Run the pool pump, dishwasher, hot water or EV 
 ${step(6, 'Pick the right electricity plan', 'See below. It can change what a battery earns.')}
 </div>
 <div class="card" style="margin-top:8px"><h3>Which electricity plan suits your battery?</h3>
-<p style="margin:0 0 4px">Every result here uses ${t.mode === 'flat' ? 'your single-rate plan' : 'your current time-of-use plan'}, with the battery filled from your own panels. Some batteries can connect to other plans that pay more or charge from the grid, and which ones depends on the battery.</p>
+<p style="margin:0 0 4px">${P && P.confirmed.plan && P.planModelled && P.planTitle ? `Every result here uses <b>${esc(P.planTitle)}</b>, the plan you chose, with savings measured against your bill today.` : `Every result here uses ${t.mode === 'flat' ? 'your single-rate plan' : 'your current time-of-use plan'}, with the battery filled from your own panels.`} Some batteries can connect to other plans that pay more or charge from the grid, and which ones depends on the battery.</p>
 <div class="plans"><span class="now">Your current plan</span><span>Battery-friendly time-of-use</span><span>Virtual power plant</span><span>Wholesale-price plan</span></div>
-<p class="small muted" style="margin:4px 0 0">Your Portal compares real plans and batteries side by side.</p></div>
+<p class="small muted" style="margin:4px 0 0">${P ? 'The plans are compared on your system earlier in this report.' : 'Your Portal compares real plans and batteries side by side.'}</p></div>
 <h3>Questions for your installer</h3>
 <ul style="columns:2;column-gap:8mm">
 <li>Which panel and battery brands, and what warranties?</li>
@@ -704,7 +794,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal
 ${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${pct(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, upper end); other sizes at the same rate: $${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh` : `$${Math.round(prices.battPerKwh)}/kWh at 9 kWh, falling to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh`], ['Inverter above 10 kW', `$${prices.inverterPerKw}/kW`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>
@@ -724,7 +814,7 @@ ${B ? `<p class="small muted">A typical day for each system. Battery = state of 
   const body = mode === 'web'
     ? `<div class="toolbar">${logo(24, C.orange, C.navy)}<span class="wm">Watts <b>Better</b></span><span class="sub">Solar &amp; battery report</span><span class="sp"></span><button type="button" onclick="window.print()">Print / Save as PDF</button></div><main class="sheet">${pages.join('\n')}</main>`
     : pages.join('\n');
-  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Watts Better — Solar &amp; battery report</title><style>${CSS}${mode === 'web' ? WEB_CSS : ''}</style></head><body>
+  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Watts Better — ${P ? 'Complete Report' : 'Solar &amp; battery report'}</title><style>${CSS}${mode === 'web' ? WEB_CSS : ''}</style></head><body>
 ${body}
 </body></html>`;
 }

@@ -74,7 +74,7 @@ const solFig = (f: PlanFigures): SolutionFig => ({
  * The unlocked solution saved with the visitor's Portal: the system they chose on their own plan, plus — when the plan preview has
  * run — the same search on a battery-friendly plan with the figures behind the percentages the free pages showed.
  */
-export function buildLeadSolution(p: { home: Home; prices: Prices; rec: Settings; uplift?: Uplift | null }) {
+export function buildLeadSolution(p: { bill?: Bill; home: Home; prices: Prices; rec: Settings; uplift?: Uplift | null }) {
   const { home, prices, rec, uplift } = p;
   const o = evaluate({ ...home, existingPv: rec.existingPv }, prices, cfg(rec), rec.tariff).o;
   const system = solFig({
@@ -98,6 +98,8 @@ export function buildLeadSolution(p: { home: Home; prices: Prices; rec: Settings
     } : null,
     // what the planner worked from, so the Portal can re-run the same engine when a real battery and plan are chosen
     inputs: {
+      // the bill itself, so the Portal's Complete Report can rebuild the full planner report (energy profile and all)
+      ...(p.bill ? { bill: p.bill } : {}),
       home: { existingPv: home.existingPv, existingBatt: home.existingBatt, loadScale: home.loadScale.map((x) => fin(x, 4)), tariff: home.tariff },
       prices,
       rec: { ...cfg(rec), existingPv: rec.existingPv, tariff: rec.tariff },

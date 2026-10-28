@@ -121,7 +121,6 @@ export default createEndpoint({
       .filter(k => k >= 0 && k <= 60).sort((x, y) => x - y);
 
     const blCur = baselines(home, prices, tariff);
-    const blTou = baselines({ ...home, tariff: tou }, prices, tou);
     const rowsFor = (newPv: number, plan: 'current' | 'tou') => caps
       // a battery needs solar: with no existing panels and no new ones there is nothing to fill it
       .filter(k => k === 0 || newPv > 0 || home.existingPv > 0)
@@ -132,14 +131,14 @@ export default createEndpoint({
         // the same sums as evaluate(), with each plan's "no new equipment" baseline worked out once rather than per row
         const t = plan === 'tou' ? tou : tariff;
         const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
-        const o = project(home, prices, plan === 'tou' ? blTou : blCur, s, annual(s), costOf(home, prices, cfg));
+        // measured against today's plan, so on the battery-friendly plan the switch itself is part of the saving
+        const o = project(home, prices, blCur, s, annual(s), costOf(home, prices, cfg));
         const solarCost = newPv * prices.solarPerKw;
-        const extra = plan === 'tou' ? touPlanSaving : 0; // the plan's own saving counts in the battery-friendly figures, as in the planner
         return {
           kwh: k,
           upfrontModel: Math.round(o.upfront),
           batteryModelCost: Math.round(Math.max(0, o.upfront - solarCost)),
-          years: o.years.map(y => Math.round(y + extra)),
+          years: o.years.map(y => Math.round(y)),
           selfPct: Math.round(o.selfPct),
           inverter,
         };
