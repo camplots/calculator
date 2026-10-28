@@ -337,7 +337,7 @@ export type PortalPart = {
   chatTime?: string | null;
 };
 
-export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; plans?: boolean; brands?: boolean; chat?: boolean; introduced?: boolean }; portal?: PortalPart; baseTariff?: Tariff }, mode: 'pdf' | 'web' = 'pdf') {
+export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; plans?: boolean; chat?: boolean; photos?: boolean; intro?: boolean; introduced?: boolean }; portal?: PortalPart; baseTariff?: Tariff }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
   const P = p.portal;
   // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
@@ -385,26 +385,26 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const banner = (S: Sys, sub: string) => `<div class="banner" style="background:${accent(S)}">${nameOf(S)}<small>${sysLine(S.o)} — ${sub}</small></div>`;
   const sources = (S: Sys) => cols(`<div class="card"><b>Today</b>${stack(srcParts(pc))}<span class="small muted">${n1(pc.gridHome)} kWh/day from the grid</span></div>`, `<div class="card"><b>With the system</b> <span class="small muted">(typical day)</span>${stack(srcParts(S.day))}<span class="small muted">${n1(S.day.gridHome)} kWh/day from the grid</span></div>`) + legend(SRC.map((s) => [s.label, s.color]));
 
-  // Next step: the Portal (where they shortlist real batteries) comes first; the chat is offered alongside for anyone who'd rather talk now.
+  // Next step: the Portal (their report, plan and batteries to explore) comes first; the chat is where brand and pricing are settled.
   // The saved copy is built before the Portal exists, so it points to the email that carries the Portal link.
   const portalLink = p.portalUrl
-    ? `<a class="btn" href="${attr(p.portalUrl)}">Open my Portal &amp; shortlist batteries →</a>`
+    ? `<a class="btn" href="${attr(p.portalUrl)}">Open my Portal →</a>`
     : prog0.portal
-      ? `<div class="s"><b>Open your Portal from the email we sent you</b> to shortlist the batteries you’d consider.</div>`
-      : `<a class="btn" href="${attr(portalUrl)}">Save my results &amp; build a battery shortlist →</a>`;
+      ? `<div class="s"><b>Open your Portal from the email we sent you.</b> Your report, plan choice and battery options are all there.</div>`
+      : `<a class="btn" href="${attr(portalUrl)}">Save my results &amp; open my Portal →</a>`;
   const chatWhen = P?.chatTime ? new Date(P.chatTime).toLocaleString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Brisbane' }) : null;
   const portalCta = () => `<div class="cta">
-<div class="h"><span>Next step –</span> ${chatWhen ? 'Your 15-min chat is booked' : P!.shortlist.length ? `Get installer pricing for your ${P!.shortlist.length > 1 ? `${P!.shortlist.length} batteries` : 'battery'}` : 'Finish your choices'}</div>
-<div class="s">${chatWhen ? `We’ll go through this report, with installer pricing for your shortlist, on <b>${chatWhen}</b>. Change your choices in your Portal any time before then and this report updates.` : P!.shortlist.length ? 'Battery prices here are standard estimates for each size, after rebates. In a free 15-minute chat we give you installer pricing for your shortlist, check which suits your switchboard and plan, and answer your questions. No obligation.' : 'Choose your system, your electricity plan and the batteries you’d consider in your Portal. This report fills in as you go.'}</div>
-${!chatWhen && P!.shortlist.length && P!.bookingUrl ? `<a class="btn" href="${attr(P!.bookingUrl)}">Book my 15-min chat →</a>` : ''}
+<div class="h"><span>Next step –</span> ${chatWhen ? 'Your 15-min chat is booked' : 'Book your 15-min chat'}</div>
+<div class="s">${chatWhen ? `On <b>${chatWhen}</b> we’ll go through this report, settle your battery brand and give you installer pricing. Before then, please send the photos we texted you a link for.` : 'Battery prices here are standard estimates for each size, after rebates. In a free 15-minute chat we settle the battery brand with you, give you installer pricing, check it suits your switchboard and plan, and answer your questions. No obligation.'}</div>
+${!chatWhen && P!.bookingUrl ? `<a class="btn" href="${attr(P!.bookingUrl)}">Book my 15-min chat →</a>` : ''}
 ${p.portalUrl ? `<div class="alt"><a href="${attr(p.portalUrl)}">Open my Portal</a> to change your choices.</div>` : ''}</div>`;
   const cta = (full = false) => P ? portalCta() : `<div class="cta">
-<div class="h"><span>Next step –</span> Build your battery shortlist</div>
-<div class="s">These figures use a typical battery price. In your free Portal you compare real batteries side by side and shortlist 2 to 4, each priced on your system:</div>
-<ul><li>Brands, models and sizes compared side by side, with our expert verdict</li><li>Each battery priced on your own system and electricity plan</li>${full ? '<li>Battery-friendly electricity plans compared</li><li>Your Complete Report, built from your shortlist</li>' : ''}</ul>
+<div class="h"><span>Next step –</span> Save your results to your free Portal</div>
+<div class="s">These figures use a typical battery price. Your Portal keeps this report up to date in one place, and from there:</div>
+<ul><li>Compare your current electricity plan with a battery-friendly one, on your own system</li><li>Look through battery brands side by side, if you’d like to</li>${full ? '<li>Book a 15-minute chat to settle the brand and get installer pricing</li>' : ''}</ul>
 ${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, a feature standard to Watts Better installer introductions — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
 ${portalLink}
-<div class="alt">Rather talk it through now? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we give you installer pricing for the batteries you’d consider and answer your questions.</div></div>`;
+<div class="alt">Rather talk it through now? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we settle the battery brand with you, give you installer pricing and answer your questions.</div></div>`;
 
   // payback: where the running total crosses zero
   const cum = (o: Option) => o.years.map((_, i) => o.years.slice(0, i + 1).reduce((x, y) => x + y, 0) - o.upfront);
@@ -509,7 +509,7 @@ ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td
     : `<div class="hl">Your bill could fall from <b>${dollars(A.baseline.cost)}</b> to <b>${dollars(A.o.cost)}</b> a year</div><div class="hl2">…and the system pays for itself in about <b>${yrs(A.o.payback)}</b>, leaving you <b>${dollars(A.o.tenYear)}</b> ahead after ten years.</div>`;
   pages.push(`<section class="page">
 <div class="cover">
-  <div class="tag">${P ? 'Your Complete Report' : 'Solar &amp; battery planner'}</div>
+  <div class="tag">${P ? 'Your Watts Better report' : 'Solar &amp; battery planner'}</div>
   <div>${logo(34, C.orange, C.navy)}<span class="wm">Watts <b>Better</b></span></div>
   <div class="sub">${P ? `Prepared for ${P.name ? P.name.replace(/[<>&]/g, '') : 'you'}` : 'Your solar &amp; battery report · Brisbane household'} · ${date}</div>
   ${headline}
@@ -527,12 +527,12 @@ ${cta()}
   // your journey: the six stages from this report to an installer introduction (the Portal tracks the same six, live)
   const prog = p.progress ?? {};
   const journey = [
-    { label: 'Portal Generation', done: !!prog.portal, note: prog.portal ? 'Done' : 'Unlock your Portal', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
-    { label: 'Energy Plan chosen', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'You compare your current plan with a battery-friendly one on your own system, and choose the one you’d go with.' },
-    { label: 'Battery shortlist', done: !!prog.brands, note: prog.brands ? 'Done' : 'In your Portal', text: 'You compare real batteries and shortlist 2 to 4 you would consider, each priced on your system, so the pricing you get back is for batteries you would actually choose.' },
-    { label: 'Complete Report', done: !!P && P.confirmed.system && P.confirmed.plan && (P.shortlist.length > 0 || rec.cap <= home.existingBatt), note: P ? 'This report' : 'Fills in, in your Portal', text: 'This report, filled in with the system, plan and batteries you choose: your energy profile, the options, what each is worth over ten years.' },
-    { label: 'Requesting Installer Introduction / schedule 15-min Chat', done: !!prog.chat, note: prog.chat ? 'Chat booked' : 'Next: book a time', text: 'A 15-minute chat gives you installer pricing for your shortlist and turns these figures into a recommendation. You can also ask, from your Portal, to be introduced to an installer.' },
-    { label: 'Introduced to a Watts Better installer partner', done: !!prog.introduced, note: prog.introduced ? 'Done' : 'After your chat', text: 'We introduce you to an installer from the Watts Better network, with an independent inspection of the install.' },
+    { label: 'Portal created', done: !!prog.portal, note: prog.portal ? 'Done' : 'Save your results', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
+    { label: 'Energy plan chosen', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'You compare your current plan with a battery-friendly one on your own system, and choose the one you’d go with.' },
+    { label: '15-min chat booked', done: !!prog.chat, note: prog.chat ? 'Booked' : 'Next: book a time', text: 'We settle your battery brand with you, give you installer pricing for the options you like, and answer your questions.' },
+    { label: 'Photo Capture', done: !!prog.photos, note: prog.photos ? 'Received' : 'Link texted after booking', text: 'A few photos of your switchboard and meter box, so the options we discuss suit your home.' },
+    { label: 'Installer introduction requested', done: !!prog.intro, note: prog.intro ? 'Requested' : 'When you’re ready', text: 'You ask, from your Portal, to be introduced to an installer. Nothing is shared until you do.' },
+    { label: 'Introduced to a Watts Better installer partner', done: !!prog.introduced, note: prog.introduced ? 'Done' : 'After your request', text: 'One vetted installer from the Watts Better network, with an independent inspection of the finished install.' },
   ];
   const jrDone = journey.filter((j) => j.done).length;
   const jrNow = journey.findIndex((j) => !j.done);
@@ -562,12 +562,12 @@ ${cta()}
     const rows: [string, string, string][] = [
       ['System', sysLine(mySys.o), status(P.confirmed.system ? 'chosen' : 'suggested')],
       ['Electricity plan', P.confirmed.plan ? `${esc(P.planTitle)}${P.planModelled ? '' : ' <span class="small muted">(priced in your chat; figures here use your current plan)</span>'}` : 'Your current plan, until you choose', status(P.confirmed.plan ? 'chosen' : 'todo')],
-      ['Battery shortlist', fav ? `★ <b>${esc(fav.name)}</b> ${fmtKw(fav.kwh)} kWh (favourite)${others.length ? `<br/>${others.map((x) => `${esc(x.name)} ${fmtKw(x.kwh)} kWh`).join('<br/>')}` : ''}` : hasBatt ? 'None yet: figures use a typical battery price' : 'No battery in this system', fav ? status(P.shortlist.length >= 2 ? 'chosen' : 'chosen', P.shortlist.length >= 2 ? 'Shortlisted' : 'Add 1 more to compare') : hasBatt ? status('todo') : ''],
+      ['Battery brand', fav ? `<b>${esc(fav.name)}</b> ${fmtKw(fav.kwh)} kWh${others.length ? `<br/><span class="small muted">Also liked: ${others.map((x) => `${esc(x.name)} ${fmtKw(x.kwh)} kWh`).join(', ')}</span>` : ''}` : hasBatt ? 'Settled with you in your 15-min chat. Figures use a typical battery price' : 'No battery in this system', fav ? status('chosen', 'You like this one') : ''],
       ['15-min chat', chatWhen ? chatWhen : 'Not booked yet', chatWhen ? status('chosen', 'Booked') : status('todo', 'Next step')],
     ];
-    const missing = [!P.confirmed.system && 'your system', !P.confirmed.plan && 'your electricity plan', hasBatt && !fav && 'your batteries'].filter(Boolean) as string[];
+    const missing = [!P.confirmed.system && 'your system', !P.confirmed.plan && 'your electricity plan'].filter(Boolean) as string[];
     pages.push(section(`${h2('Your choices so far', C.orange)}
-<p class="lead">${missing.length ? `This report fills in as you choose in your Portal. Still to choose: <b>${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}</b>.` : 'Everything is chosen. These are the figures for the system, plan and battery you picked.'}</p>
+<p class="lead">${missing.length ? `This report fills in as you choose in your Portal. Still to choose: <b>${missing.join(', ').replace(/, ([^,]*)$/, ' and $1')}</b>.` : 'Everything is chosen. These are the figures for the system and plan you picked.'}</p>
 <table class="keep wide"><tbody>${rows.map(([k, v, s]) => `<tr><td style="width:24%;font-weight:700">${k}</td><td style="white-space:normal">${v}</td><td class="num" style="width:26%">${s}</td></tr>`).join('')}</tbody></table>
 ${tiles([hero('Upfront (after rebates)', dollars(mySys.o.upfront), C.navy), hero('Saves in year 1', dollars(mySys.o.yearlySaving), C.green), hero('Pays for itself in', yrs(mySys.o.payback), C.orange), hero('10-year net', dollars(mySys.o.tenYear), C.violet, `${pct(mySys.o.roi)} return`)])}
 ${P.favourite ? `<p class="small muted">Battery priced for your favourite, ${esc(P.favourite.name)}: ${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh after rebates (a standard estimate for the size until brand pricing is added).</p>` : ''}`));
@@ -634,13 +634,13 @@ ${P.confirmed.plan ? '' : callout(C.rose, 'Still to choose:', 'pick a plan in yo
       const anyPriced = P.shortlist.some((x) => x.priced);
       const top = best(P.shortlist);
       const plainRow = (x: PortalPart['shortlist'][number]) => `<tr${x.fav ? ' class="hl"' : ''}><td style="white-space:normal"><b>${x.fav ? '★ ' : ''}${esc(x.name)}</b>${x.fav ? ' <span class="pill" style="background:#d1fae5;color:#047857">Favourite</span>' : ''}</td><td class="num">${fmtKw(x.kwh)} kWh</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${pct(x.o.selfPct)}</td><td class="num">${esc(x.priceText)}</td></tr>`;
-      pages.push(section(`${h2('Your battery shortlist on your system', C.green)}
-<p class="lead">Each battery you shortlisted, at its size nearest what your system needs. ${anyPriced ? 'Prices are after rebates.' : 'What a battery saves depends on its size; pricing for these specific batteries is given in your 15-min chat.'}</p>
+      pages.push(section(`${h2('Batteries you like, on your system', C.green)}
+<p class="lead">Each battery you marked in your Portal, at its size nearest what your system needs. ${anyPriced ? 'Prices are after rebates.' : 'What a battery saves depends on its size; pricing for these specific batteries is given in your 15-min chat.'}</p>
 ${anyPriced
   ? `${hbars(P.shortlist.map((x) => ({ label: `${x.fav ? '★ ' : ''}${esc(x.name)}`, sub: `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, v: x.o.tenYear, color: x.fav ? C.orange : C.green, text: dollars(x.o.tenYear), pill: x.fav ? '<span class="good">favourite</span>' : '', strong: x.fav })))}
 <table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, x.o, x.fav, Math.abs(x.o.tenYear - top) < 0.5)).join('')}</tbody></table>`
   : `<table class="wide keep"><thead><tr><th>Battery</th><th class="num">Size</th><th class="num">Saves yr 1</th><th class="num">Self-powered</th><th class="num">Price</th></tr></thead><tbody>${P.shortlist.map(plainRow).join('')}</tbody></table>`}
-${P.shortlist.length < 2 ? callout(C.orange, 'Tip:', 'add at least one more battery to your shortlist so we can price two side by side in your chat.') : ''}`));
+`));
     }
   }
 
@@ -819,7 +819,7 @@ ${B ? `<p class="small muted">A typical day for each system. Battery = state of 
   const body = mode === 'web'
     ? `<div class="toolbar">${logo(24, C.orange, C.navy)}<span class="wm">Watts <b>Better</b></span><span class="sub">Solar &amp; battery report</span><span class="sp"></span><button type="button" onclick="window.print()">Print / Save as PDF</button></div><main class="sheet">${pages.join('\n')}</main>`
     : pages.join('\n');
-  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Watts Better — ${P ? 'Complete Report' : 'Solar &amp; battery report'}</title><style>${CSS}${mode === 'web' ? WEB_CSS : ''}</style></head><body>
+  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Watts Better — ${P ? 'Your report' : 'Solar &amp; battery report'}</title><style>${CSS}${mode === 'web' ? WEB_CSS : ''}</style></head><body>
 ${body}
 </body></html>`;
 }

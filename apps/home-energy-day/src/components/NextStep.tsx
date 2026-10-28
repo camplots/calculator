@@ -6,10 +6,10 @@ import { slotShort } from './ChatTimePicker';
 import { Uplift, upliftText } from '../lib/plans';
 
 const GETS = [
-  'Compare real battery brands, models and sizes side by side',
-  'Shortlist 2 to 4, each priced on your own system',
-  'See which electricity plans suit each battery',
-  'Your Complete Report, built from your shortlist',
+  'Your report, kept up to date in one place',
+  'Compare your plan with a battery-friendly one',
+  'Look through battery brands, if you’d like to',
+  'A 15-min chat to settle the brand and get installer pricing',
 ];
 
 /**
@@ -27,7 +27,7 @@ export default function NextStep({ lead, uplift, highlight, onUnlock, onSchedule
   const gain = uplift?.better ? uplift.wins[0] : null;
   return (
     <div className={cn('rounded-2xl p-4 sm:p-5 border-[3px] border-[#13204b] bg-[#d6ecff] shadow-[5px_5px_0_#13204b] space-y-3', highlight && 'ring-4 ring-[#ffc93c]')}>
-      <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight"><span className="text-accent">Next step –</span> build your battery shortlist</h3>
+      <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight"><span className="text-accent">Next step –</span> save your results to your Portal</h3>
       <p className="text-sm text-[#13204b]/80 flex gap-2">
         <PlugZap className="w-4 h-4 shrink-0 mt-0.5" />
         <span>These results use a typical battery price and the electricity plan you’re on today.{gain ? <> With the right plan and battery they could be <b>up to {upliftText(gain.pct)} better</b> ({gain.label}).</> : ' The right plan and battery can change them.'}</span>
@@ -38,14 +38,14 @@ export default function NextStep({ lead, uplift, highlight, onUnlock, onSchedule
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
         {lead
           ? (lead.portalUrl
-            ? <Button asChild className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal &amp; shortlist batteries<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+            ? <Button asChild className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
             : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>)
-          : <Button className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; build a battery shortlist<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
+          : <Button className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; open my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
         {lead?.chatAt
           ? <span className="inline-flex items-center gap-1.5 text-sm font-bold"><CalendarCheck className="w-4 h-4" />15-min chat booked: {slotShort(lead.chatAt)}</span>
           : <button type="button" onClick={onSchedule} className="text-sm font-bold underline underline-offset-4 decoration-2 text-left">Rather talk now? Schedule a 15-min chat</button>}
       </div>
-      <p className="text-xs text-[#13204b]/75 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /><span>Free, no obligation. In your chat we give you installer pricing for the batteries you shortlist, and every Watts Better install gets an independent inspection.</span></p>
+      <p className="text-xs text-[#13204b]/75 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /><span>Free, no obligation. In your chat we settle the battery brand with you and give you installer pricing, and every Watts Better install gets an independent inspection.</span></p>
     </div>
   );
 }

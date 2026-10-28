@@ -186,7 +186,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
           <>
             <DialogHeader>
               <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is unlocked, {first}</DialogTitle>
-              <DialogDescription>Your energy profile, figures and report are saved there. Next, compare real batteries and shortlist 2 to 4, each priced on your system.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
+              <DialogDescription>Your energy profile, figures and report are saved there. Next, choose your electricity plan and book a 15-min chat to settle the battery brand and get installer pricing.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {portalButton(true)}
@@ -244,7 +244,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
               <DialogTitle className="font-serif">{mode === 'chat' ? 'Confirm your 15-min Chat' : 'Save your results'}</DialogTitle>
               <DialogDescription>{mode === 'chat'
                 ? 'Your time is held while you confirm. We’ll set up your own Portal at the same time, with your energy profile, figures and report, and your chat time shows in it.'
-                : 'We’ll save your energy profile, the figures you entered and your report to your free Portal, where you compare real batteries and shortlist the ones you’d consider.'}</DialogDescription>
+                : 'We’ll save your energy profile, the figures you entered and your report to your free Portal, where your report stays up to date and you can book a 15-min chat for installer pricing.'}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {mode === 'chat' && slot && (
@@ -270,7 +270,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
               <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Save & open my Portal'}</Button>
               <p className="text-xs text-muted-foreground text-center">{mode === 'chat'
                 ? 'We’ll email you a code to confirm your address. Then your chat is booked and you can open your Portal.'
-                : 'We’ll email you a code to confirm your address. Then your Portal opens, ready for your battery shortlist.'}</p>
+                : 'We’ll email you a code to confirm your address. Then your Portal opens.'}</p>
             </div>
           </>
         )}

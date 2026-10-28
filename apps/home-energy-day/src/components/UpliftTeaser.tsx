@@ -42,9 +42,9 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, h
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
       {unlocked
         ? (lead.portalUrl
-          ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal &amp; shortlist batteries<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+          ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
           : <p className="text-sm font-semibold self-center">Your Portal is being set up — we’ll email you when it’s ready.</p>)
-        : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; build a battery shortlist<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
+        : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; open my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
       {chatLink}
     </div>
   );
@@ -106,7 +106,7 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, h
       {!hideCta && (
         <div className="space-y-2">
           {cta}
-          <p className="text-xs text-[#13204b]/70">{unlocked ? 'In your Portal you compare real batteries and shortlist 2 to 4, each priced on your system.' : 'Free. Your Portal saves these results and lets you compare real batteries, then shortlist 2 to 4 priced on your system.'}</p>
+          <p className="text-xs text-[#13204b]/70">{unlocked ? 'Your Portal keeps your report up to date. Book a 15-min chat from there to settle the battery brand and get installer pricing.' : 'Free. Your Portal saves these results and your report. In a 15-min chat we settle the battery brand with you and give you installer pricing.'}</p>
         </div>
       )}
       <p className="text-[11px] text-[#13204b]/60">Preview based on a battery-friendly plan with $0 power in the middle of the day. Real plans, batteries and prices differ; this is an estimate, not a quote.</p>

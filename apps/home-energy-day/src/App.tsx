@@ -194,7 +194,7 @@ export default function App() {
                 const html = buildReport({ bill, calib: calib!, home, prices, rec: chosen, cur: sim, chatUrl: lead?.bookingUrl, portalUrl: lead?.portalUrl ?? undefined, progress: { portal: !!lead } });
                 const { url } = await renderReport({ html });
                 if (tab) tab.location.href = url; else window.location.href = url;
-                toast.success('Report ready — next, build your battery shortlist'); setReportDone(true);
+                toast.success('Report ready — next, save your results to your Portal'); setReportDone(true);
               } catch {
                 tab?.close();
                 toast.error('Couldn’t create the report. Please try again.');

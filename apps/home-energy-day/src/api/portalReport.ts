@@ -51,7 +51,7 @@ export default createEndpoint({
     chatTime: z.string().nullable().optional(),
     portalUrl: z.string().max(500).optional(),
     bookingUrl: z.string().max(1000).optional(),
-    progress: z.object({ portal: z.boolean(), plans: z.boolean(), brands: z.boolean(), chat: z.boolean(), introduced: z.boolean() }).partial().optional(),
+    progress: z.object({ portal: z.boolean(), plans: z.boolean(), chat: z.boolean(), photos: z.boolean(), intro: z.boolean(), introduced: z.boolean() }).partial().optional(),
   }),
   outputSchema: z.object({ html: z.string() }),
   execute: async ({ input }) => {

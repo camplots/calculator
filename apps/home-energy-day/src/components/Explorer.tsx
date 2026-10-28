@@ -60,7 +60,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   lead: Lead | null;
   /** How much better a battery-friendly plan looks (the next-step card mentions the size of the gap) */
   uplift: Uplift | null;
-  /** "Save my results & build a battery shortlist": the details form, then the Portal */
+  /** "Save my results & open my Portal": the details form, then the Portal */
   onUnlock: () => void;
   /** "Rather talk now?": the calendar first, then details if they haven't given them */
   onSchedule: () => void;
