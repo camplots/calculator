@@ -328,7 +328,7 @@ export type PortalPart = {
   /** Their favourite battery and how its price was set */
   favourite: { name: string; kwh: number; price: number; priceText: string } | null;
   /** Every shortlisted battery priced on their system (favourite first) */
-  shortlist: { name: string; kwh: number; priceText: string; fav: boolean; o: Option }[];
+  shortlist: { name: string; kwh: number; priceText: string; priced: boolean; fav: boolean; o: Option }[];
   /** The electricity plans compared on their system */
   plans: { title: string; note: string; o: Option | null; chosen: boolean; best: boolean }[];
   /** The planner's recommended systems on their plan */
@@ -628,13 +628,18 @@ ${hbars(modelled.map((x) => ({ label: esc(x.title), sub: `saves ${dollars(x.o!.y
 <table class="wide keep">${head}<tbody>${P.plans.map((x) => x.o ? optRow(esc(x.title), esc(x.note), x.o, x.chosen, Math.abs(x.o.tenYear - top) < 0.5) : `<tr${x.chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${esc(x.title)}</b>${x.chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}<div class="small muted">${esc(x.note)}</div></td><td colspan="5" class="num small muted">Priced with you in your chat: only listed batteries can join</td></tr>`).join('')}</tbody></table>
 ${P.confirmed.plan ? '' : callout(C.rose, 'Still to choose:', 'pick a plan in your Portal. Staying on your current plan is fine, but choose it so we know.')}`));
     }
-    // the battery shortlist on their system
+    // the battery shortlist on their system. Until brand pricing exists, no price is shown for a specific battery: what each
+    // saves depends on its size, and pricing for these batteries is given in the 15-min chat.
     if (P.shortlist.length) {
+      const anyPriced = P.shortlist.some((x) => x.priced);
       const top = best(P.shortlist);
-      pages.push(section(`${h2('Your battery shortlist, priced on your system', C.green)}
-<p class="lead">Each battery you shortlisted, at its size nearest what your system needs, priced at the standard estimate for that size after rebates (brand-specific pricing is still being added). Installer pricing for these is given in your 15-min chat.</p>
-${hbars(P.shortlist.map((x) => ({ label: `${x.fav ? '★ ' : ''}${esc(x.name)}`, sub: `${fmtKw(x.kwh)} kWh · ${x.priceText} · pays back ${yrs(x.o.payback)}`, v: x.o.tenYear, color: x.fav ? C.orange : C.green, text: dollars(x.o.tenYear), pill: x.fav ? '<span class="good">favourite</span>' : '', strong: x.fav })))}
-<table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${x.priceText}`, x.o, x.fav, Math.abs(x.o.tenYear - top) < 0.5)).join('')}</tbody></table>
+      const plainRow = (x: PortalPart['shortlist'][number]) => `<tr${x.fav ? ' class="hl"' : ''}><td style="white-space:normal"><b>${x.fav ? '★ ' : ''}${esc(x.name)}</b>${x.fav ? ' <span class="pill" style="background:#d1fae5;color:#047857">Favourite</span>' : ''}</td><td class="num">${fmtKw(x.kwh)} kWh</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${pct(x.o.selfPct)}</td><td class="num">${esc(x.priceText)}</td></tr>`;
+      pages.push(section(`${h2('Your battery shortlist on your system', C.green)}
+<p class="lead">Each battery you shortlisted, at its size nearest what your system needs. ${anyPriced ? 'Prices are after rebates.' : 'What a battery saves depends on its size; pricing for these specific batteries is given in your 15-min chat.'}</p>
+${anyPriced
+  ? `${hbars(P.shortlist.map((x) => ({ label: `${x.fav ? '★ ' : ''}${esc(x.name)}`, sub: `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, v: x.o.tenYear, color: x.fav ? C.orange : C.green, text: dollars(x.o.tenYear), pill: x.fav ? '<span class="good">favourite</span>' : '', strong: x.fav })))}
+<table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, x.o, x.fav, Math.abs(x.o.tenYear - top) < 0.5)).join('')}</tbody></table>`
+  : `<table class="wide keep"><thead><tr><th>Battery</th><th class="num">Size</th><th class="num">Saves yr 1</th><th class="num">Self-powered</th><th class="num">Price</th></tr></thead><tbody>${P.shortlist.map(plainRow).join('')}</tbody></table>`}
 ${P.shortlist.length < 2 ? callout(C.orange, 'Tip:', 'add at least one more battery to your shortlist so we can price two side by side in your chat.') : ''}`));
     }
   }

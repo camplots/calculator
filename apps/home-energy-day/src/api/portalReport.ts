@@ -30,7 +30,8 @@ const PLAN_TITLES = {
 } as const;
 
 const money = (v: number) => `$${Math.round(v).toLocaleString('en-AU')}`;
-const priceText = (b: z.infer<typeof batterySchema>) => (b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
+// no brand price entered yet (price 0): no price is shown for the specific battery
+const priceText = (b: z.infer<typeof batterySchema>) => (b.price <= 0 ? 'In your chat' : b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
 
 export default createEndpoint({
   description: 'The customer\'s Complete Report (HTML) from their planner results and Portal choices',
@@ -101,7 +102,7 @@ export default createEndpoint({
     // the options, side by side
     const all = [choice.favourite ? { ...choice.favourite, fav: true } : null, ...choice.others.map(b => ({ ...b, fav: false }))].filter((b): b is NonNullable<typeof b> => !!b);
     const shortlist = mine.cap > home.existingBatt || all.length
-      ? all.map(b => ({ name: b.name, kwh: b.kwh, priceText: priceText(b), fav: b.fav, o: ev(sys(mine.newPv, b.kwh), pricedAt(b)) }))
+      ? all.map(b => ({ name: b.name, kwh: b.kwh, priceText: priceText(b), priced: b.price > 0, fav: b.fav, o: ev(sys(mine.newPv, b.kwh), pricedAt(b)) }))
       : [];
     const myNew = Math.max(0, mine.cap - home.existingBatt);
     const plans = (['current', 'tou', 'vpp', 'wholesale'] as const).map(k => {
@@ -125,7 +126,7 @@ export default createEndpoint({
       confirmed: choice.confirmed,
       planTitle: PLAN_TITLES[choice.plan].title,
       planModelled: modelled,
-      favourite: choice.favourite ? { name: choice.favourite.name, kwh: choice.favourite.kwh, price: choice.favourite.price, priceText: priceText(choice.favourite) } : null,
+      favourite: choice.favourite && choice.favourite.price > 0 ? { name: choice.favourite.name, kwh: choice.favourite.kwh, price: choice.favourite.price, priceText: priceText(choice.favourite) } : null,
       shortlist,
       plans,
       systems,
