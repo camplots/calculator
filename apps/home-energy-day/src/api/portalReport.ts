@@ -95,9 +95,14 @@ export default createEndpoint({
     const A = sys(r.newPv, recNew);
     const portalKwh = choice.batteryKwh > 0 ? (choice.favourite?.kwh ?? choice.batteryKwh) : 0;
     const B = sys(choice.newPv, portalKwh);
-    const sameAsA = Math.abs(A.newPv - B.newPv) < 1e-6 && Math.abs(A.cap - B.cap) < 1e-6;
-    const showB = (choice.confirmed.system || !!choice.favourite) && !sameAsA;
-    const mine = showB ? B : A;
+    // Option B is only for a DIFFERENT system the customer picked in the Portal (other solar, or another battery size). A real battery
+    // whose nearest size differs a little from the model's generic size (9.6 kWh modelled, a 10 kWh brand chosen) is the same system:
+    // it replaces the recommendation rather than turning the report into a near-identical A-versus-B comparison.
+    const sameSystem = Math.abs(choice.newPv - r.newPv) < 1e-6 && Math.abs(choice.batteryKwh - recNew) < 1e-6;
+    const showB = choice.confirmed.system && !sameSystem;
+    // their system: the Portal choice with the favourite's real size; a different system they haven't confirmed yet stays the recommendation
+    const mine = showB || sameSystem ? B : A;
+    const recSys = showB ? A : mine;
 
     // the options, side by side
     const all = [choice.favourite ? { ...choice.favourite, fav: true } : null, ...choice.others.map(b => ({ ...b, fav: false }))].filter((b): b is NonNullable<typeof b> => !!b);
@@ -134,7 +139,7 @@ export default createEndpoint({
       chatTime: input.chatTime ?? null,
     };
     const html = buildReport({
-      bill, calib, home, prices, rec: A, cur: showB ? B : A, baseTariff: today,
+      bill, calib, home, prices, rec: recSys, cur: mine, baseTariff: today,
       chatUrl: input.bookingUrl, portalUrl: input.portalUrl, progress: input.progress ?? { portal: true }, portal,
     });
     return { html };
