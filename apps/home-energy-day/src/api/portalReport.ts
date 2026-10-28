@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { Bill, billErrors, calibrate } from '../lib/bill';
+import { Bill, billErrors } from '../lib/bill';
+import { calibrate } from '../server/calibrate';
 import { DEFAULT_PRICES, Home, Option, Prices, battDiscount, evaluate, inverterFor, optimise } from '../server/optimise';
 import { Settings, Tariff } from '../lib/sim';
 import { previewTariff } from '../server/plans';

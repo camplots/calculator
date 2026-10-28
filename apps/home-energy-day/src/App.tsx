@@ -12,10 +12,12 @@ import ProfileView from './components/ProfileView';
 import Recommend from './components/Recommend';
 import Explorer from './components/Explorer';
 import { PortalDialog, Lead } from './components/PortalPanel';
-import { Bill, DEFAULT_BILL, billErrors, billLines, calibrate, tariffOf } from './lib/bill';
+import { Bill, Calibration, DEFAULT_BILL, billErrors, billLines, tariffOf } from './lib/bill';
+import { useDebounce } from 'use-debounce';
+import { Loader2 } from 'lucide-react';
 import { Settings, Tariff, withTimer } from './lib/sim';
 import type { Option, Prices, Uplift } from './lib/types';
-import { renderReport, leadPayload as fetchLeadPayload } from 'zitejs/api';
+import { renderReport, leadPayload as fetchLeadPayload, calibrateBill } from 'zitejs/api';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -62,7 +64,17 @@ export default function App() {
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [intent, setIntent] = useState<'portal' | 'chat'>('portal'); // what opened the details form: unlocking the Portal, or scheduling a chat (which sets the Portal up first)
   const errors = billErrors(bill);
-  const calib = useMemo(() => (errors.length ? null : calibrate(bill)), [bill, errors.length]);
+  // the energy profile is replicated on the server once the bill figures settle
+  const [calib, setCalib] = useState<Calibration | null>(null);
+  const [calibFailed, setCalibFailed] = useState(false);
+  const [settledBill] = useDebounce(bill, 500);
+  useEffect(() => {
+    setCalib(null); setCalibFailed(false);
+    if (billErrors(settledBill).length) return;
+    let live = true;
+    calibrateBill({ bill: settledBill }).then((r) => { if (live) setCalib(r.calib); }).catch(() => { if (live) setCalibFailed(true); });
+    return () => { live = false; };
+  }, [settledBill]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
   const home = useMemo(() => calib && { existingPv: bill.existingPv, existingBatt: bill.existingBatt, loadScale: calib.loadScale, tariff: tariffOf(bill, clTimer) }, [calib, bill, clTimer]);
   const total = billLines(bill).total;
@@ -151,7 +163,10 @@ export default function App() {
         </div>
 
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
-        {stage === 1 && calib && <ProfileView b={bill} c={calib} />}
+        {stage === 1 && (calib ? <ProfileView b={bill} c={calib} />
+          : calibFailed ? <p className="text-sm text-destructive py-10">Couldn’t replicate your energy profile. Please go back, check your figures and try again.</p>
+          : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
+        {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
         {stage === 2 && home && (
           <Recommend home={home} lead={lead} onTimer={setTimer} onUnlock={unlock} onSchedule={scheduleChat} onPreview={setUplift} onExplore={(o, tariff, p) => {
             const st = settingsFor(o, tariff);

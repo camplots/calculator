@@ -3,6 +3,7 @@
 import { createCaller } from 'zitejs/caller';
 
 import type { default as _BookChatEp } from '../src/api/bookChat';
+import type { default as _CalibrateBillEp } from '../src/api/calibrateBill';
 import type { default as _ChatSlotsEp } from '../src/api/chatSlots';
 import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVerified';
 import type { default as _CompareSystemsEp } from '../src/api/compareSystems';
@@ -22,6 +23,11 @@ type _BookChatCfg = typeof _BookChatEp;
 export type BookChatInputType = NonNullable<_BookChatCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_BookChatCfg['execute']>[0]['input'];
 export type BookChatOutputType = Awaited<ReturnType<_BookChatCfg['execute']>>;
 export const bookChat = createCaller<BookChatInputType, BookChatOutputType>('bookChat');
+
+type _CalibrateBillCfg = typeof _CalibrateBillEp;
+export type CalibrateBillInputType = NonNullable<_CalibrateBillCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CalibrateBillCfg['execute']>[0]['input'];
+export type CalibrateBillOutputType = Awaited<ReturnType<_CalibrateBillCfg['execute']>>;
+export const calibrateBill = createCaller<CalibrateBillInputType, CalibrateBillOutputType>('calibrateBill');
 
 type _ChatSlotsCfg = typeof _ChatSlotsEp;
 export type ChatSlotsInputType = NonNullable<_ChatSlotsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ChatSlotsCfg['execute']>[0]['input'];
@@ -96,6 +102,7 @@ export const verifyEmailCode = createCaller<VerifyEmailCodeInputType, VerifyEmai
 
 export const api = {
   bookChat,
+  calibrateBill,
   chatSlots,
   checkEmailVerified,
   compareSystems,
