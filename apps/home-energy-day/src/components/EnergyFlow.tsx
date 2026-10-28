@@ -317,7 +317,9 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      // never let the frame delta go negative: a browser can hand rAF a timestamp slightly earlier than performance.now(),
+      // which would push the playhead below 0 and leave `steps[i]` undefined
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       const s = sim.current;
       s.t = Math.min(24, s.t + dt * BASE_RATE * speed);
@@ -339,7 +341,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   }, [playing, speed, cum]);
 
   const { t, tokens } = frame;
-  const i = Math.min(STEPS - 1, Math.floor(t / DT));
+  const i = Math.min(STEPS - 1, Math.max(0, Math.floor(t / DT)));
   const s = steps[i];
   const clock = (t + startHour) % 24;
   const lastStep = useRef(-1);
