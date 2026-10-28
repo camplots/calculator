@@ -216,9 +216,10 @@ button.inline-flex.btn-go.btn-wait { background-color: #ffe3d0; color: rgba(19, 
   70%, 100% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 14px rgba(255, 106, 19, 0); }
 }
 /* the recommended system: a soft, slow glow so it reads as the pick without shouting */
+/* the recommended system: its background glows (it doesn't change size) */
 @keyframes rec-pulse {
-  0%, 100% { box-shadow: 5px 5px 0 #13204b, 0 0 0 0 rgba(255, 176, 0, 0); transform: scale(1); }
-  50% { box-shadow: 5px 5px 0 #13204b, 0 0 26px 8px rgba(255, 176, 0, 0.55); transform: scale(1.012); }
+  0%, 100% { background-color: #fff0a8; box-shadow: 5px 5px 0 #13204b, 0 0 0 0 rgba(255, 176, 0, 0); }
+  50% { background-color: #ffd84d; box-shadow: 5px 5px 0 #13204b, 0 0 22px 6px rgba(255, 176, 0, 0.5); }
 }
 .rec-pulse { animation: rec-pulse 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rec-pulse { animation: none; } }

@@ -84,8 +84,7 @@ export default createEndpoint({
     // a battery's real price sets the $/kWh rate (the planner's sliding scale then prices other sizes at the same rate)
     const pricedAt = (b: { kwh: number; price: number } | null): Prices => {
       if (!b || b.kwh <= 0 || b.price <= 0) return base0;
-      const inv = home.existingBatt + b.kwh > home.existingBatt ? Math.max(0, inverterFor(home.existingBatt + b.kwh, tp) - 10) * base0.inverterPerKw : 0;
-      return { ...base0, battPerKwh: Math.max(100, (b.price - inv) / (b.kwh * battDiscount(b.kwh))) };
+      return { ...base0, battPerKwh: Math.max(100, b.price / (b.kwh * battDiscount(b.kwh))) };
     };
     const prices = pricedAt(choice.favourite);
     const ev = (s: Settings, pr: Prices = prices): Option => evaluate({ ...home, existingPv: s.existingPv }, pr, cfg(s), s.tariff, today).o;

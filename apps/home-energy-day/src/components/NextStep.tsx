@@ -38,9 +38,9 @@ export default function NextStep({ lead, uplift, highlight, onUnlock, onSchedule
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
         {lead
           ? (lead.portalUrl
-            ? <Button asChild className="btn-go w-full sm:w-auto"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal &amp; shortlist batteries<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
+            ? <Button asChild className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug"><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-1.5" />Open my Portal &amp; shortlist batteries<ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" /></a></Button>
             : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>)
-          : <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; build a battery shortlist<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
+          : <Button className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; build a battery shortlist<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
         {lead?.chatAt
           ? <span className="inline-flex items-center gap-1.5 text-sm font-bold"><CalendarCheck className="w-4 h-4" />15-min chat booked: {slotShort(lead.chatAt)}</span>
           : <button type="button" onClick={onSchedule} className="text-sm font-bold underline underline-offset-4 decoration-2 text-left">Rather talk now? Schedule a 15-min chat</button>}

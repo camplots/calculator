@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { Zap, ArrowRight, Loader2, Settings2, ChevronDown } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, ChevronDown, Star } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@project/components/ui/collapsible';
 import { cn } from '@project/components/lib/utils';
-import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, battRate, fmtKw, optimise, timerValue } from '../lib/optimise';
+import { DEFAULT_PRICES, Home, Option, Pick as Rec, Prices, THREE_PHASE_CAP, WARRANTY_HEALTH, fmtKw, optimise, timerValue } from '../lib/optimise';
 import ControlledLoadCard from './ControlledLoad';
 import { Uplift, previewTariff, upliftOf } from '../lib/plans';
 import { Tariff, dollars } from '../lib/sim';
-import { Rate } from './TariffControls';
 import UpliftTeaser from './UpliftTeaser';
 import type { Lead } from './PortalPanel';
 
@@ -35,7 +33,7 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
 function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; main?: boolean; onPick: () => void }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
-    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 shrink-0 w-full snap-start', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
+    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 w-full', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
@@ -53,17 +51,49 @@ function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; ti
   );
 }
 
+/**
+ * The recommended systems as a short list that fits the screen: each row is a summary, and tapping it opens the full card.
+ * The overall recommendation sits first and its background glows.
+ */
 function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('roi')) - Number(x.keys.includes('roi')));
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <p className="text-xs rounded-lg bg-emerald-500/10 text-emerald-900 px-3 py-2">Your home uses about <b>{r.night.toFixed(1)} kWh</b> between 3pm and 7am. Every battery size is tested, and a bigger one is only recommended where it earns its place, through bigger savings or more energy independence.</p>
-      <div className="flex sm:block gap-2 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 sm:space-y-2 pb-1">
-        {r.picks.map((p: Rec) => (
-          <div key={p.keys.join('-')} className="w-[88%] sm:w-full shrink-0 snap-start">
-            <OptionCard o={p.o} title={p.label} blurb={p.blurb} baseCost={r.baseline.cost} main={p.keys.includes('roi')} onPick={() => onPick(p.o)} />
+      {picks.map((p: Rec) => {
+        const key = p.keys.join('-');
+        const main = p.keys.includes('roi');
+        const isOpen = open === key;
+        const o = p.o;
+        return (
+          <div key={key}>
+            {isOpen ? (
+              <div className="space-y-1.5">
+                <OptionCard o={o} title={main ? `Recommended · ${p.label}` : p.label} blurb={p.blurb} baseCost={r.baseline.cost} main={main} onPick={() => onPick(o)} />
+                <button type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-muted-foreground inline-flex items-center gap-1 px-1">
+                  Show less <ChevronDown className="w-3.5 h-3.5 rotate-180" />
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setOpen(key)} aria-expanded={false}
+                className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {main && <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-[#13204b] text-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"><Star className="w-3 h-3 fill-white" />Recommended</span>}
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-accent">{p.label}</span>
+                  </div>
+                  <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug mt-0.5">
+                    {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
+                  </p>
+                  <p className="text-xs tnum mt-0.5"><b>{dollars(o.upfront)}</b> upfront · saves <b>{dollars(o.yearlySaving)}</b>/yr · payback <b>{yrs(o.payback)}</b></p>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-white px-2.5 py-1 text-xs font-extrabold">Details <ChevronDown className="w-3.5 h-3.5" /></span>
+              </button>
+            )}
           </div>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }
@@ -101,7 +131,8 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
   /** How much better the preview plan looks, for the plan stage to show too. */
   onPreview: (u: Uplift | null) => void;
 }) {
-  const [prices, setPrices] = useState<Prices>(DEFAULT_PRICES);
+  // the planner's standard prices (after rebates); they aren't editable by visitors
+  const prices: Prices = DEFAULT_PRICES;
   const [a, setA] = useState<Result | null>(null);
   const [b, setB] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,7 +152,6 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
   useEffect(() => { onPreview(uplift); }, [uplift]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [pending, setPending] = useState<{ o: Option; t: Tariff } | null>(null);
-  const up = (p: Partial<Prices>) => setPrices({ ...prices, ...p });
   const big = (r: Result | null) => !!r && r.picks.some((p) => p.o.cap > THREE_PHASE_CAP + 1e-6);
   const askPhase = threePhase !== null || big(a);
   // what a daytime timer for the controlled load is worth with the system we'd recommend
@@ -130,21 +160,6 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
   return (
     <div className="space-y-4 sm:space-y-5">
       {home.tariff.controlled && <ControlledLoadCard tariff={home.tariff} onChange={onTimer} yearly={timerWorth} />}
-      <Collapsible className="rounded-2xl border bg-card p-3.5 sm:p-4">
-        <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-left"><Settings2 className="w-4 h-4 text-accent shrink-0" />Assumptions <span className="ml-auto text-xs font-normal text-muted-foreground truncate">${prices.solarPerKw}/kW · ${Math.round(prices.battPerKwh)}→${Math.round(battRate(prices, 48))}/kWh · {prices.panelW} W panels</span><ChevronDown className="w-4 h-4 shrink-0" /></CollapsibleTrigger>
-        <CollapsibleContent className="pt-4 space-y-3">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-            <Rate label="Solar installed" unit="$/kW" value={prices.solarPerKw} onChange={(v) => up({ solarPerKw: v })} />
-            <Rate label="Panel size" unit="W" min={350} max={700} step={5} value={prices.panelW} onChange={(v) => up({ panelW: v })} />
-            <Rate label="Battery installed (at 9 kWh, falls to 68% at 48 kWh)" unit="$/kWh" value={prices.battPerKwh} onChange={(v) => up({ battPerKwh: v })} />
-            <Rate label="Inverter above 10 kW" unit="$/kW" value={prices.inverterPerKw} onChange={(v) => up({ inverterPerKw: v })} />
-            <Rate label="Power price rises" unit="%/yr" value={prices.escalation} onChange={(v) => up({ escalation: v })} />
-            <Rate label="Usage growth" unit="%/yr" value={prices.usageGrowth} onChange={(v) => up({ usageGrowth: v })} />
-          </div>
-          <p className="text-[11px] text-muted-foreground">Use prices after rebates. Battery price is for a 10 kWh battery and falls on a sliding scale to 20% less per kWh at 48 kWh. New solar is built from whole panels (475 W by default), starting at 3.6 kW; the whole array, existing plus new, is capped at 13.3 kW, or 15 kW when a battery is part of the system. Batteries are tested at 9.6–25.6 kWh in 3.2 kWh steps and 16–48 kWh in 8 kWh steps. A battery needs solar: homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh. Each option is tested on an average day in every season, then projected 10 years ahead with growing usage, 0.5%/yr panel wear and battery fade that depends on how hard it cycles — 1 full cycle a day reaches the typical 70%-at-10-years warranty floor, while a bigger battery cycles less and keeps more capacity.</p>
-          <Button size="sm" variant="outline" onClick={runA} disabled={busy}>Recalculate</Button>
-        </CollapsibleContent>
-      </Collapsible>
 
       <section>
         <h3 className="font-serif text-lg sm:text-xl font-bold mb-1">Recommended systems</h3>

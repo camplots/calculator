@@ -115,10 +115,10 @@ export const battDiscount = (kWh: number) => {
 };
 /** Per-kWh rate at a given battery size for the chosen 9 kWh rate. */
 export const battRate = (prices: Prices, kWh: number) => prices.battPerKwh * battDiscount(kWh);
+/** Installed cost after rebates: solar plus battery. The battery price includes its inverter, whatever its size. */
 export function costOf(h: Home, prices: Prices, c: Config) {
   const newCap = Math.max(0, c.cap - h.existingBatt);
-  return c.newPv * prices.solarPerKw + newCap * prices.battPerKwh * battDiscount(newCap)
-    + (c.cap > h.existingBatt ? Math.max(0, c.inverter - 10) * prices.inverterPerKw : 0);
+  return c.newPv * prices.solarPerKw + newCap * prices.battPerKwh * battDiscount(newCap);
 }
 
 function paybackFrom(years: number[], upfront: number) {

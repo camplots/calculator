@@ -261,7 +261,6 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
                 <Field id="lp" label="Mobile" err={errs.phone}><Input id="lp" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => up({ phone: e.target.value })} /></Field>
               </div>
               <Field id="le" label="Email" err={errs.email}><Input id="le" type="email" autoComplete="email" value={f.email} onChange={(e) => up({ email: e.target.value })} /></Field>
-              <Field id="la" label="Property address (optional)"><Input id="la" autoComplete="street-address" value={f.address} onChange={(e) => up({ address: e.target.value })} /></Field>
               {mode === 'chat' && <Field id="lq" label="Anything you’d like to cover? (optional)"><Textarea id="lq" rows={3} value={questions} onChange={(e) => setQuestions(e.target.value)} /></Field>}
               <label className="flex gap-2.5 items-start text-xs text-muted-foreground leading-snug cursor-pointer">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
