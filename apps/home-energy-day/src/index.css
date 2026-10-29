@@ -275,3 +275,11 @@ input.border-input:focus-visible, textarea.border-input:focus-visible { outline:
 }
 .glow-pulse { animation: glow-pulse 3.2s ease-in-out infinite; border-color: #ff8a00; }
 @media (prefers-reduced-motion: reduce) { .glow-pulse { animation: none; box-shadow: 0 0 0 3px #ff8a00; } }
+
+/* Stronger version for the "Do you have existing solar?" question: the glow plus a slow background colour pulse */
+@keyframes answer-pulse {
+  0%, 100% { background-color: #fffbea; box-shadow: 0 0 0 2px #ff8a00, 0 0 10px 2px rgba(255, 138, 0, 0.35); border-color: #ff8a00; }
+  50% { background-color: #ffe27a; box-shadow: 0 0 0 3px #ffe600, 0 0 34px 10px rgba(255, 200, 0, 0.75); border-color: #ffd000; }
+}
+.answer-pulse { animation: answer-pulse 3.2s ease-in-out infinite; border-color: #ff8a00; background-color: #fff3c4; }
+@media (prefers-reduced-motion: reduce) { .answer-pulse { animation: none; background-color: #ffeaa0; box-shadow: 0 0 0 3px #ff8a00; } }

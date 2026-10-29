@@ -166,7 +166,7 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
           )}
         </Block>
 
-        <div className={cn('rounded-2xl border-[3px] bg-card p-5 sm:p-6 text-center', b.hasSolar == null ? 'glow-pulse bg-[#fff7d1]' : 'border-border')} role="group" aria-label="Do you have existing solar?" aria-required="true" {...(b.hasSolar == null ? { 'data-needs-answer': '' } : {})}>
+        <div className={cn('rounded-2xl border-[3px] p-5 sm:p-6 text-center', b.hasSolar == null ? 'answer-pulse' : 'bg-card border-border')} role="group" aria-label="Do you have existing solar?" aria-required="true" {...(b.hasSolar == null ? { 'data-needs-answer': '' } : {})}>
           {b.hasSolar == null && <span className="inline-block mb-2 rounded-full bg-[#13204b] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1">Your answer is needed</span>}
           <p className="font-serif text-xl sm:text-2xl font-bold flex items-center justify-center gap-2"><SunMedium className="w-6 h-6 text-amber-500" />Do you have existing solar?</p>
           <div className="flex justify-center gap-3 sm:gap-4 mt-4">
