@@ -54,7 +54,7 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, h
       <div className="flex gap-3">
         <span className="grid place-items-center w-11 h-11 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] text-[#13204b] shrink-0"><TrendingUp className="w-6 h-6" /></span>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#13204b]/70">{unlocked ? 'Unlocked in your Portal' : 'Locked until you unlock your Portal'}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#13204b]/70">{unlocked ? 'Unlocked in your Portal' : 'Shown once you open your Portal'}</p>
           <h3 className="font-serif text-xl sm:text-2xl font-bold leading-tight">Your results could be better with the right plan and battery</h3>
           <p className="text-sm text-[#13204b]/80 mt-1">The systems above use the electricity plan you’re on today. Some batteries can connect to plans that pay more or charge from the grid — and which ones depends on the battery.</p>
         </div>
@@ -106,7 +106,7 @@ export default function UpliftTeaser({ u, pending, lead, onUnlock, onSchedule, h
       {!hideCta && (
         <div className="space-y-2">
           {cta}
-          <p className="text-xs text-[#13204b]/70">{unlocked ? 'Your Portal keeps your report up to date. Book a 15-min chat from there to settle the battery brand and get installer pricing.' : 'Free. Your Portal saves these results and your report. In a 15-min chat we settle the battery brand with you and give you installer pricing.'}</p>
+          <p className="text-xs text-[#13204b]/70">{unlocked ? 'Your results and report are saved in your Portal. Book a 15-min chat from there to choose a battery brand and get installer prices.' : 'Free. Your Portal saves these results and your report. In a 15-min chat we’ll help you choose a battery brand and give you installer prices.'}</p>
         </div>
       )}
       <p className="text-[11px] text-[#13204b]/60">Preview based on a battery-friendly plan with $0 power in the middle of the day. Real plans, batteries and prices differ; this is an estimate, not a quote.</p>

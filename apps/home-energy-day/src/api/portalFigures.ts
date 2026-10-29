@@ -114,7 +114,7 @@ export default createEndpoint({
     for (const p of [...a.picks].sort((x, y) => order.indexOf(x.keys.includes('roi') ? 'roi' : x.key) - order.indexOf(y.keys.includes('roi') ? 'roi' : y.key))) {
       add({ key: p.keys.join('-'), label: p.label, blurb: p.blurb, pickedOn: 'current', newPv: p.o.newPv, batteryKwh: newBatt(p.o.cap) });
     }
-    add({ key: 'chosen', label: 'The system you chose in the planner', blurb: 'What you settled on in the planner.', pickedOn: 'chosen', newPv: rec.newPv, batteryKwh: newBatt(rec.cap) });
+    add({ key: 'chosen', label: 'The system you chose in the planner', blurb: 'What you picked in the planner.', pickedOn: 'chosen', newPv: rec.newPv, batteryKwh: newBatt(rec.cap) });
     add({ key: 'tou-best', label: 'Best on a battery-friendly plan', blurb: 'The strongest 10-year result once the battery can fill from free midday power.', pickedOn: 'tou', newPv: b.best.newPv, batteryKwh: newBatt(b.best.cap) });
 
     const caps = [...new Set([0, ...bases.map(s => s.batteryKwh), ...(input.capacities ?? [])].map(r2))]

@@ -108,7 +108,7 @@ export default function EmailVerify({ email, onVerified, onChangeEmail }: {
             className="h-14 bg-white text-center text-2xl font-extrabold tracking-[0.5em] tabular-nums placeholder:text-[#13204b]/30 placeholder:font-bold"
           />
           <p className="text-xs flex items-center gap-1.5">
-            <Loader2 className="w-3 h-3 animate-spin shrink-0" />{busy ? 'Checking…' : 'Waiting for your code or the button in the email. This carries on by itself.'}
+            <Loader2 className="w-3 h-3 animate-spin shrink-0" />{busy ? 'Checking…' : 'Enter the code from the email, or tap the button in it. This page will update once you’re verified.'}
           </p>
         </>
       )}

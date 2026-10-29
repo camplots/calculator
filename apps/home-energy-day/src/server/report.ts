@@ -226,6 +226,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 thead { display: table-header-group; } tr { break-inside: avoid; page-break-inside: avoid; }
 th { text-align: left; font-size: 7.8pt; text-transform: uppercase; letter-spacing: .04em; color: #475569; background: #f1f5f9; border-bottom: 1.5px solid #cbd5e1; padding: 5px 6px; }
 td { padding: 4px 6px; border-bottom: 1px solid #eef2f7; vertical-align: top; } .num { text-align: right; white-space: nowrap; }
+table.kv { table-layout: fixed; } table.kv td:first-child { width: 34%; font-weight: 600; } table.kv td:last-child { text-align: right; overflow-wrap: anywhere; }
+img, svg { max-width: 100%; }
 tr.tot td { font-weight: 700; border-top: 1.5px solid #cbd5e1; background: #fff7ed; } tr.hl td { background: #fff7ed; font-weight: 600; }
 table.cols { table-layout: fixed; margin: 0; } table.cols > tbody > tr > td, table.cols > tr > td { border: 0; padding: 0; vertical-align: top; }
 table.cols td.l { padding-right: 3.5mm; } table.cols td.r { padding-left: 3.5mm; }
@@ -371,7 +373,8 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
 
   // ---------- building blocks ----------
   const cols = (l: string, r: string) => `<table class="cols"><tr><td class="l" style="width:50%">${l}</td><td class="r" style="width:50%">${r}</td></tr></table>`;
-  const kv = (rows: [string, string][]) => `<table class="keep">${rows.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join('')}</table>`;
+  // label / value rows; the value wraps (a long sentence must never push the table past the page edge)
+  const kv = (rows: [string, string][]) => `<table class="keep kv">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`;
   const hero = (k: string, v: string, c: string, sub = '') => `<div class="hero" style="border-top:5px solid ${c}"><div class="hv" style="color:${c}">${v}</div><div class="hk">${k}</div><div class="hs">${sub || '&nbsp;'}</div></div>`;
   const tiles = (items: string[]) => {
     const rows: string[] = [];
@@ -395,16 +398,16 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const chatWhen = P?.chatTime ? new Date(P.chatTime).toLocaleString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Brisbane' }) : null;
   const portalCta = () => `<div class="cta">
 <div class="h"><span>Next step –</span> ${chatWhen ? 'Your 15-min chat is booked' : 'Book your 15-min chat'}</div>
-<div class="s">${chatWhen ? `On <b>${chatWhen}</b> we’ll go through this report, settle your battery brand and give you installer pricing. Before then, please send the photos we texted you a link for.` : 'Battery prices here are standard estimates for each size, after rebates. In a free 15-minute chat we settle the battery brand with you, give you installer pricing, check it suits your switchboard and plan, and answer your questions. No obligation.'}</div>
+<div class="s">${chatWhen ? `On <b>${chatWhen}</b> we’ll help you choose a battery brand, give you installer prices and answer your questions. Before then, please send your photos using the link we texted you.` : 'Battery prices here are standard estimates for each size, after rebates. In a free 15-minute chat we’ll help you choose a battery brand, give you installer prices, check it suits your switchboard and plan, and answer your questions. No obligation.'}</div>
 ${!chatWhen && P!.bookingUrl ? `<a class="btn" href="${attr(P!.bookingUrl)}">Book my 15-min chat →</a>` : ''}
 ${p.portalUrl ? `<div class="alt"><a href="${attr(p.portalUrl)}">Open my Portal</a> to change your choices.</div>` : ''}</div>`;
   const cta = (full = false) => P ? portalCta() : `<div class="cta">
 <div class="h"><span>Next step –</span> Save your results to your free Portal</div>
 <div class="s">These figures use a typical battery price. Your Portal keeps this report up to date in one place, and from there:</div>
-<ul><li>Compare your current electricity plan with a battery-friendly one, on your own system</li><li>Look through battery brands side by side, if you’d like to</li>${full ? '<li>Book a 15-minute chat to settle the brand and get installer pricing</li>' : ''}</ul>
+<ul><li>Compare your current electricity plan with a battery-friendly one, on your own system</li><li>Look through battery brands side by side, if you’d like to</li>${full ? '<li>Book a 15-minute chat to choose a battery brand and get installer prices</li>' : ''}</ul>
 ${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, a feature standard to Watts Better installer introductions — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
 ${portalLink}
-<div class="alt">Prefer to chat sooner? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we settle the battery brand with you, give you installer pricing and answer your questions.</div></div>`;
+<div class="alt">Prefer to chat sooner? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we’ll help you choose a battery brand, give you installer prices and answer your questions.</div></div>`;
 
   // payback: where the running total crosses zero
   const cum = (o: Option) => o.years.map((_, i) => o.years.slice(0, i + 1).reduce((x, y) => x + y, 0) - o.upfront);
@@ -533,7 +536,7 @@ ${cta()}
     { label: 'Portal Accessed', done: !!prog.portal, note: prog.portal ? 'Done' : 'Save your results', text: 'Your bill, energy profile and this report, saved to a private Portal that is just for you.' },
     { label: 'Explore Batteries', optional: true, done: !!prog.batteries, note: prog.batteries ? 'Done' : 'Optional', text: 'Optional: compare battery brands in your Portal and shortlist the ones you like.' },
     { label: 'Upgrade Electricity Plan', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'Compare your current plan with a battery-friendly one on your own system, and choose one.' },
-    { label: 'Schedule 15-min Chat', done: !!prog.chat, note: prog.chat ? 'Booked' : 'Book a time', text: 'We settle your battery brand, get installer pricing for the options you like, and answer your questions.' },
+    { label: 'Schedule 15-min Chat', done: !!prog.chat, note: prog.chat ? 'Booked' : 'Book a time', text: 'We’ll help you choose a battery brand, give you installer prices for the ones you like, and answer your questions.' },
     { label: 'Receive Full Report', done: !!prog.fullReport, note: prog.fullReport ? 'Received' : 'After your chat', text: 'Installer pricing and your preferred battery brand, with room for any questions.' },
     { label: 'Request an Installer Introduction', optional: true, done: !!(prog.intro || prog.introduced), note: prog.intro || prog.introduced ? 'Requested' : 'Optional', text: 'Optional: ask, from your Portal, to be introduced to an installer. Nothing is shared until you do.' },
   ] as { label: string; done: boolean; note: string; text: string; optional?: boolean }[];
@@ -545,8 +548,8 @@ ${cta()}
   const jrCards = journey.map((j, i) => '<div><div class="n' + (j.done ? ' ok' : '') + '">' + jdot(j, i) + '</div><div><b>' + j.label + '</b><span>' + j.text + '</span></div></div>').join('');
   const jrStrip = journey.map((j, i) => '<div class="' + jcls(j, i) + '"><div class="dot">' + jdot(j, i) + '</div><div class="lb">' + j.label + '</div><div class="sb">' + j.note + '</div></div>').join('');
   const jrLead = p.portalUrl ? '<a href="' + attr(p.portalUrl) + '">Your Portal</a> shows where you are in real time.' : 'Your Portal shows where you are in real time.';
-  const jrHead = '<b>' + jrDone + ' of ' + journey.length + ' stages done</b><span>Your Portal keeps this up to date</span>';
-  pages.push(section(h2('Your journey with Watts Better', C.orange)
+  const jrHead = '<b>' + jrDone + ' of ' + journey.length + ' stages done</b><span>Updated in your Portal</span>';
+  pages.push(section(h2('Your next steps', C.orange)
     + '<p class="lead">The steps from this report to your full report with installer pricing, and an installer introduction when you want one. ' + jrLead + '</p>'
     + '<div class="jr keep"><div class="jh">' + jrHead + '</div><div class="row">' + jrStrip + '</div></div>'
     + '<div class="chk">' + jrCards + '</div>'));

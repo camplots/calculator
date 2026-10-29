@@ -185,8 +185,8 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
         {view === 'portalDone' && lead && (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is unlocked, {first}</DialogTitle>
-              <DialogDescription>Your energy profile, figures and report are saved there. Next, choose your electricity plan and book a 15-min chat to settle the battery brand and get installer pricing.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
+              <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is ready, {first}</DialogTitle>
+              <DialogDescription>Your energy profile, figures and report are saved there. Next, choose your electricity plan and book a 15-min chat to choose a battery brand and get installer prices.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {portalButton(true)}
