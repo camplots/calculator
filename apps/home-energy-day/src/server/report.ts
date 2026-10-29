@@ -337,7 +337,7 @@ export type PortalPart = {
   chatTime?: string | null;
 };
 
-export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; plans?: boolean; chat?: boolean; photos?: boolean; intro?: boolean; introduced?: boolean }; portal?: PortalPart; baseTariff?: Tariff }, mode: 'pdf' | 'web' = 'pdf') {
+export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; batteries?: boolean; plans?: boolean; chat?: boolean; fullReport?: boolean; intro?: boolean; photos?: boolean; introduced?: boolean }; portal?: PortalPart; baseTariff?: Tariff }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
   const P = p.portal;
   // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
@@ -524,18 +524,21 @@ ${sources(A)}`}
 ${cta()}
 </section>`);
 
-  // your journey: the six stages from this report to an installer introduction (the Portal tracks the same six, live)
+  // your journey: the same stages the Portal tracks, live. The first three are done by this report; the Portal is the fourth
   const prog = p.progress ?? {};
   const journey = [
-    { label: 'Portal created', done: !!prog.portal, note: prog.portal ? 'Done' : 'Save your results', text: 'Your bill, energy profile and this report are saved to a private Portal that is just for you.' },
-    { label: 'Energy plan chosen', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'You compare your current plan with a battery-friendly one on your own system, and choose the one you’d go with.' },
-    { label: '15-min chat booked', done: !!prog.chat, note: prog.chat ? 'Booked' : 'Next: book a time', text: 'We settle your battery brand with you, give you installer pricing for the options you like, and answer your questions.' },
-    { label: 'Photo Capture', done: !!prog.photos, note: prog.photos ? 'Received' : 'Link texted after booking', text: 'A few photos of your switchboard and meter box, so the options we discuss suit your home.' },
-    { label: 'Installer introduction requested', done: !!prog.intro, note: prog.intro ? 'Requested' : 'When you’re ready', text: 'You ask, from your Portal, to be introduced to an installer. Nothing is shared until you do.' },
-    { label: 'Introduced to a Watts Better installer partner', done: !!prog.introduced, note: prog.introduced ? 'Done' : 'After your request', text: 'One vetted installer from the Watts Better network, with an independent inspection of the finished install.' },
-  ];
+    { label: 'Energy Profile Modelled', done: true, note: 'Done', text: 'Your usage, exports and prices replicated from your bill, hour by hour.' },
+    { label: 'Best Solutions Explored', done: true, note: 'Done', text: 'Solar and battery options tested against your profile to find the best fit.' },
+    { label: 'Report Generated', done: true, note: 'Done', text: 'This report, with your figures, options and savings.' },
+    { label: 'Portal Accessed', done: !!prog.portal, note: prog.portal ? 'Done' : 'Save your results', text: 'Your bill, energy profile and this report, saved to a private Portal that is just for you.' },
+    { label: 'Explore Batteries', optional: true, done: !!prog.batteries, note: prog.batteries ? 'Done' : 'Optional', text: 'Optional: compare battery brands in your Portal and shortlist the ones you like.' },
+    { label: 'Upgrade Electricity Plan', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'Compare your current plan with a battery-friendly one on your own system, and choose one.' },
+    { label: 'Schedule 15-min Chat', done: !!prog.chat, note: prog.chat ? 'Booked' : 'Book a time', text: 'We settle your battery brand, get installer pricing for the options you like, and answer your questions.' },
+    { label: 'Receive Full Report', done: !!prog.fullReport, note: prog.fullReport ? 'Received' : 'After your chat', text: 'Installer pricing and your preferred battery brand, with room for any questions.' },
+    { label: 'Request an Installer Introduction', optional: true, done: !!(prog.intro || prog.introduced), note: prog.intro || prog.introduced ? 'Requested' : 'Optional', text: 'Optional: ask, from your Portal, to be introduced to an installer. Nothing is shared until you do.' },
+  ] as { label: string; done: boolean; note: string; text: string; optional?: boolean }[];
   const jrDone = journey.filter((j) => j.done).length;
-  const jrNow = journey.findIndex((j) => !j.done);
+  const jrNow = journey.findIndex((j) => !j.done && !j.optional);
   const tick = '✓';
   const jdot = (j: { done: boolean }, i: number) => (j.done ? tick : String(i + 1));
   const jcls = (j: { done: boolean }, i: number) => (j.done ? 'st done' : i === jrNow ? 'st now' : 'st');
@@ -544,7 +547,7 @@ ${cta()}
   const jrLead = p.portalUrl ? '<a href="' + attr(p.portalUrl) + '">Your Portal</a> shows where you are in real time.' : 'Your Portal shows where you are in real time.';
   const jrHead = '<b>' + jrDone + ' of ' + journey.length + ' stages done</b><span>Your Portal keeps this up to date</span>';
   pages.push(section(h2('Your journey with Watts Better', C.orange)
-    + '<p class="lead">Six stages take you from this report to being introduced to an installer in the Watts Better network. ' + jrLead + '</p>'
+    + '<p class="lead">The steps from this report to your full report with installer pricing, and an installer introduction when you want one. ' + jrLead + '</p>'
     + '<div class="jr keep"><div class="jh">' + jrHead + '</div><div class="row">' + jrStrip + '</div></div>'
     + '<div class="chk">' + jrCards + '</div>'));
 
