@@ -5,7 +5,8 @@ import { Bill, Calibration, billLines, tariffOf, useKeys } from '../lib/bill';
 import { PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
 import EnergyFlow from './EnergyFlow';
-const dollarsC = (v: number) => `$${v.toFixed(2)}`;
+const dollarsC = (v: number) => `${v.toFixed(2)}`;
+const money = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
@@ -42,11 +43,24 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
     ? { ok: false, text: `We couldn’t fully match your ${list(c.unmatched.length ? c.unmatched : c.stretched)} — those figures can’t all be true together (for example, more kWh exported than your ${b.existingPv} kW of panels would produce in this season). The profile is within ${Math.round(err * 100)}% of the bill total you entered. Please double-check them on step 1.` }
     : c.stretched.length
       ? { ok: false, text: `Your figures are matched exactly (total ${dollarsC(bill.total)} over ${b.days} days), but your ${list(c.stretched)} look unusual together${b.existingPv > 0 ? ` for ${b.existingPv} kW of solar` : ''}: matching them needs very heavy use at certain hours, which is why the curve above is peaky. Worth double-checking those figures and your bracket hours on step 1. The shape of the day is an estimate; your totals are exactly as entered.` }
-      : { ok: true, text: `Replicated from the usage, exports and prices you entered — your figures are matched exactly (total ${dollarsC(bill.total)} over ${b.days} days) and every recommendation is tested against this profile. The shape of the day is an estimate; your totals are exactly as entered.` };
+      : { ok: true, text: `Matches your bill: ${money(bill.total)} over ${b.days} days. Every recommendation is tested against this profile.` };
   // A controlled load (hot water on its own circuit and tariff) is not part of the simulated day, but it is part of what the home uses and
   // buys, so the totals add it back: the same figures as the bill's average daily use. It stays on its own tariff and can't use solar.
   const cl = clOutsideKwh(tariffOf(b));
   const clText = cl.toFixed(1);
+  const rate = (c: number) => `${+c.toFixed(2)}c/kWh`;
+  type Row = { label: string; detail?: string; perDay: number; dot?: string };
+  const rows: Row[] = [
+    ...keys.map((k): Row => ({ label: k === 'flat' ? 'Electricity used' : `${PERIOD_META[k].label} usage`, detail: `${c.model[k].toFixed(1)} kWh a day at ${rate(b.tariff[k])}`, perDay: (c.model[k] * b.tariff[k]) / 100, dot: PERIOD_META[k].cls })),
+    ...(cl > 0 && b.controlled ? [
+      { label: 'Controlled load', detail: `${clText} kWh a day at ${rate(b.controlled.rate)}, on its own circuit`, perDay: (cl * b.controlled.rate) / 100, dot: 'bg-[#13204b]' },
+      { label: 'Controlled load supply charge', perDay: b.controlled.supply / 100 },
+    ] : []),
+    { label: 'Supply charge', detail: 'Fixed daily fee', perDay: b.tariff.supply / 100 },
+    ...(t.exportCredit > 0 ? [{ label: 'Solar credit', detail: `${t.exportE.toFixed(1)} kWh a day exported${b.tariff.feedInTier ? '' : ` at ${rate(b.tariff.feedIn)}`}`, perDay: -t.exportCredit }] : []),
+  ];
+  // When the profile matches the bill, show the bill's own total so the two figures agree to the cent.
+  const totalPeriod = note.ok ? bill.total : modelDaily * b.days;
   const stats: [string, string, string?][] = [
     ['Total home use', `${(t.load + cl).toFixed(1)} kWh/day`, cl > 0 ? `${t.load.toFixed(1)} main meter + ${clText} controlled load` : undefined],
     ['Bought from grid', `${(t.gridHome + cl).toFixed(1)} kWh/day`, cl > 0 ? `incl. ${clText} on your controlled load` : undefined],
@@ -77,26 +91,23 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
       {view === 'chart'
         ? <div className="rounded-2xl border bg-card p-4 lg:p-5"><ProfileChart b={b} c={c} cl={cl} /></div>
         : <EnergyFlow steps={c.steps} tariff={b.tariff} hasSolar={b.existingPv > 0} />}
-      <div className="rounded-2xl border bg-card p-4 lg:p-5 overflow-x-auto">
-        <h3 className="font-serif text-lg font-bold mb-3">Your average day, in dollars</h3>
-        <table className="w-full text-xs sm:text-sm tnum">
-          <thead className="text-xs text-muted-foreground text-left"><tr><th className="pb-2 font-medium">Bracket</th><th className="pb-2 font-medium text-right">Per day</th><th className="pb-2 font-medium text-right">Over {b.days} days</th><th className="pb-2 font-medium text-right">Cost/day</th></tr></thead>
+      <div className="rounded-2xl border bg-card p-4 lg:p-5">
+        <h3 className="font-serif text-lg font-bold">Your bill, broken down</h3>
+        <p className="text-xs text-muted-foreground mb-3">What each part of your bill costs, per day and over your {b.days}-day bill.</p>
+        <table className="w-full text-sm tnum">
+          <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 font-medium text-left" /><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Per day</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">{b.days}-day bill</th></tr></thead>
           <tbody>
-            {keys.map((k) => (
-              <tr key={k} className="border-t">
-                <td className="py-2"><i className={`inline-block w-2.5 h-2.5 rounded-full mr-2 ${PERIOD_META[k].cls}`} />{PERIOD_META[k].label} <span className="text-muted-foreground">@ {b.tariff[k]}c</span></td>
-                <td className="text-right">{c.model[k].toFixed(1)} kWh</td>
-                <td className="text-right">{Math.round(c.model[k] * b.days)} kWh</td>
-                <td className="text-right">${((c.model[k] * b.tariff[k]) / 100).toFixed(2)}</td>
+            {rows.map((r) => (
+              <tr key={r.label} className="border-t align-top">
+                <td className="py-2.5">
+                  <span className="flex items-center font-medium">{r.dot && <i className={`inline-block w-2.5 h-2.5 rounded-full mr-2 shrink-0 ${r.dot}`} />}{r.label}</span>
+                  {r.detail && <span className={`block text-xs text-muted-foreground ${r.dot ? 'ml-[18px]' : ''}`}>{r.detail}</span>}
+                </td>
+                <td className="py-2.5 text-right whitespace-nowrap pl-3">{money(r.perDay)}</td>
+                <td className="py-2.5 text-right whitespace-nowrap pl-3">{money(r.perDay * b.days)}</td>
               </tr>
             ))}
-            {cl > 0 && b.controlled && <>
-              <tr className="border-t"><td className="py-2"><i className="inline-block w-2.5 h-2.5 rounded-full mr-2 bg-[#13204b]" />Controlled load <span className="text-muted-foreground">@ {b.controlled.rate}c, own circuit</span></td><td className="text-right">{clText} kWh</td><td className="text-right">{Math.round(cl * b.days)} kWh</td><td className="text-right">${((cl * b.controlled.rate) / 100).toFixed(2)}</td></tr>
-              <tr className="border-t"><td className="py-2">Controlled load supply</td><td /><td /><td className="text-right">${(b.controlled.supply / 100).toFixed(2)}</td></tr>
-            </>}
-            <tr className="border-t"><td className="py-2">Daily supply</td><td /><td /><td className="text-right">${(b.tariff.supply / 100).toFixed(2)}</td></tr>
-            {t.exportCredit > 0 && <tr className="border-t"><td className="py-2">Solar credit</td><td className="text-right">{t.exportE.toFixed(1)} kWh</td><td className="text-right">{Math.round(t.exportE * b.days)} kWh</td><td className="text-right">−${t.exportCredit.toFixed(2)}</td></tr>}
-            <tr className="border-t font-bold"><td className="py-2">Total</td><td /><td className="text-right">${(modelDaily * b.days).toFixed(2)}</td><td className="text-right">${modelDaily.toFixed(2)}</td></tr>
+            <tr className="border-t-2 border-[#13204b] font-bold"><td className="py-2.5">Total</td><td className="py-2.5 text-right whitespace-nowrap pl-3">{money(totalPeriod / b.days)}</td><td className="py-2.5 text-right whitespace-nowrap pl-3">{money(totalPeriod)}</td></tr>
           </tbody>
         </table>
         <p className={`mt-3 flex gap-2 text-xs rounded-lg p-2.5 ${note.ok ? 'bg-emerald-500/10 text-emerald-800' : 'bg-amber-500/10 text-amber-800'}`}>

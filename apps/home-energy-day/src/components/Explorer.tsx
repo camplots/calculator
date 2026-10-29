@@ -42,13 +42,25 @@ function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () 
 
 function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'flow' | 'house') => void }) {
   return (
-    <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-[3px] shadow-[3px_3px_0_#13204b]" role="group" aria-label="How to show your day">
-      {([['flow', 'Energy flow', Workflow], ['house', 'House view', HouseIcon]] as const).map(([k, label, Icon]) => (
-        <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
-          className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#13204b] text-white' : 'text-[#13204b] hover:bg-[#ffc93c]/50')}>
-          <Icon className="w-4 h-4" />{label}
-        </button>
-      ))}
+    <div className="w-full">
+      <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b] mb-1.5">Choose your view</p>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="Choose how to show your day">
+        {([['flow', 'Energy flow', 'Every kWh, moving between solar, home, grid and battery', Workflow], ['house', 'House view', 'Your home, animated hour by hour', HouseIcon]] as const).map(([k, label, sub, Icon]) => {
+          const on = view === k;
+          return (
+            <button key={k} type="button" onClick={() => setView(k)} aria-pressed={on}
+              className={cn('relative flex items-start gap-2.5 rounded-2xl border-[3px] border-[#13204b] p-2.5 sm:p-3 text-left transition-all',
+                on ? 'bg-[#13204b] text-white shadow-none translate-x-[2px] translate-y-[2px]' : 'bg-white text-[#13204b] shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c]/40')}>
+              <Icon className="w-5 h-5 shrink-0 mt-0.5" />
+              <span className="min-w-0">
+                <span className="block text-sm sm:text-base font-extrabold leading-tight">{label}</span>
+                <span className={cn('block text-[11px] sm:text-xs leading-snug mt-0.5', on ? 'text-white/80' : 'text-[#13204b]/70')}>{sub}</span>
+              </span>
+              <span className={cn('absolute top-2 right-2 w-3.5 h-3.5 rounded-full border-2', on ? 'border-white bg-[#ffc93c]' : 'border-[#13204b]/40 bg-white')} aria-hidden />
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -134,7 +146,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               ))}
             </div>
           </div>
-          <div className={cn('flex justify-end', show('live'))}><ViewToggle view={view} setView={setView} /></div>
+          <div className={show('live')}><ViewToggle view={view} setView={setView} /></div>
           {flow && (
             <div className={show('live')}>
               <EnergyFlow steps={rotated} tariff={s.tariff} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} cap={s.cap}
