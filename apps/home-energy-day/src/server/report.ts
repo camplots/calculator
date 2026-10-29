@@ -2,6 +2,7 @@ import { Bill, Calibration, billLines, useKeys, solarPerDay } from '../lib/bill'
 import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
 import { controlledWords } from '../lib/controlled';
 import { chatBookingUrl } from '../lib/chat';
+import { REPORT_FONTS } from './reportFonts';
 import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from '../lib/sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
@@ -12,7 +13,7 @@ const cfg = (s: Settings) => ({ newPv: s.newPv, cap: s.cap, inverter: s.inverter
 const clock = (h: number) => (h === 0 || h === 24 ? '12am' : h === 12 ? '12pm' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
 // Watts Better palette (navy / orange / yellow) plus data colours for the charts
-const C = { ink: '#0f172a', navy: '#1d2140', orange: '#ff8a00', yellow: '#ffd000', sun: '#f59e0b', green: '#10b981', teal: '#0d9488', sky: '#0ea5e9', rose: '#f43f5e', slate: '#94a3b8', violet: '#8b5cf6', blue: '#2563eb', sent: '#fde68a' };
+const C = { ink: '#0f172a', navy: '#11172d', orange: '#ff8a00', yellow: '#ffd000', sun: '#f59e0b', green: '#10b981', teal: '#0d9488', sky: '#0ea5e9', rose: '#f43f5e', slate: '#94a3b8', violet: '#8b5cf6', blue: '#2563eb', sent: '#fde68a' };
 const SRC = [
   { label: 'Solar, direct', color: C.sun },
   { label: 'Battery', color: C.green },
@@ -286,6 +287,47 @@ ul { margin: 4px 0 8px; padding-left: 18px; } li { margin: 3px 0; }
 .jr .st.now .sb { color: #c2410c; font-weight: 700; } .jr .st.done .sb { color: #047857; font-weight: 700; }
 .plans { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; } .plans span { padding: 3px 10px; border-radius: 999px; font-size: 8.4pt; font-weight: 700; border: 1.5px solid ${C.navy}; background: #fff; } .plans span.now { background: ${C.yellow}; }
 .dband { margin: 18px 0 8px; padding: 10px 16px; border-radius: 12px; background: ${C.navy}; color: #fff; break-after: avoid; page-break-after: avoid; border-bottom: 4px solid ${C.orange}; } .dband b { font-size: 14pt; display: block; } .dband span { font-size: 9pt; color: #cbd5e1; }
+`;
+
+/** The website's look laid over the base styles: Anton headlines, Archivo headings, Hanken Grotesk body, Space Mono labels,
+ *  cream panels, navy outlines and hard offset shadows. */
+const FONTS = `<style>${REPORT_FONTS}</style>`;
+const WB = { cream: '#fffaeb', yellow: '#ffe15c', lav: '#d4b3fc', sky: '#87d3fd', mint: '#8ff0c8', peach: '#ffb899', soft: '#3d4567' };
+const THEME = `
+body { font-family: 'Hanken Grotesk', -apple-system, Helvetica, Arial, sans-serif; color: ${C.navy}; }
+.mono, .cover .tag, .cover .sub, th, .hk, .comp .k, .cta .h span { font-family: 'Space Mono', ui-monospace, monospace; }
+.cover { background: ${WB.cream}; background-image: none; color: ${C.navy}; border: 3px solid ${C.navy}; border-radius: 16px; box-shadow: 7px 7px 0 ${WB.lav}; padding: 20px 24px 22px; margin-right: 7px; }
+.cover .wm { color: ${C.navy}; font-family: 'Archivo', sans-serif; font-weight: 900; letter-spacing: -.03em; font-size: 16pt; } .cover .wm b { color: ${C.orange}; }
+.cover .tag { float: right; margin-top: 4px; font-size: 7pt; font-weight: 700; letter-spacing: .2em; color: ${C.navy}; background: #fff; border: 2px solid ${C.navy}; border-radius: 999px; padding: 3px 10px; box-shadow: 3px 3px 0 ${WB.lav}; transform: rotate(-2deg); }
+.cover .sub { margin-top: 16px; font-size: 7.6pt; letter-spacing: .14em; color: ${WB.soft}; }
+.cover .hl { font-family: 'Anton', Impact, sans-serif; font-weight: 400; font-size: 30pt; line-height: 1.04; letter-spacing: 0; margin: 6px 0 6px; color: ${C.navy}; }
+.cover .hl b { color: ${C.navy}; font-weight: 400; }
+.cover .hl2 { font-size: 11pt; color: ${WB.soft}; } .cover .hl2 b { color: ${C.navy}; }
+.chip { background: #fff; color: ${C.navy}; border: 2px solid ${C.navy}; border-left: 8px solid ${C.orange}; border-radius: 10px; margin-top: 10px; } .chip.b { border-left-color: ${C.blue}; }
+.chip b { color: ${C.navy}; background: ${WB.yellow}; padding: 0 6px; border-radius: 4px; }
+h2 { font-family: 'Archivo', sans-serif; font-weight: 800; font-size: 16pt; letter-spacing: -.03em; color: ${C.navy}; border-bottom: 3px solid ${C.navy}; padding-bottom: 5px; }
+h2 .bar { width: 12px; height: 12px; border-radius: 3px; border: 2px solid ${C.navy}; vertical-align: 0; }
+h3 { font-family: 'Archivo', sans-serif; font-weight: 800; letter-spacing: -.02em; color: ${C.navy}; }
+.lead { color: ${WB.soft}; }
+.hero { border: 2.5px solid ${C.navy}; border-radius: 12px; box-shadow: 4px 4px 0 ${C.navy}; }
+.hv { font-family: 'Archivo', sans-serif; font-weight: 900; letter-spacing: -.03em; }
+.hk { font-size: 6.8pt; letter-spacing: .1em; color: ${WB.soft}; }
+.card, .comp > div, .chk > div, .mom > div, .sbox { border: 2px solid ${C.navy}; border-radius: 12px; box-shadow: 3px 3px 0 ${C.navy}; }
+.comp .big, .mom b { font-family: 'Archivo', sans-serif; font-weight: 900; letter-spacing: -.03em; }
+.chk .n { background: ${C.navy}; color: ${WB.yellow}; } .chk .n.ok { background: ${WB.mint}; color: ${C.navy}; border: 2px solid ${C.navy}; line-height: 17px; }
+th { font-size: 6.8pt; letter-spacing: .08em; color: ${C.navy}; background: ${WB.cream}; border-bottom: 2px solid ${C.navy}; }
+tr.tot td, tr.hl td { background: ${WB.cream}; } tr.tot td { border-top: 2px solid ${C.navy}; }
+.banner { border: 2.5px solid ${C.navy}; box-shadow: 4px 4px 0 ${C.navy}; border-radius: 12px; font-family: 'Archivo', sans-serif; letter-spacing: -.01em; }
+.cta { background: ${WB.yellow}; color: ${C.navy}; border: 3px solid ${C.navy}; border-radius: 16px; box-shadow: 6px 6px 0 ${C.navy}; margin-right: 6px; }
+.cta .h { font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 15pt; letter-spacing: -.03em; }
+.cta .h span { display: block; color: ${WB.soft}; font-size: 7pt; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 3px; }
+.cta .s, .cta ul, .cta .alt { opacity: 1; } .cta .why { background: rgba(255,255,255,.6); border: 2px solid ${C.navy}; } .cta .why b, .cta .go { color: ${C.navy}; }
+.cta .btn { background: ${C.navy}; color: ${WB.cream}; font-family: 'Archivo', sans-serif; letter-spacing: -.01em; }
+.cta .alt a { color: ${C.navy}; font-weight: 700; text-decoration: underline; }
+.dband { border: 3px solid ${C.navy}; border-bottom: 3px solid ${C.navy}; box-shadow: 5px 5px 0 ${WB.lav}; } .dband b { font-family: 'Anton', Impact, sans-serif; font-weight: 400; font-size: 17pt; letter-spacing: .005em; }
+.jr { background: ${WB.cream}; border: 2px solid ${C.navy}; box-shadow: 3px 3px 0 ${C.navy}; }
+.plans span { border: 2px solid ${C.navy}; } .plans span.now { background: ${WB.yellow}; }
+.foot { border-top: 3px solid ${C.navy}; color: ${WB.soft}; }
 `;
 
 /** Extra styles for the report opened as a web page in its own tab (screen only — printing from that page uses the flowing print layout above). */
@@ -825,7 +867,7 @@ ${B ? `<p class="small muted">A typical day for each system. Battery = state of 
   const body = mode === 'web'
     ? `<div class="toolbar">${logo(24, C.orange, C.navy)}<span class="wm">Watts <b>Better</b></span><span class="sub">Solar &amp; battery report</span><span class="sp"></span><button type="button" onclick="window.print()">Print / Save as PDF</button></div><main class="sheet">${pages.join('\n')}</main>`
     : pages.join('\n');
-  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Watts Better — ${P ? 'Your report' : 'Solar &amp; battery report'}</title><style>${CSS}${mode === 'web' ? WEB_CSS : ''}</style></head><body>
+  return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>${FONTS}<title>Watts Better — ${P ? 'Your report' : 'Solar &amp; battery report'}</title><style>${CSS}${THEME}${mode === 'web' ? WEB_CSS : ''}</style></head><body>
 ${body}
 </body></html>`;
 }
