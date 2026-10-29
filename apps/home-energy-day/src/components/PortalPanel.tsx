@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
+import { CalendarPlus, Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -192,7 +192,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
               {portalButton(true)}
               {lead.chatAt
                 ? <p className="text-sm text-center"><b>Your 15-min Chat is booked</b> for {slotShort(lead.chatAt)}.</p>
-                : <p className="text-sm text-center">Rather talk now? <button type="button" className="font-bold underline underline-offset-4 decoration-2" onClick={() => { setMode('chat'); setStep('time'); }}>Schedule a 15-min chat</button></p>}
+                : <Button type="button" variant="outline" onClick={() => { setMode('chat'); setStep('time'); }} className="w-full h-auto min-h-10 py-2.5 whitespace-normal rounded-full border-[3px] border-[#13204b] bg-white text-[#13204b] font-extrabold shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c] hover:text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"><CalendarPlus className="w-4 h-4 mr-1.5" />Schedule a 15-min chat</Button>}
               <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </>

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarCheck, Check, ExternalLink, Lock, PlugZap, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CalendarPlus, Check, ExternalLink, Lock, PlugZap, ShieldCheck, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import type { Lead } from './PortalPanel';
@@ -43,7 +43,7 @@ export default function NextStep({ lead, uplift, highlight, onUnlock, onSchedule
           : <Button className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; open my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
         {lead?.chatAt
           ? <span className="inline-flex items-center gap-1.5 text-sm font-bold"><CalendarCheck className="w-4 h-4" />15-min chat booked: {slotShort(lead.chatAt)}</span>
-          : <button type="button" onClick={onSchedule} className="text-sm font-bold underline underline-offset-4 decoration-2 text-left">Rather talk now? Schedule a 15-min chat</button>}
+          : <Button type="button" variant="outline" onClick={onSchedule} className="w-full sm:w-auto h-auto min-h-10 py-2.5 whitespace-normal rounded-full border-[3px] border-[#13204b] bg-white text-[#13204b] font-extrabold shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c] hover:text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"><CalendarPlus className="w-4 h-4 mr-1.5" />Schedule a 15-min chat</Button>}
       </div>
       <p className="text-xs text-[#13204b]/75 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /><span>Free, no obligation. In your chat we settle the battery brand with you and give you installer pricing, and every Watts Better install gets an independent inspection.</span></p>
     </div>
