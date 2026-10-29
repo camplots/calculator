@@ -112,6 +112,27 @@ export type Settings = {
   threePhase?: boolean; // 3-phase supply: batteries over 24 kWh step up to a 20 kW inverter, and the export limit is higher
 };
 
+// JSON with object keys sorted, so two tariffs holding the same values compare equal whatever order their keys were written in
+const stable = (v: unknown): string => {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v ?? null);
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable(o[k])}`).join(',')}}`;
+};
+const near = (a: number | undefined, b: number | undefined) => Math.abs((a ?? 0) - (b ?? 0)) < 1e-6;
+
+/**
+ * Whether the visitor really changed the system from the one they picked: solar, battery, inverter, phase, grid charging,
+ * existing solar or the tariff. Picking a recommended system (a preference) is never a change on its own, and a setting flipped
+ * back to where it was, or the same values saved in a different shape, doesn't count. Only a real change earns a side-by-side
+ * comparison in the reports.
+ */
+export const isTweaked = (rec: Settings, cur: Settings) =>
+  !near(rec.newPv, cur.newPv) || !near(rec.cap, cur.cap) || !near(rec.existingPv, cur.existingPv)
+  || ((rec.cap > 0 || cur.cap > 0) && !near(rec.inverter, cur.inverter))
+  || !!rec.threePhase !== !!cur.threePhase || !!rec.gridCharge !== !!cur.gridCharge
+  || stable(rec.tariff) !== stable(cur.tariff);
+
 export type Step = {
   hour: number; pv: number; load: number;
   sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number;

@@ -96,14 +96,13 @@ export default createEndpoint({
     const A = sys(r.newPv, recNew);
     const portalKwh = choice.batteryKwh > 0 ? (choice.favourite?.kwh ?? choice.batteryKwh) : 0;
     const B = sys(choice.newPv, portalKwh);
-    // Option B is only for a DIFFERENT system the customer picked in the Portal (other solar, or another battery size). A real battery
-    // whose nearest size differs a little from the model's generic size (9.6 kWh modelled, a 10 kWh brand chosen) is the same system:
-    // it replaces the recommendation rather than turning the report into a near-identical A-versus-B comparison.
+    // The Portal only lets the customer pick one of the planner's recommended systems — a preference, not a tweak — so it never turns
+    // the report into an A-versus-B comparison. A confirmed pick (or the same system with a real battery size) simply replaces the
+    // recommendation; a different system they haven't confirmed yet stays the recommendation. Side-by-side comparisons are only for
+    // systems the visitor actually tweaked in the calculator, and that report is built by the planner itself.
     const sameSystem = Math.abs(choice.newPv - r.newPv) < 1e-6 && Math.abs(choice.batteryKwh - recNew) < 1e-6;
-    const showB = choice.confirmed.system && !sameSystem;
-    // their system: the Portal choice with the favourite's real size; a different system they haven't confirmed yet stays the recommendation
-    const mine = showB || sameSystem ? B : A;
-    const recSys = showB ? A : mine;
+    const mine = choice.confirmed.system || sameSystem ? B : A;
+    const recSys = mine;
 
     // the options, side by side
     const all = [choice.favourite ? { ...choice.favourite, fav: true } : null, ...choice.others.map(b => ({ ...b, fav: false }))].filter((b): b is NonNullable<typeof b> => !!b);

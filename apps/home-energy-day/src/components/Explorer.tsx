@@ -19,7 +19,7 @@ import NextStep from './NextStep';
 import type { Lead } from './PortalPanel';
 
 import DetailCard, { liveSentence } from './DetailCard';
-import { DT, STEPS, Settings, fmtTime, milestones, simulate, totalsUpTo } from '../lib/sim';
+import { DT, STEPS, Settings, fmtTime, isTweaked, milestones, simulate, totalsUpTo } from '../lib/sim';
 
 export function Section({ title, note, tone = 'chart-4', children }: { title: string; note?: string; tone?: string; children: React.ReactNode }) {
   return (
@@ -80,8 +80,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   onSchedule: () => void;
 }) {
   const [report, setReport] = useState(false);
-  const tweaked = s.newPv !== rec.newPv || s.cap !== rec.cap || s.inverter !== rec.inverter || s.gridCharge !== rec.gridCharge || !!s.threePhase !== !!rec.threePhase
-    || s.existingPv !== rec.existingPv || JSON.stringify(s.tariff) !== JSON.stringify(rec.tariff);
+  const tweaked = isTweaked(rec, s);
   const START = 14; // 7:00 am
   const [idx, setIdx] = useState(START);
   const [playing, setPlaying] = useState(true);

@@ -3,7 +3,7 @@ import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, 
 import { controlledWords } from '../lib/controlled';
 import { chatBookingUrl } from '../lib/chat';
 import { REPORT_FONTS } from './reportFonts';
-import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from '../lib/sim';
+import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, isTweaked, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from '../lib/sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
@@ -399,7 +399,8 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const night = nightUse(home);
   const peakRate = t.mode === 'flat' ? t.flat : t.peak;
   const date = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
-  const tweaked = JSON.stringify(cfg(rec)) !== JSON.stringify(cfg(cur)) || rec.existingPv !== cur.existingPv || JSON.stringify(rec.tariff) !== JSON.stringify(cur.tariff);
+  // a second system only when the visitor really tweaked the one they picked — picking a recommended system is not a tweak
+  const tweaked = isTweaked(rec, cur);
 
   const A = analyse(ctx, 'A', rec);
   const B = tweaked ? analyse(ctx, 'B', cur) : null;
@@ -713,7 +714,9 @@ ${anyPriced
     // the system itself
     const solarSub = `Whole array ${n1(S.totalPv)} kW · about ${n1(S.totalPv * (solarPerDay({ ...bill, existingPv: 1 }) || 4.2))} kWh a day in ${bill.season}`;
     out.push(section(`${both ? banner(S, isA ? 'the combination with the best 10-year return' : P ? 'the system and battery from your Portal' : 'the system you built in the planner') : ''}${h2(isA ? (both ? 'Option A — the recommended system' : nameOf(S) === 'Your chosen system' ? 'Your chosen system' : 'Your recommended system') : P ? `Option B — ${bName}` : 'Option B — your system', accent(S))}
-${isA ? `<p class="lead">The best 10-year return out of hundreds of solar, battery and inverter combinations, each tested across every season.</p>`
+${isA ? (!both && P && P.confirmed.system
+        ? `<p class="lead">The system you chose in your Portal, modelled on your bill and energy profile.</p>`
+        : `<p class="lead">The best 10-year return out of hundreds of solar, battery and inverter combinations, each tested across every season.</p>`)
       : `<div class="callout" style="border-left-color:${C.blue};background:#eff6ff"><b style="color:${C.blue}">What you changed</b><ul style="margin:4px 0 0 16px">${diffs().map((d) => `<li>${d}</li>`).join('') || '<li>Settings were adjusted but the system is effectively the same.</li>'}</ul></div>`}
 ${both ? sysTiles(S) : ''}
 <div class="comp">

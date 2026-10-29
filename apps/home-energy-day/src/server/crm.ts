@@ -1,6 +1,6 @@
 import { Bill, Calibration, billLines, useKeys } from '../lib/bill';
 import { Home, Prices, battRate, evaluate, fmtKw, nightUse, panelKw } from './optimise';
-import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, windowLabel } from '../lib/sim';
+import { PERIOD_META, Period, Settings, chargeRate, dollars, hourLabel, isTweaked, windowLabel } from '../lib/sim';
 import { PREVIEW_PLAN } from './plans';
 import type { PlanFigures, Uplift } from './plans';
 
@@ -115,7 +115,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
   const days = Math.max(1, bill.days);
   const pc = calib.totals;
   const clKwhDay = bill.controlled && bill.controlled.kWh > 0 ? bill.controlled.kWh / days : 0; // on its own circuit, outside the simulated day
-  const tweaked = JSON.stringify(cfg(rec)) !== JSON.stringify(cfg(cur)) || rec.existingPv !== cur.existingPv || JSON.stringify(rec.tariff) !== JSON.stringify(cur.tariff);
+  const tweaked = isTweaked(rec, cur);
   const usage = b.lines.map((l) => `${PERIOD_META[l.key].label} ${Math.round(l.kWh)} kWh @ ${l.rate}c`).join(', ');
   const lines = [
     'WATTS BETTER PLANNER — ENERGY PROFILE & RECOMMENDATION',
