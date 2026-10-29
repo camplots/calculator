@@ -404,7 +404,7 @@ ${p.portalUrl ? `<div class="alt"><a href="${attr(p.portalUrl)}">Open my Portal<
 <ul><li>Compare your current electricity plan with a battery-friendly one, on your own system</li><li>Look through battery brands side by side, if you’d like to</li>${full ? '<li>Book a 15-minute chat to settle the brand and get installer pricing</li>' : ''}</ul>
 ${full ? '<div class="why"><b>Why Watts Better?</b> We are the only business in Queensland that arranges independent inspections of every install through the Watts Better network, a feature standard to Watts Better installer introductions — plus expert guidance on solution and brand selection, and quality, compliant installations.</div>' : ''}
 ${portalLink}
-<div class="alt">Rather talk it through now? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we settle the battery brand with you, give you installer pricing and answer your questions.</div></div>`;
+<div class="alt">Prefer to chat sooner? <a href="${attr(chatUrl)}">Schedule a 15-min chat</a>: we settle the battery brand with you, give you installer pricing and answer your questions.</div></div>`;
 
   // payback: where the running total crosses zero
   const cum = (o: Option) => o.years.map((_, i) => o.years.slice(0, i + 1).reduce((x, y) => x + y, 0) - o.upfront);

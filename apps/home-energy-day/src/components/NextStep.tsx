@@ -15,7 +15,7 @@ const GETS = [
 /**
  * The one "what next" card at the end of the day explorer. It bridges to the electricity plan (everything so far uses today's plan),
  * and the main button saves the results to the visitor's Portal, where real batteries are compared and shortlisted. The 15-min chat
- * is offered as a quiet link for anyone who would rather talk now.
+ * is offered as a second button for anyone who would prefer to chat sooner.
  */
 export default function NextStep({ lead, uplift, highlight, onUnlock, onSchedule }: {
   lead: Lead | null;
@@ -43,7 +43,7 @@ export default function NextStep({ lead, uplift, highlight, onUnlock, onSchedule
           : <Button className="btn-go w-full sm:w-auto whitespace-normal h-auto min-h-10 py-2.5 text-center leading-snug" onClick={onUnlock}><Lock className="w-4 h-4 mr-1.5" />Save my results &amp; open my Portal<ArrowRight className="w-4 h-4 ml-1.5" /></Button>}
         {lead?.chatAt
           ? <span className="inline-flex items-center gap-1.5 text-sm font-bold"><CalendarCheck className="w-4 h-4" />15-min chat booked: {slotShort(lead.chatAt)}</span>
-          : <Button type="button" variant="outline" onClick={onSchedule} className="w-full sm:w-auto h-auto min-h-10 py-2.5 whitespace-normal rounded-full border-[3px] border-[#13204b] bg-white text-[#13204b] font-extrabold shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c] hover:text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"><CalendarPlus className="w-4 h-4 mr-1.5" />Schedule a 15-min chat</Button>}
+          : <Button type="button" variant="outline" onClick={onSchedule} className="w-full sm:w-auto h-auto min-h-10 py-2.5 whitespace-normal rounded-full border-[3px] border-[#13204b] bg-white text-[#13204b] font-extrabold shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c] hover:text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"><CalendarPlus className="w-4 h-4 mr-1.5 shrink-0" />Prefer to chat sooner? Schedule a 15-min chat</Button>}
       </div>
       <p className="text-xs text-[#13204b]/75 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0" /><span>Free, no obligation. In your chat we settle the battery brand with you and give you installer pricing, and every Watts Better install gets an independent inspection.</span></p>
     </div>

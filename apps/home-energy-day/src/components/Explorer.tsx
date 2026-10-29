@@ -76,7 +76,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   uplift: Uplift | null;
   /** "Save my results & open my Portal": the details form, then the Portal */
   onUnlock: () => void;
-  /** "Rather talk now?": the calendar first, then details if they haven't given them */
+  /** "Prefer to chat sooner?": the calendar first, then details if they haven't given them */
   onSchedule: () => void;
 }) {
   const [report, setReport] = useState(false);
