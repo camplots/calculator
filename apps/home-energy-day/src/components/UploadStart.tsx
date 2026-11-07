@@ -1,16 +1,10 @@
 import { useState } from 'react';
-import { FileText, FileUp, LineChart, Loader2, Pencil, Plus, ArrowLeft, Sparkles, X } from 'lucide-react';
+import { FileText, FileUp, Loader2, Pencil, Plus, ArrowLeft, X } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Bill } from '../lib/bill';
 import { MAX_FILES, UploadResult, useBillUpload } from './BillUpload';
 import ConfirmFigures from './ConfirmFigures';
-
-const STEPS = [
-  { n: '01', icon: FileUp, title: 'Upload your bill', body: 'A PDF, or photos of every page of your latest electricity bill.', bg: 'bg-[#ffd1e0]', sh: 'sh-navy' },
-  { n: '02', icon: LineChart, title: 'We map your energy profile', body: 'Built from your own usage and prices — shown as a chart or as a day of energy flow.', bg: 'bg-[#c9f3dc]', sh: 'sh-navy' },
-  { n: '03', icon: Sparkles, title: 'See your best upgrade', body: 'Compare systems, savings and payback.', bg: 'bg-[#ddd2ff]', sh: 'sh-navy' },
-];
 
 function Marquee() {
   // enough repeats that one run is wider than any screen, so the loop never shows a gap
@@ -98,28 +92,6 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
       </section>
 
       <Marquee />
-
-      {/* how it works */}
-      <section className="bg-[#c9e8ff]">
-        <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16">
-          <span className="nb-pill">How it works</span>
-          <h2 className="font-display h-3d text-4xl sm:text-6xl mt-3 text-[#13204b]">Three steps to your best upgrade</h2>
-          <div className="grid md:grid-cols-3 gap-5 sm:gap-6 mt-8">
-            {STEPS.map((s) => (
-              <div key={s.n} className={cn('nb-card p-5 sm:p-6', s.bg, s.sh)}>
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-display text-7xl sm:text-8xl leading-none text-[#13204b]">{s.n}</p>
-                  <span className="grid place-items-center w-12 h-12 rounded-full bg-white border-[3px] border-[#13204b] text-[#13204b]"><s.icon className="w-6 h-6" /></span>
-                </div>
-                <div className="border-t-4 border-[#13204b] mt-3 pt-3">
-                  <p className="font-display text-2xl sm:text-3xl uppercase text-[#13204b]">{s.title}</p>
-                  <p className="text-sm sm:text-base font-semibold text-[#13204b]/80 mt-1.5">{s.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* what we need + manual entry */}
       <section className="bg-[#ffd1e0] border-t-4 border-[#13204b]">
