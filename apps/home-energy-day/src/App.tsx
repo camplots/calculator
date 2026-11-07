@@ -24,7 +24,7 @@ document.title = 'Watts Better — solar & battery planner';
 const STAGES = [
   { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Enter usage and prices for each time bracket, the supply charge and any solar exports. We add up your figures so you can check them against your bill.' },
   { icon: LineChart, label: 'Your Energy Profile', title: 'Your Energy Profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
-  { icon: Sparkles, label: 'Best upgrade', title: 'Find the upgrade with the best return', note: 'Systems are sized from whole panels and standard battery sizes, and tested on the electricity plan you’re on now, with the battery filled from your own panels.' },
+  { icon: Sparkles, label: 'Best upgrade', title: 'Your top performing solutions', note: '' },
   { icon: Sun, label: 'Explore a day', title: 'Watch a day with your new system', note: 'Scrub through the day to see where every kWh comes from and what it costs.' },
 ];
 
@@ -155,7 +155,7 @@ export default function App() {
         <div className="pt-5 pb-4 sm:pt-8 sm:pb-6 lg:pt-12 lg:pb-8">
           <span className="nb-pill bg-[#ffc93c]">Step {stage + 1} of {STAGES.length} · Brisbane solar + battery</span>
           <h1 className="font-serif h-3d text-3xl md:text-6xl mt-3 text-[#13204b]">{cur.title}</h1>
-          <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>
+          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
         </div>
 
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
