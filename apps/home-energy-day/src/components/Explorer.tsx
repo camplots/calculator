@@ -181,7 +181,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
-          <NextStep lead={lead} uplift={uplift} onUnlock={onUnlock} onSchedule={onSchedule} />
+          <NextStep lead={lead} onUnlock={onUnlock} />
           <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           {s.tariff.controlled && (
             <div className={tab === 'results' || tab === 'setup' ? '' : 'hidden lg:block'}>
