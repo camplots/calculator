@@ -5,7 +5,7 @@ import { Toaster } from '@project/components/ui/sonner';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import BillForm from './components/BillForm';
-import UploadStart from './components/UploadStart';
+import UploadStart, { Marquee } from './components/UploadStart';
 import { UploadResult } from './components/BillUpload';
 import ProfileView from './components/ProfileView';
 import Recommend from './components/Recommend';
@@ -141,10 +141,12 @@ export default function App() {
   return (
     <div className="min-h-screen relative isolate">
       <Toaster />
-      <header className="sticky top-0 z-30 bg-[#13204b] border-b-4 border-[#13204b] text-white">
-        <div className="max-w-6xl mx-auto px-4 py-2">
-          <Stepper stage={stage} maxStage={errors.length ? Math.min(maxStage, 0) : maxStage} go={go} />
-        </div>
+      <header className={cn('sticky top-0 z-30', uploading ? 'bg-[#ffc93c]' : 'bg-[#13204b] border-b-4 border-[#13204b] text-white')}>
+        {uploading ? <Marquee /> : (
+          <div className="max-w-6xl mx-auto px-4 py-2">
+            <Stepper stage={stage} maxStage={errors.length ? Math.min(maxStage, 0) : maxStage} go={go} />
+          </div>
+        )}
       </header>
 
       {uploading && <UploadStart b={bill} set={setBill} onResult={(r) => toForm(r)} onManual={() => toForm(null)} onBack={visitedForm ? () => setEntry('manual') : undefined} />}
@@ -182,7 +184,7 @@ export default function App() {
               {stage === 0 && (errors.length > 0
                 ? <p className="text-xs sm:text-sm font-bold text-[#b42318] text-right flex-1 line-clamp-2"><span className="uppercase tracking-wide">Still needed: </span>{errors[0]}</p>
                 : <p className="sm:hidden text-xs text-muted-foreground text-center flex-1 tnum">Bill <b className="text-foreground">${total.toFixed(2)}</b></p>)}
-              {stage < 2 && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'Build my profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'Replicate my energy profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
+              {stage < 2 && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
             </div>
           </div>
         )}

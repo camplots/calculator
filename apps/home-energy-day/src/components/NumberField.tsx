@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Input } from '@project/components/ui/input';
 import { Slider } from './TouchSlider';
+import { cn } from '@project/components/lib/utils';
 
 /** Compact number box that can be cleared while typing and selects its contents on focus. */
-export function NumberBox({ value, onChange, unit, max }: { value: number; onChange: (v: number) => void; unit: string; max?: number }) {
+export function NumberBox({ value, onChange, unit, max, className }: { value: number; onChange: (v: number) => void; unit: string; max?: number; className?: string }) {
   const [text, setText] = useState(String(value));
   const [focused, setFocused] = useState(false);
   useEffect(() => { if (!focused) setText(Number.isFinite(value) ? String(+value.toFixed(2)) : ''); }, [value, focused]);
   return (
-    <div className="relative w-[7.5rem] shrink-0">
+    <div className={cn('relative w-[7.5rem] shrink-0', className)}>
       <Input type="number" inputMode="decimal" min={0} step="any" value={text} className="h-10 pr-12 text-right tnum text-base font-semibold shadow-inner bg-background"
         onFocus={(e) => { setFocused(true); e.currentTarget.select(); }}
         onBlur={() => { setFocused(false); if (text === '') onChange(0); }}

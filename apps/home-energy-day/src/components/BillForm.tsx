@@ -37,7 +37,7 @@ function CompactBillField({ label, value, unit, onChange, max }: { label: string
   return (
     <label className="flex min-w-0 flex-col items-start gap-1">
       <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      <NumberBox value={value} unit={unit} max={max} onChange={onChange} />
+      <NumberBox value={value} unit={unit} max={max} onChange={onChange} className="w-full" />
     </label>
   );
 }
@@ -117,7 +117,7 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
           </div>
         </Block>
 
-        <Block icon={Clock} tone="chart-1" title="Usage by time bracket" note={`Electricity bought, and the price paid, over ${period}.`}>
+        <Block icon={Clock} tone="chart-1" title="Usage by time bracket" note="Copy the usage total and unit rate from each line on your bill. We show the daily equivalent below.">
           <Tabs value={b.tariff.mode} onValueChange={(v) => upT({ mode: v as Tariff['mode'] })} className="mb-4">
             <TabsList className="grid grid-cols-2 w-full">
               <TabsTrigger value="tou">Time of use</TabsTrigger>
@@ -144,16 +144,19 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
             {useKeys(b.tariff).map((k) => {
               const usageMax = k === 'flat' ? R.flat : R.tou;
               return (
-                <div key={k} className="grid grid-cols-1 items-start gap-3 rounded-xl bg-muted/50 px-3 py-3 sm:grid-cols-2 xl:grid-cols-[minmax(100px,0.7fr)_minmax(170px,1fr)_minmax(140px,0.9fr)_auto]">
-                  <p className="col-span-full flex items-center gap-2 text-sm font-semibold xl:col-span-1"><span className={cn('w-3 h-3 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}</p>
-                  <CompactBillField label="Usage over bill period" unit="kWh" value={b.use[k]} max={usageMax} onChange={(v) => up({ use: { ...b.use, [k]: Math.min(v, usageMax) } })} />
-                  <CompactBillField label="Rate" unit="c/kWh" value={b.tariff[k]} onChange={(v) => upT({ [k]: Math.min(PRICE_MAX, Math.max(PRICE_MIN, v)) } as Partial<Tariff>)} />
-                  <p className="col-span-full flex items-center justify-end gap-1.5 text-xs font-semibold tabular-nums text-muted-foreground xl:col-span-1">
-                    <span className="uppercase tracking-wide">Per day</span>
-                    <span className="text-foreground">{(b.use[k] / days).toFixed(1)} kWh</span>
-                    <span>·</span>
-                    <span className="text-foreground">${((b.use[k] / days) * b.tariff[k] / 100).toFixed(2)}</span>
-                  </p>
+                <div key={k} className="rounded-xl border bg-muted/35 p-3 sm:p-4">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-foreground">
+                    <span className={cn('h-3 w-3 shrink-0 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}
+                    <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Bill total</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <CompactBillField label="Usage on bill" unit="kWh" value={b.use[k]} max={usageMax} onChange={(v) => up({ use: { ...b.use, [k]: Math.min(v, usageMax) } })} />
+                    <CompactBillField label="Price on bill" unit="c/kWh" value={b.tariff[k]} onChange={(v) => upT({ [k]: Math.min(PRICE_MAX, Math.max(PRICE_MIN, v)) } as Partial<Tariff>)} />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-background px-3 py-2 text-xs">
+                    <span className="font-bold uppercase tracking-wide text-muted-foreground">Daily equivalent</span>
+                    <span className="font-semibold tabular-nums text-foreground">{(b.use[k] / days).toFixed(1)} kWh <span className="text-muted-foreground">·</span> ${((b.use[k] / days) * b.tariff[k] / 100).toFixed(2)}</span>
+                  </div>
                 </div>
               );
             })}

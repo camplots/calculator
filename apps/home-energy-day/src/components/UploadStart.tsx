@@ -6,7 +6,7 @@ import { Bill } from '../lib/bill';
 import { MAX_FILES, UploadResult, useBillUpload } from './BillUpload';
 import ConfirmFigures from './ConfirmFigures';
 
-function Marquee() {
+export function Marquee() {
   // enough repeats that one run is wider than any screen, so the loop never shows a gap
   const items = Array.from({ length: 10 }, () => 'Watts Better');
   const run = (k: string) => (
@@ -90,8 +90,6 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
           </div>
         </div>
       </section>
-
-      <Marquee />
 
       {/* what we need + manual entry */}
       <section className="bg-[#ffd1e0] border-t-4 border-[#13204b]">
