@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
@@ -87,12 +87,12 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const [played, setPlayed] = useState(0); // steps advanced in this run
   const ended = !playing && played >= STEPS - 1;
   const [part, setPart] = useState<Part>('home');
-  const [tab, setTab] = useState<'live' | 'setup' | 'results' | 'charts'>('live');
+  const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live');
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
   const [view, setView] = useState<'flow' | 'house'>('house');
   const flow = view === 'flow';
   const [jump, setJump] = useState<{ h: number; k: number }>();
-  const show = (t: string) => (tab === t ? '' : 'hidden lg:block');
+  const show = (t: string) => (tab === t ? '' : 'hidden');
   const set = (p: Partial<Settings>) => setS((prev) => ({ ...prev, ...p }));
   const toggle = () => { if (ended) { setIdx(START); setPlayed(0); } setPlaying((p) => !p); };
   const replay = () => { setIdx(START); setPlayed(0); setPlaying(true); };
@@ -130,8 +130,21 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
 
   return (
     <>
-      <div className={cn('grid gap-3 lg:gap-6 items-start pb-6 lg:pb-24 [&>*]:min-w-0', !flow && 'lg:grid-cols-[minmax(0,440px)_1fr]')}>
-        <div className={cn('contents lg:block lg:space-y-4', !flow && 'lg:sticky lg:top-24')}>
+      <nav className="grid grid-cols-2 gap-2 mb-4" aria-label="Day explorer sections">
+        {([
+          ['live', 'Your Solution', HouseIcon, 'Watch your home and explore the energy charts'],
+          ['results', 'Results', FileBarChart, 'Compare costs and system fit'],
+        ] as const).map(([key, label, Icon, help]) => (
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
+            className={cn('flex items-center justify-center gap-2 rounded-xl border-2 px-2.5 py-3 text-sm font-extrabold transition sm:gap-2.5 sm:py-3.5',
+              key === 'results' ? 'explorer-results-tab' : tab === key ? 'border-primary bg-primary text-primary-foreground shadow-md' : 'border-border bg-card text-foreground hover:bg-muted')}>
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className="text-left leading-tight"><span className="block">{label}</span><span className={cn('hidden sm:block text-[10px] font-medium mt-0.5', key === 'results' ? 'text-foreground/75' : tab === key ? 'text-primary-foreground/75' : 'text-muted-foreground')}>{help}</span></span>
+          </button>
+        ))}
+      </nav>
+      <div className={cn('grid gap-3 lg:gap-6 items-start pb-6 lg:pb-24 [&>*]:min-w-0', tab === 'live' && !flow && 'lg:grid-cols-[minmax(0,440px)_1fr]')}>
+        <div className={cn('contents lg:block lg:space-y-4', tab !== 'live' && 'hidden', !flow && 'lg:sticky lg:top-24')}>
           {!flow && <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>}
           <div className="sticky top-14 z-20 -mx-4 px-4 py-2 bg-background/95 backdrop-blur lg:static lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent space-y-2">
             {!flow && <div className="flex items-center gap-3 lg:hidden">
@@ -139,11 +152,6 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               {scrub}
               <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(step.hour)}</span>
             </div>}
-            <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 lg:hidden">
-              {([['live', flow ? 'Flow' : 'House'], ['charts', 'Charts'], ['setup', 'Tweak'], ['results', 'Results']] as const).map(([k, l]) => (
-                <button key={k} onClick={() => setTab(k)} className={`rounded-lg py-1.5 text-xs font-semibold transition ${tab === k ? 'bg-background shadow text-foreground' : 'text-muted-foreground'}`}>{l}</button>
-              ))}
-            </div>
           </div>
           <div className={show('live')}><ViewToggle view={view} setView={setView} /></div>
           {flow && (
@@ -168,25 +176,32 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               </div>
             )}
           </div>
-          <div className={tab === 'live' ? '' : 'hidden lg:block'}><LiveStats step={step} t={sofar} cap={s.cap} /></div>
+          <div className={show('live')}><LiveStats step={step} t={sofar} cap={s.cap} /></div>
           <div className={show('live')}><DetailCard part={part} s={step} t={sofar} cap={s.cap} /></div>
           </>}
         </div>
 
         <div className="space-y-4 lg:space-y-6">
-          {tweaked && (
+          {tab === 'results' && <>
+            {tweaked && (
             <div className="flex items-center gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-3">
               <FileBarChart className="w-5 h-5 text-accent shrink-0" />
               <p className="text-sm flex-1 leading-snug">You’ve changed the system. See how savings and ROI compare.</p>
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
-          <NextStep lead={lead} onUnlock={onUnlock} />
-          <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
-          {s.tariff.controlled && (
-            <div className={tab === 'results' || tab === 'setup' ? '' : 'hidden lg:block'}>
-              <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
+            <NextStep lead={lead} onUnlock={onUnlock} />
+            <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
+              <div>
+                <p className="font-bold">Want to try a different system?</p>
+                <p className="text-sm text-muted-foreground">Adjust solar, battery size or your tariff and compare the results.</p>
+              </div>
+              <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Tweak this system</Button>
             </div>
+          </>}
+          {s.tariff.controlled && (tab === 'results' || tab === 'setup') && (
+            <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
           )}
           <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('results')}`}>
             <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
@@ -195,19 +210,23 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
           </Section></div>
-          <div className={`space-y-6 ${show('charts')}`}>
+          <div className={cn('space-y-6', show('live'))}>
             <Section tone="chart-2" title="Where power was sourced" note="Demand through the day, coloured by source."><SupplyChart steps={steps} hour={step.hour} /></Section>
             <Section tone="chart-3" title="Battery state of charge" note="Stored energy by origin. The dashed line marks full capacity."><BatteryChart steps={steps} hour={step.hour} cap={s.cap} /></Section>
           </div>
-          <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('setup')}`}>
-            <Section tone="chart-4" title="Tweak the system" note="Try different solar and battery sizes."><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></Section>
+          <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>
+            <div><h2 className="font-serif text-xl font-bold">Tweak your system</h2><p className="text-sm text-muted-foreground">Make changes, then return to Results to compare.</p></div>
+            <Button variant="outline" onClick={() => setTab('results')}><ArrowLeft className="w-4 h-4 mr-2" />Back to Results</Button>
+          </div>
+          <div className={cn('grid md:grid-cols-2 gap-4 lg:gap-6', show('setup'))}>
+            <Section tone="chart-4" title="System size" note="Try different solar and battery sizes."><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></Section>
             <Section tone="chart-1" title="Tariff"><TariffControls t={s.tariff} set={(tariff) => set({ tariff })} /></Section>
           </div>
-          <div className={`flex justify-end ${show('setup')}`}><Button variant="outline" onClick={onReset}>Reset to recommended</Button></div>
+          <div className={cn('flex justify-end', show('setup'))}><Button variant="outline" onClick={onReset}>Reset to recommended</Button></div>
         </div>
       </div>
 
-      {!flow && <div className="hidden lg:block fixed inset-x-0 bottom-0 border-t bg-background/90 backdrop-blur px-4 py-3 z-10">
+      {tab === 'live' && !flow && <div className="hidden lg:block fixed inset-x-0 bottom-0 border-t bg-background/90 backdrop-blur px-4 py-3 z-10">
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <PlayBtn playing={playing} toggle={toggle} />
           {scrub}

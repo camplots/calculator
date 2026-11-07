@@ -8,6 +8,14 @@
   .solution-overall { background-color: hsl(var(--solution-overall)); }
   .solution-payback { background-color: hsl(var(--solution-payback)); }
   .solution-independent { background-color: hsl(var(--solution-independent)); }
+  .explorer-results-tab {
+    background-color: hsl(var(--explorer-results));
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--primary));
+    box-shadow: 3px 3px 0 hsl(var(--primary));
+  }
+  .explorer-results-tab:hover { filter: brightness(1.04); }
+  .explorer-results-tab[aria-pressed="true"] { transform: translate(2px, 2px); box-shadow: 1px 1px 0 hsl(var(--primary)); }
 }
 
 @layer base {
@@ -64,6 +72,7 @@
     --solution-overall: 45 72% 93%;
     --solution-payback: 151 36% 92%;
     --solution-independent: 205 48% 93%;
+    --explorer-results: 20 100% 58%;
     --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
     --font-serif: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
