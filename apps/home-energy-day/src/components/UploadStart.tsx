@@ -5,7 +5,6 @@ import { cn } from '@project/components/lib/utils';
 import { Bill } from '../lib/bill';
 import { MAX_FILES, UploadResult, useBillUpload } from './BillUpload';
 import ConfirmFigures from './ConfirmFigures';
-import { SunBurst } from './Brand';
 
 const STEPS = [
   { n: '01', icon: FileUp, title: 'Upload your bill', body: 'A PDF, or photos of every page of your latest electricity bill.', bg: 'bg-[#ffd1e0]', sh: 'sh-navy' },
@@ -42,18 +41,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
     <div>
       {/* hero */}
       <section className="relative overflow-hidden bg-[#13204b] text-white">
-        <SunBurst className="hidden lg:block pointer-events-none absolute -right-28 -top-24 w-[620px] max-w-none" />
-        <div className="relative max-w-6xl mx-auto px-4 pt-8 pb-14 sm:pt-14 sm:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-9 lg:gap-12 items-center">
-          <div>
-            <span className="nb-pill bg-[#ffc93c]">Solar &amp; battery planner</span>
-            <h1 className="font-display h-3d on-navy text-[2.9rem] leading-[0.98] sm:text-7xl mt-4 text-white" style={{ ['--h3d' as string]: '#ff8fb1' }}>
-              See what solar and a battery could <span className="text-[#ffc93c]">save you</span>
-            </h1>
-            <p className="text-base sm:text-xl text-white/85 font-semibold mt-5 max-w-xl">
-              Upload your latest electricity bill. We’ll map your energy profile, then test hundreds of solar and battery combinations to find the best upgrade for your home.
-            </p>
-          </div>
-
+        <div className="relative max-w-3xl mx-auto px-4 py-8 sm:py-14">
           <div
             className={cn('relative nb-card bg-white p-5 sm:p-8 text-center transition-transform', drag && '-translate-y-1')}
             style={{ ['--nb-shadow' as string]: '#ffc93c' }}
