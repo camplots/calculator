@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft } from 'lucide-react';
 import CompareReport from './CompareReport';
-import { Home, Prices, Uplift, panelKw } from '../lib/types';
+import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
 import { timerWorth as fetchTimerWorth } from 'zitejs/api';
 import ControlledLoadCard, { configOf } from './ControlledLoad';
@@ -16,6 +16,7 @@ import { SupplyChart, BatteryChart } from './Charts';
 import { Timeline, CostCard, FitCard } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
+import SolutionAlternatives from './SolutionAlternatives';
 import type { Lead } from './PortalPanel';
 
 import DetailCard, { liveSentence } from './DetailCard';
@@ -65,7 +66,7 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
-export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, billDaily, lead, uplift, onUnlock, onSchedule }: {
+export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, billDaily, lead, uplift, onUnlock, onSchedule, recommendations, selectedPickKey, onSelectRecommendation }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
@@ -78,6 +79,9 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   onUnlock: () => void;
   /** "Prefer to chat sooner?": the calendar first, then details if they haven't given them */
   onSchedule: () => void;
+  recommendations: RecommendedPick[];
+  selectedPickKey: string;
+  onSelectRecommendation: (pick: RecommendedPick) => void;
 }) {
   const [report, setReport] = useState(false);
   const tweaked = isTweaked(rec, s);
@@ -190,6 +194,11 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
+            <div className="grid md:grid-cols-2 gap-4 lg:gap-6">
+              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
+              <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
+            </div>
+            <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} />
             <NextStep lead={lead} onUnlock={onUnlock} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
@@ -203,10 +212,6 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           {s.tariff.controlled && (tab === 'results' || tab === 'setup') && (
             <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
           )}
-          <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('results')}`}>
-            <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
-            <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
-          </div>
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
           </Section></div>

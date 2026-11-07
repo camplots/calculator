@@ -41,6 +41,8 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
 export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
   const net = netCost(t);
   const saved = billDaily - net;
+  const savedPct = billDaily > 0 ? (saved / billDaily) * 100 : 0;
+  const annual = saved * 365;
   const rows: [string, string][] = [
     ['Energy bought from grid', money(t.importCost - t.gridChargeCost)],
     ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', money(t.gridChargeCost)] as [string, string]] : []),
@@ -52,7 +54,7 @@ export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /
   ];
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
         <div className="rounded-xl bg-muted/60 p-3 sm:p-3.5">
           <p className="text-xs text-muted-foreground">Your current bill per day</p>
           <p className="font-serif text-xl sm:text-2xl font-bold tnum">{money(billDaily)}</p>
@@ -66,7 +68,12 @@ export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /
         <div className={cn('rounded-xl p-3 sm:p-3.5', saved >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
           <p className="text-xs text-muted-foreground">{saved > 0.005 ? 'Estimated daily savings' : saved < -0.005 ? 'Estimated extra cost per day' : 'Estimated daily difference'}</p>
           <p className={cn('font-serif text-xl sm:text-2xl font-bold tnum', saved >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(saved))}</p>
-          <p className="text-[10px] text-muted-foreground">compared with your current bill</p>
+          <p className="text-[10px] text-muted-foreground">{saved > 0.005 ? `${Math.round(savedPct)}% of your bill saved` : saved < -0.005 ? `${Math.round(Math.abs(savedPct))}% higher than your bill` : '0% of your bill saved'}</p>
+        </div>
+        <div className={cn('rounded-xl p-3 sm:p-3.5', annual >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
+          <p className="text-xs text-muted-foreground">{annual > 1.825 ? 'Estimated annual savings' : annual < -1.825 ? 'Estimated extra cost per year' : 'Estimated annual difference'}</p>
+          <p className={cn('font-serif text-xl sm:text-2xl font-bold tnum', annual >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(annual))}</p>
+          <p className="text-[10px] text-muted-foreground">based on this day’s estimate</p>
         </div>
       </div>
       <table className="w-full text-sm tnum">

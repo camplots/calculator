@@ -65,7 +65,7 @@ function pickTone(p: Rec) {
   return 'solution-independent';
 }
 
-function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
+function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('roi')) - Number(x.keys.includes('roi')));
   return (
@@ -79,7 +79,7 @@ function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
           <div key={key}>
             {isOpen ? (
               <div className="space-y-1.5">
-                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} onPick={() => onPick(o)} />
+                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} onPick={() => onPick(p)} />
                 <button type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-muted-foreground inline-flex items-center gap-1 px-1">
                   Show less <ChevronDown className="w-3.5 h-3.5 rotate-180" />
                 </button>
@@ -130,7 +130,7 @@ export default function Recommend({ home, onTimer, onExplore, onPreview }: {
   home: Home;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
-  onExplore: (o: Option, t: Tariff, p: Prices) => void;
+  onExplore: (pick: Rec, picks: Rec[], t: Tariff, p: Prices) => void;
   /** How much better the preview plan looks, for the explorer stage to show too. */
   onPreview: (u: Uplift | null) => void;
 }) {
@@ -167,7 +167,7 @@ export default function Recommend({ home, onTimer, onExplore, onPreview }: {
         {askPhase && <ThreePhase value={threePhase} onChange={setThreePhase} />}
         {busy || !a || !prices
           ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
-          : <Results r={a} onPick={(o) => onExplore(o, home.tariff, prices)} />}
+          : <Results r={a} onPick={(pick) => onExplore(pick, a.picks, home.tariff, prices)} />}
       </section>
 
     </div>

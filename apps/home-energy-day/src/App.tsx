@@ -15,7 +15,7 @@ import { Bill, Calibration, DEFAULT_BILL, billErrors, billLines, tariffOf } from
 import { useDebounce } from 'use-debounce';
 import { Loader2 } from 'lucide-react';
 import { Settings, Tariff, withTimer } from './lib/sim';
-import type { Option, Prices, Uplift } from './lib/types';
+import type { Option, Pick as RecommendedPick, Prices, Uplift } from './lib/types';
 import { leadPayload as fetchLeadPayload, calibrateBill } from 'zitejs/api';
 
 document.title = 'Watts Better — solar & battery planner';
@@ -54,6 +54,8 @@ export default function App() {
   const [maxStage, setMaxStage] = useState(0);
   const [chosen, setChosen] = useState<Settings | null>(null);
   const [sim, setSim] = useState<Settings | null>(null);
+  const [recommendations, setRecommendations] = useState<RecommendedPick[]>([]);
+  const [selectedPickKey, setSelectedPickKey] = useState('');
   const [prices, setPrices] = useState<Prices | null>(null);
   const [showNote, setShowNote] = useState(false);
   const [lead, setLead] = useState<Lead | null>(null); // set once the visitor's details are saved to the CRM
@@ -93,6 +95,12 @@ export default function App() {
   }, [stage]);
   // a system as the day explorer and the report want it: on the visitor's own plan, battery filled from their own panels
   const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: bill.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
+  const selectRecommendation = (pick: RecommendedPick) => {
+    if (!home || !sim) return;
+    const st = settingsFor(pick.o, sim.tariff);
+    setChosen(st); setSim(st); setSelectedPickKey(pick.keys.join('-'));
+    toast.success('System loaded into the day explorer');
+  };
   // everything saved with the visitor's Portal
   const leadPayload = () => fetchLeadPayload({ bill, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
@@ -164,14 +172,16 @@ export default function App() {
           : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
         {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
         {stage === 2 && home && (
-          <Recommend home={home} onTimer={setTimer} onPreview={setUplift} onExplore={(o, tariff, p) => {
-            const st = settingsFor(o, tariff);
-            setPrices(p); setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
+          <Recommend home={home} onTimer={setTimer} onPreview={setUplift} onExplore={(pick, picks, tariff, p) => {
+            const st = settingsFor(pick.o, tariff);
+            setPrices(p); setRecommendations(picks); setSelectedPickKey(pick.keys.join('-'));
+            setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
           }} />
         )}
         {stage === 3 && sim && chosen && home && prices && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
             billDaily={total / Math.max(1, bill.days)} onSchedule={() => scheduleChat()}
+            recommendations={recommendations} selectedPickKey={selectedPickKey} onSelectRecommendation={selectRecommendation}
             lead={lead} uplift={uplift} onUnlock={openPortal} />
         )}
 
