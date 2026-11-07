@@ -35,8 +35,8 @@ function PerDay({ kWh, cost, label = 'Per day' }: { kWh: number; cost?: number; 
 
 function CompactBillField({ label, value, unit, onChange, max }: { label: string; value: number; unit: string; onChange: (value: number) => void; max?: number }) {
   return (
-    <label className="flex min-w-0 items-center justify-between gap-2">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <label className="flex min-w-0 flex-col items-start gap-1">
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
       <NumberBox value={value} unit={unit} max={max} onChange={onChange} />
     </label>
   );
@@ -144,11 +144,11 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
             {useKeys(b.tariff).map((k) => {
               const usageMax = k === 'flat' ? R.flat : R.tou;
               return (
-                <div key={k} className="grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 px-3 py-2.5 xl:grid-cols-[minmax(100px,0.7fr)_minmax(170px,1fr)_minmax(140px,0.9fr)_auto]">
-                  <p className="col-span-2 flex items-center gap-2 text-sm font-semibold xl:col-span-1"><span className={cn('w-3 h-3 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}</p>
-                  <CompactBillField label="Usage" unit="kWh" value={b.use[k]} max={usageMax} onChange={(v) => up({ use: { ...b.use, [k]: Math.min(v, usageMax) } })} />
-                  <CompactBillField label="Price" unit="c/kWh" value={b.tariff[k]} onChange={(v) => upT({ [k]: Math.min(PRICE_MAX, Math.max(PRICE_MIN, v)) } as Partial<Tariff>)} />
-                  <p className="col-span-2 flex items-center justify-end gap-1.5 text-xs font-semibold tabular-nums text-muted-foreground xl:col-span-1">
+                <div key={k} className="grid grid-cols-1 items-start gap-3 rounded-xl bg-muted/50 px-3 py-3 sm:grid-cols-2 xl:grid-cols-[minmax(100px,0.7fr)_minmax(170px,1fr)_minmax(140px,0.9fr)_auto]">
+                  <p className="col-span-full flex items-center gap-2 text-sm font-semibold xl:col-span-1"><span className={cn('w-3 h-3 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}</p>
+                  <CompactBillField label="Usage over bill period" unit="kWh" value={b.use[k]} max={usageMax} onChange={(v) => up({ use: { ...b.use, [k]: Math.min(v, usageMax) } })} />
+                  <CompactBillField label="Rate" unit="c/kWh" value={b.tariff[k]} onChange={(v) => upT({ [k]: Math.min(PRICE_MAX, Math.max(PRICE_MIN, v)) } as Partial<Tariff>)} />
+                  <p className="col-span-full flex items-center justify-end gap-1.5 text-xs font-semibold tabular-nums text-muted-foreground xl:col-span-1">
                     <span className="uppercase tracking-wide">Per day</span>
                     <span className="text-foreground">{(b.use[k] / days).toFixed(1)} kWh</span>
                     <span>·</span>
@@ -161,9 +161,10 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
         </Block>
 
         <Block icon={Flame} tone="chart-3" title="Controlled load" note="Only if your bill has one. Usually hot water on its own circuit, on a cheaper rate.">
-          <div className="flex gap-2">
-            <Button size="sm" variant={b.controlled ? 'default' : 'outline'} onClick={() => up({ controlled: b.controlled ?? DEFAULT_CONTROLLED(days) })}>Yes, my bill has one</Button>
-            <Button size="sm" variant={!b.controlled ? 'default' : 'outline'} onClick={() => up({ controlled: null })}>No</Button>
+          <p className="text-sm font-semibold mb-2">Does your bill list a separate controlled-load charge?</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Does your bill have a controlled load?">
+            <Button size="sm" className="w-full min-h-11 whitespace-normal" variant={b.controlled ? 'default' : 'outline'} aria-pressed={!!b.controlled} onClick={() => up({ controlled: b.controlled ?? DEFAULT_CONTROLLED(days) })}>Yes, my bill has one</Button>
+            <Button size="sm" className="w-full min-h-11" variant={!b.controlled ? 'default' : 'outline'} aria-pressed={!b.controlled} onClick={() => up({ controlled: null })}>No controlled load</Button>
           </div>
           {b.controlled && (
             <div className="mt-4 space-y-3">
