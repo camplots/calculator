@@ -1,15 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Bill, Calibration, billLines, tariffOf, useKeys } from '../lib/bill';
 import { PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
-import { Slider } from './TouchSlider';
 const dollarsC = (v: number) => `$${v.toFixed(2)}`;
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
-function ProfileChart({ b, c, cl, hour }: { b: Bill; c: Calibration; cl: number; hour: number }) {
+function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; cl: number }) {
   const bands = b.tariff.mode === 'tou'
     ? b.tariff.hours.map((p, h) => ({ h, color: PERIOD_META[p].color }))
     : [];
@@ -18,7 +16,6 @@ function ProfileChart({ b, c, cl, hour }: { b: Bill; c: Calibration; cl: number;
       <AreaChart data={c.steps} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
         {bands.map((x) => <ReferenceArea key={x.h} x1={x.h} x2={x.h + 1} fill={x.color} fillOpacity={0.2} stroke="none" />)}
         <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-        <ReferenceLine x={hour} stroke="#f0703a" strokeWidth={2.5} />
         <XAxis dataKey="hour" type="number" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} tickFormatter={tick} fontSize={11} stroke="hsl(var(--muted-foreground))" />
         <YAxis fontSize={11} stroke="hsl(var(--muted-foreground))" unit=" kW" width={52} />
         <Tooltip labelFormatter={(h) => fmtTime(Number(h))} formatter={(v: number) => `${v.toFixed(2)} kW`} />
@@ -30,10 +27,7 @@ function ProfileChart({ b, c, cl, hour }: { b: Bill; c: Calibration; cl: number;
 }
 
 export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
-  const [idx, setIdx] = useState(0);
   const bill = billLines(b);
-  const current = c.steps[idx] ?? c.steps[0];
-  useEffect(() => { setIdx(0); }, [c]);
   const keys = useKeys(b.tariff);
   const modelDaily = netCost(c.totals);
   const billDaily = bill.total / b.days;
@@ -78,12 +72,8 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
       </div>
       <section className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-2xl sm:text-3xl text-[#13204b]">Your average day</h3>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Your energy profile, replicated hour by hour from the figures you entered. Use the slider to inspect different times across the day.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'flat' ? ' Usage is shaped by when you said you use power.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
-        <ProfileChart b={b} c={c} cl={cl} hour={current.hour} />
-        <div className="flex items-center gap-3 max-w-2xl mx-auto mt-3">
-          <Slider min={0} max={c.steps.length - 1} step={1} value={[idx]} onValueChange={([v]) => setIdx(v)} aria-label="24-hour chart time" />
-          <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(current.hour)}</span>
-        </div>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Your energy profile, replicated hour by hour from the figures you entered.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'flat' ? ' Usage is shaped by when you said you use power.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
+        <ProfileChart b={b} c={c} cl={cl} />
       </section>
       <div className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-lg font-bold">Your bill, broken down</h3>
