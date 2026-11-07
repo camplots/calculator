@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { CheckCircle2, AlertTriangle, Pause, Play, RotateCcw } from 'lucide-react';
+import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Bill, Calibration, billLines, tariffOf, useKeys } from '../lib/bill';
 import { PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
 import { Slider } from './TouchSlider';
@@ -31,17 +31,9 @@ function ProfileChart({ b, c, cl, hour }: { b: Bill; c: Calibration; cl: number;
 
 export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
   const [idx, setIdx] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const bill = billLines(b);
   const current = c.steps[idx] ?? c.steps[0];
-  useEffect(() => { setIdx(0); setPlaying(true); }, [c]);
-  useEffect(() => {
-    if (!playing) return;
-    if (idx >= c.steps.length - 1) { setPlaying(false); return; }
-    const ms = 90_000 / Math.max(1, c.steps.length - 1);
-    const id = window.setTimeout(() => setIdx((i) => i + 1), ms);
-    return () => window.clearTimeout(id);
-  }, [playing, idx, c.steps.length]);
+  useEffect(() => { setIdx(0); }, [c]);
   const keys = useKeys(b.tariff);
   const modelDaily = netCost(c.totals);
   const billDaily = bill.total / b.days;
@@ -86,14 +78,10 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
       </div>
       <section className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-2xl sm:text-3xl text-[#13204b]">Your average day</h3>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Your energy profile, replicated hour by hour from the figures you entered. The marker plays through the full 24 hours; drag the slider to jump to a time.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'flat' ? ' Usage is shaped by when you said you use power.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Your energy profile, replicated hour by hour from the figures you entered. Use the slider to inspect different times across the day.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'flat' ? ' Usage is shaped by when you said you use power.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
         <ProfileChart b={b} c={c} cl={cl} hour={current.hour} />
         <div className="flex items-center gap-3 max-w-2xl mx-auto mt-3">
-          <button type="button" className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-[#13204b] text-white" aria-label={playing ? 'Pause 24-hour chart' : idx >= c.steps.length - 1 ? 'Replay 24-hour chart' : 'Play 24-hour chart'}
-            onClick={() => { if (!playing && idx >= c.steps.length - 1) setIdx(0); setPlaying((p) => !p); }}>
-            {playing ? <Pause className="w-4 h-4" /> : idx >= c.steps.length - 1 ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          </button>
-          <Slider min={0} max={c.steps.length - 1} step={1} value={[idx]} onValueChange={([v]) => { setIdx(v); setPlaying(false); }} aria-label="24-hour chart time" />
+          <Slider min={0} max={c.steps.length - 1} step={1} value={[idx]} onValueChange={([v]) => setIdx(v)} aria-label="24-hour chart time" />
           <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(current.hour)}</span>
         </div>
       </section>
