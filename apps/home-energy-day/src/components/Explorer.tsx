@@ -189,7 +189,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             </div>
           )}
           <div className={`grid md:grid-cols-2 gap-4 lg:gap-6 ${show('results')}`}>
-            <Section tone="chart-1" title="Daily cost" note="Full-day result including supply charge."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
+            <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
             <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
           </div>
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">

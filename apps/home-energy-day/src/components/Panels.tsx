@@ -52,15 +52,21 @@ export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /
   ];
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
         <div className="rounded-xl bg-muted/60 p-3 sm:p-3.5">
-          <p className="text-xs text-muted-foreground">Your current daily cost</p>
+          <p className="text-xs text-muted-foreground">Your current bill per day</p>
           <p className="font-serif text-xl sm:text-2xl font-bold tnum">{money(billDaily)}</p>
-          <p className="text-[10px] text-muted-foreground">from your bill</p>
+          <p className="text-[10px] text-muted-foreground">from the bill you entered</p>
         </div>
-        <div className="rounded-xl bg-accent/10 p-3 sm:p-3.5">
-          <p className="text-xs text-muted-foreground">You save</p>
-          <p className="font-serif text-xl sm:text-2xl font-bold tnum text-accent">{money(saved)}</p>
+        <div className="rounded-xl bg-muted/60 p-3 sm:p-3.5">
+          <p className="text-xs text-muted-foreground">With this system per day</p>
+          <p className="font-serif text-xl sm:text-2xl font-bold tnum">{money(net)}</p>
+          <p className="text-[10px] text-muted-foreground">estimated cost, including supply charges</p>
+        </div>
+        <div className={cn('rounded-xl p-3 sm:p-3.5', saved >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
+          <p className="text-xs text-muted-foreground">{saved > 0.005 ? 'Estimated daily savings' : saved < -0.005 ? 'Estimated extra cost per day' : 'Estimated daily difference'}</p>
+          <p className={cn('font-serif text-xl sm:text-2xl font-bold tnum', saved >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(saved))}</p>
+          <p className="text-[10px] text-muted-foreground">compared with your current bill</p>
         </div>
       </div>
       <table className="w-full text-sm tnum">
@@ -73,7 +79,7 @@ export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
-        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. Roughly {money(saved * 365)} a year if every day looked like this — the season matches your bill, so this compares like for like.
+        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. {saved > 0.005 ? `Roughly ${money(saved * 365)} saved a year` : saved < -0.005 ? `Roughly ${money(Math.abs(saved) * 365)} extra a year` : 'No estimated daily cost difference'} if every day looked like this — the season matches your bill, so this compares like for like.
       </p>
     </div>
   );
