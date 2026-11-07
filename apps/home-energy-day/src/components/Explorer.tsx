@@ -51,13 +51,13 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
           return (
             <button key={k} type="button" onClick={() => setView(k)} aria-pressed={on}
               className={cn('relative flex items-start gap-2.5 rounded-2xl border-[3px] border-[#13204b] p-2.5 sm:p-3 text-left transition-all',
-                on ? 'bg-[#13204b] text-white shadow-none translate-x-[2px] translate-y-[2px]' : 'bg-white text-[#13204b] shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c]/40')}>
+                on ? 'bg-[hsl(var(--explorer-results))] text-[#13204b] shadow-[3px_3px_0_#13204b]' : 'bg-transparent text-[#13204b]/80 shadow-none hover:bg-[#13204b]/5')}>
               <Icon className="w-5 h-5 shrink-0 mt-0.5" />
               <span className="min-w-0">
                 <span className="block text-sm sm:text-base font-extrabold leading-tight">{label}</span>
-                <span className={cn('block text-[11px] sm:text-xs leading-snug mt-0.5', on ? 'text-white/80' : 'text-[#13204b]/70')}>{sub}</span>
+                <span className="block text-[10px] sm:text-xs leading-snug mt-0.5 text-[#13204b]/70">{sub}</span>
               </span>
-              <span className={cn('absolute top-2 right-2 w-3.5 h-3.5 rounded-full border-2', on ? 'border-white bg-[#ffc93c]' : 'border-[#13204b]/40 bg-white')} aria-hidden />
+              <span className={cn('absolute top-2 right-2 w-3.5 h-3.5 rounded-full border-2', on ? 'border-[#13204b] bg-white' : 'border-[#13204b]/40 bg-transparent')} aria-hidden />
             </button>
           );
         })}
@@ -140,10 +140,10 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           ['results', 'Results', FileBarChart, 'Compare costs and system fit'],
         ] as const).map(([key, label, Icon, help]) => (
           <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
-            className={cn('flex items-center justify-center gap-2 rounded-xl border-2 px-2.5 py-3 text-sm font-extrabold transition sm:gap-2.5 sm:py-3.5',
-              key === 'results' ? 'explorer-results-tab' : tab === key ? 'border-primary bg-primary text-primary-foreground shadow-md' : 'border-border bg-card text-foreground hover:bg-muted')}>
+            className={cn('flex items-center justify-center gap-2 rounded-xl border-2 border-[#13204b]/35 px-2.5 py-3 text-sm font-extrabold transition sm:gap-2.5 sm:py-3.5',
+              tab === key ? 'bg-[hsl(var(--explorer-results))] text-[#13204b] shadow-[3px_3px_0_#13204b]' : 'bg-transparent text-[#13204b]/80 shadow-none hover:bg-[#13204b]/5')}>
             <Icon className="h-5 w-5 shrink-0" />
-            <span className="text-left leading-tight"><span className="block">{label}</span><span className={cn('hidden sm:block text-[10px] font-medium mt-0.5', key === 'results' ? 'text-foreground/75' : tab === key ? 'text-primary-foreground/75' : 'text-muted-foreground')}>{help}</span></span>
+            <span className="text-left leading-tight"><span className="block">{label}</span><span className="mt-0.5 block text-[10px] font-medium leading-snug text-[#13204b]/70 sm:text-xs">{help}</span></span>
           </button>
         ))}
       </nav>
