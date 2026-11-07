@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import { FileText, FileUp, LineChart, Loader2, Pencil, Plus, Check, ArrowLeft, Sparkles, X } from 'lucide-react';
+import { FileText, FileUp, LineChart, Loader2, Pencil, Plus, ArrowLeft, Sparkles, X } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Bill } from '../lib/bill';
 import { MAX_FILES, UploadResult, useBillUpload } from './BillUpload';
 import ConfirmFigures from './ConfirmFigures';
 import { SunBurst } from './Brand';
-
-const READS = [
-  'Usage in each time bracket (kWh)',
-  'Prices (c/kWh) and the daily supply charge',
-  'Solar exports and your feed-in rate, if you have solar',
-  'How many days the bill covers',
-];
 
 const STEPS = [
   { n: '01', icon: FileUp, title: 'Upload your bill', body: 'A PDF, or photos of every page of your latest electricity bill.', bg: 'bg-[#ffd1e0]', sh: 'sh-navy' },
@@ -142,15 +135,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
 
       {/* what we need + manual entry */}
       <section className="bg-[#ffd1e0] border-t-4 border-[#13204b]">
-        <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16 grid md:grid-cols-2 gap-5 sm:gap-6">
-          <div className="nb-card bg-white p-5 sm:p-7 sh-navy">
-            <span className="nb-pill bg-[#c9f3dc]">What we need</span>
-            <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">From your bill</h3>
-            <ul className="mt-4 space-y-2.5">
-              {READS.map((r) => <li key={r} className="flex gap-3 text-sm sm:text-base font-semibold"><span className="grid place-items-center w-6 h-6 rounded-full bg-[#6fe0b0] border-2 border-[#13204b] text-[#13204b] shrink-0 mt-0.5"><Check className="w-3.5 h-3.5" strokeWidth={3} /></span>{r}</li>)}
-            </ul>
-            <p className="text-xs sm:text-sm text-[#13204b]/70 font-semibold mt-4">Your bill has personal details on it. We only need the figures above, so you’re welcome to cover your name and address.</p>
-          </div>
+        <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16">
           <div className="nb-card bg-[#ffc93c] p-5 sm:p-7 sh-navy flex flex-col justify-center text-center md:text-left">
             <span className="nb-pill bg-white self-center md:self-start">No bill handy?</span>
             <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">Type the figures in instead</h3>
