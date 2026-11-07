@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { compareSystems } from 'zitejs/api';
-import { Printer, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import { Home, Option, Prices, fmtKw } from '../lib/types';
 import { Settings, dollars } from '../lib/sim';
@@ -59,21 +58,6 @@ function summary(a: Option, b: Option) {
   return out;
 }
 
-function printReport(a: Option, b: Option, rs: Row[], notes: string[]) {
-  const w = window.open('', '_blank');
-  if (!w) return;
-  const tr = rs.map((r) => `<tr><td>${r.label}</td><td>${r.fmt(r.a)}</td><td>${r.fmt(r.b)}</td></tr>`).join('');
-  const yr = a.years.map((v, i) => `<tr><td>Year ${i + 1}</td><td>${dollars(v)}</td><td>${dollars(b.years[i])}</td></tr>`).join('');
-  w.document.write(`<html><head><title>System comparison report</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:32px auto;color:#111}table{width:100%;border-collapse:collapse;margin:12px 0 24px}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:right}td:first-child,th:first-child{text-align:left}small{color:#666}</style></head><body>
-<h1>System comparison report</h1><p><b>Recommended:</b> ${sys(a)}<br/><b>Your version:</b> ${sys(b)}</p>
-<ul>${notes.map((n) => `<li>${n}</li>`).join('')}</ul>
-<table><tr><th></th><th>Recommended</th><th>Your version</th></tr>${tr}</table>
-<h3>Projected savings by year (incl. price rises)</h3><table><tr><th></th><th>Recommended</th><th>Your version</th></tr>${yr}</table>
-<small>Estimates only. Includes usage growth, panel wear and battery fade (warranty floor 70% at 10 years). Get real quotes before buying.</small>
-<script>window.onload=()=>window.print()</script></body></html>`);
-  w.document.close();
-}
-
 export default function CompareReport({ open, onOpenChange, home, prices, rec, cur }: {
   open: boolean; onOpenChange: (v: boolean) => void; home: Home; prices: Prices; rec: Settings; cur: Settings;
 }) {
@@ -93,8 +77,8 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl">Comparison report</DialogTitle>
-          <DialogDescription>Your tweaked system vs. the recommendation, over 10 years.</DialogDescription>
+          <DialogTitle className="font-serif text-2xl">Compare your systems</DialogTitle>
+          <DialogDescription>See how your changes compare with the recommendation over 10 years.</DialogDescription>
         </DialogHeader>
         {!data && !failed && <p className="text-sm text-muted-foreground flex items-center gap-2 py-6"><Loader2 className="w-4 h-4 animate-spin" />Projecting ten years for both systems…</p>}
         {failed && <p className="text-sm text-destructive py-6">Couldn’t build the comparison. Please close and try again.</p>}
@@ -126,7 +110,6 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
               </ResponsiveContainer>
             </div>
             <p className="text-[11px] text-muted-foreground">Uses an average day in each Brisbane season, {prices.usageGrowth}%/yr usage growth, {prices.escalation}%/yr price rises, panel wear and cycle-based battery fade with a 70% warranty floor.</p>
-            <Button className="w-full sm:w-auto" variant="outline" onClick={() => printReport(data.a, data.b, data.rs, data.notes)}><Printer className="w-4 h-4 mr-1.5" />Print / save as PDF</Button>
           </div>
         )}
       </DialogContent>

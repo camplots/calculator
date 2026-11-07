@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, FileDown, Loader2, Workflow, Home as HouseIcon } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
@@ -65,16 +65,16 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
-export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, onFullReport, onViewReport, reportBusy, billDaily, reportDone, lead, uplift, onUnlock, onSchedule }: {
+export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, billDaily, lead, uplift, onUnlock, onSchedule }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
-  onFullReport: () => void; onViewReport: () => void; reportBusy: boolean; billDaily: number; reportDone: boolean;
+  billDaily: number;
   /** The visitor's saved details and Portal, once they have them */
   lead: Lead | null;
   /** How much better a battery-friendly plan looks (the next-step card mentions the size of the gap) */
   uplift: Uplift | null;
-  /** "Save my results & open my Portal": the details form, then the Portal */
+  /** Save the full Report to the Portal: details form, email check, then the Portal link. */
   onUnlock: () => void;
   /** "Prefer to chat sooner?": the calendar first, then details if they haven't given them */
   onSchedule: () => void;
@@ -181,15 +181,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
-          <div className="flex items-center gap-3 rounded-2xl border bg-card p-3">
-            <FileDown className="w-5 h-5 text-primary shrink-0" />
-            <p className="text-sm flex-1 leading-snug">{tweaked ? 'Full Watts Better report for both systems — the recommendation and your changes, each with a 10-year outlook, seasons and a typical day, plus a head-to-head.' : 'Full Watts Better report — bill, profile, recommendation, 10-year outlook, seasons and a typical day.'}</p>
-            <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
-              <Button size="sm" onClick={onViewReport}>View report</Button>
-              <Button size="sm" variant="outline" onClick={onFullReport} disabled={reportBusy}>{reportBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Download PDF'}</Button>
-            </div>
-          </div>
-          <NextStep lead={lead} uplift={uplift} highlight={reportDone} onUnlock={onUnlock} onSchedule={onSchedule} />
+          <NextStep lead={lead} uplift={uplift} onUnlock={onUnlock} onSchedule={onSchedule} />
           <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           {s.tariff.controlled && (
             <div className={tab === 'results' || tab === 'setup' ? '' : 'hidden lg:block'}>

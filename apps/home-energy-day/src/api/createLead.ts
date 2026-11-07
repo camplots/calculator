@@ -46,7 +46,7 @@ const solutionSchema = z.object({
 });
 
 export default createEndpoint({
-  description: 'Saves the visitor’s details, energy profile and report to the Watts Better CRM and returns their portal and report links',
+  description: 'Saves the visitor’s details, energy profile and full report to their Watts Better Portal and returns the Portal link',
   inputSchema: z.object({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(200),

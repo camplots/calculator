@@ -241,7 +241,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
         {view === 'form' && (
           <>
             <DialogHeader>
-              <DialogTitle className="font-serif">{mode === 'chat' ? 'Confirm your 15-min Chat' : 'Save your results'}</DialogTitle>
+              <DialogTitle className="font-serif">{mode === 'chat' ? 'Confirm your 15-min Chat' : 'Save your Report to your Portal'}</DialogTitle>
               <DialogDescription>{mode === 'chat'
                 ? 'Your time is held while you confirm. We’ll set up your own Portal at the same time, with your energy profile, figures and report, and your chat time shows in it.'
                 : 'We’ll save your energy profile, the figures you entered and your report to your free Portal, where your report stays up to date and you can book a 15-min chat for installer pricing.'}</DialogDescription>
@@ -267,7 +267,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
                 <span>{CONSENT_TEXT}</span>
               </label>
               {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
-              <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Save & open my Portal'}</Button>
+              <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Save my Report & open my Portal'}</Button>
               <p className="text-xs text-muted-foreground text-center">{mode === 'chat'
                 ? 'We’ll email you a code to confirm your address. Then your chat is booked and you can open your Portal.'
                 : 'We’ll email you a code to confirm your address. Then your Portal opens.'}</p>

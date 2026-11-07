@@ -14,7 +14,6 @@ import type { default as _PlanUpliftEp } from '../src/api/planUplift';
 import type { default as _PortalFiguresEp } from '../src/api/portalFigures';
 import type { default as _PortalReportEp } from '../src/api/portalReport';
 import type { default as _RecommendEp } from '../src/api/recommend';
-import type { default as _RenderReportEp } from '../src/api/renderReport';
 import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
 import type { default as _TimerWorthEp } from '../src/api/timerWorth';
 import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
@@ -79,11 +78,6 @@ export type RecommendInputType = NonNullable<_RecommendCfg['inputSchema']> exten
 export type RecommendOutputType = Awaited<ReturnType<_RecommendCfg['execute']>>;
 export const recommend = createCaller<RecommendInputType, RecommendOutputType>('recommend');
 
-type _RenderReportCfg = typeof _RenderReportEp;
-export type RenderReportInputType = NonNullable<_RenderReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RenderReportCfg['execute']>[0]['input'];
-export type RenderReportOutputType = Awaited<ReturnType<_RenderReportCfg['execute']>>;
-export const renderReport = createCaller<RenderReportInputType, RenderReportOutputType>('renderReport');
-
 type _SendEmailCodeCfg = typeof _SendEmailCodeEp;
 export type SendEmailCodeInputType = NonNullable<_SendEmailCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendEmailCodeCfg['execute']>[0]['input'];
 export type SendEmailCodeOutputType = Awaited<ReturnType<_SendEmailCodeCfg['execute']>>;
@@ -113,7 +107,6 @@ export const api = {
   portalFigures,
   portalReport,
   recommend,
-  renderReport,
   sendEmailCode,
   timerWorth,
   verifyEmailCode,
