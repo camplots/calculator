@@ -6,7 +6,7 @@ import { cn } from '@project/components/lib/utils';
 import { Bill, DEFAULT_CONTROLLED, PATTERNS, billLines, feedInCredit, rangeFor, useKeys } from '../lib/bill';
 import { MAX_PV_BATT, PERIOD_META, SEASONS, SeasonKey, Tariff } from '../lib/sim';
 import { FeedIn, HourGrid, PRICE_MAX, PRICE_MIN, Rate } from './TariffControls';
-import SliderField from './NumberField';
+import SliderField, { NumberBox } from './NumberField';
 import { UploadResult } from './BillUpload';
 
 function Block({ icon: Icon, title, note, tone = 'chart-1', children }: { icon: typeof Clock; title: string; note?: string; tone?: string; children: React.ReactNode }) {
@@ -30,6 +30,15 @@ function PerDay({ kWh, cost, label = 'Per day' }: { kWh: number; cost?: number; 
       <span className="ml-auto font-serif text-lg font-bold tnum">{kWh.toFixed(1)} kWh</span>
       {cost !== undefined && <span className="text-sm font-semibold tnum opacity-80">· ${cost.toFixed(2)}</span>}
     </div>
+  );
+}
+
+function CompactBillField({ label, value, unit, onChange, max }: { label: string; value: number; unit: string; onChange: (value: number) => void; max?: number }) {
+  return (
+    <label className="flex min-w-0 items-center justify-between gap-2">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <NumberBox value={value} unit={unit} max={max} onChange={onChange} />
+    </label>
   );
 }
 
@@ -132,16 +141,22 @@ export default function BillForm({ b, set, source, onUploadAgain }: { b: Bill; s
             </div>
           )}
           <div className="space-y-2">
-            {useKeys(b.tariff).map((k) => (
-              <div key={k} className="rounded-xl bg-muted/50 p-3 space-y-3">
-                <p className="flex items-center gap-2 text-sm font-semibold"><span className={cn('w-3 h-3 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}</p>
-                <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
-                  <SliderField label={`Usage over ${period}`} unit="kWh" value={b.use[k]} max={k === 'flat' ? R.flat : R.tou} step={R.step} onChange={(v) => up({ use: { ...b.use, [k]: Math.min(v, k === 'flat' ? R.flat : R.tou) } })} />
-                  <Rate label="Price" min={PRICE_MIN} max={PRICE_MAX} value={b.tariff[k]} onChange={(v) => upT({ [k]: v } as Partial<Tariff>)} />
+            {useKeys(b.tariff).map((k) => {
+              const usageMax = k === 'flat' ? R.flat : R.tou;
+              return (
+                <div key={k} className="grid grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 px-3 py-2.5 xl:grid-cols-[minmax(100px,0.7fr)_minmax(170px,1fr)_minmax(140px,0.9fr)_auto]">
+                  <p className="col-span-2 flex items-center gap-2 text-sm font-semibold xl:col-span-1"><span className={cn('w-3 h-3 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}</p>
+                  <CompactBillField label="Usage" unit="kWh" value={b.use[k]} max={usageMax} onChange={(v) => up({ use: { ...b.use, [k]: Math.min(v, usageMax) } })} />
+                  <CompactBillField label="Price" unit="c/kWh" value={b.tariff[k]} onChange={(v) => upT({ [k]: Math.min(PRICE_MAX, Math.max(PRICE_MIN, v)) } as Partial<Tariff>)} />
+                  <p className="col-span-2 flex items-center justify-end gap-1.5 text-xs font-semibold tabular-nums text-muted-foreground xl:col-span-1">
+                    <span className="uppercase tracking-wide">Per day</span>
+                    <span className="text-foreground">{(b.use[k] / days).toFixed(1)} kWh</span>
+                    <span>·</span>
+                    <span className="text-foreground">${((b.use[k] / days) * b.tariff[k] / 100).toFixed(2)}</span>
+                  </p>
                 </div>
-                <PerDay kWh={b.use[k] / days} cost={(b.use[k] / days) * b.tariff[k] / 100} />
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Block>
 
