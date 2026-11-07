@@ -164,7 +164,6 @@ export default function Recommend({ home, onTimer, onExplore, onPreview }: {
           : <Results r={a} onPick={(o) => onExplore(o, home.tariff, prices)} />}
       </section>
 
-      <p className="text-[11px] text-muted-foreground">Estimates only, based on an average day in each Brisbane season and the energy profile replicated from your bill. Get real quotes before buying.</p>
     </div>
   );
 }
