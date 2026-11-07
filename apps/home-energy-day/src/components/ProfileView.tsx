@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CheckCircle2, AlertTriangle, Pause, Play, RotateCcw } from 'lucide-react';
 import { Bill, Calibration, billLines, tariffOf, useKeys } from '../lib/bill';
 import { PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
-import Scene, { Part } from './Scene';
 import { Slider } from './TouchSlider';
-const dollarsC = (v: number) => `${v.toFixed(2)}`;
-const money = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const dollarsC = (v: number) => `$${v.toFixed(2)}`;
+const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
-function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; /** kWh a day on a controlled load, which sits outside this curve. */ cl: number }) {
+function ProfileChart({ b, c, cl, hour }: { b: Bill; c: Calibration; cl: number; hour: number }) {
   const bands = b.tariff.mode === 'tou'
     ? b.tariff.hours.map((p, h) => ({ h, color: PERIOD_META[p].color }))
     : [];
@@ -19,6 +18,7 @@ function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; /** kWh a day on 
       <AreaChart data={c.steps} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
         {bands.map((x) => <ReferenceArea key={x.h} x1={x.h} x2={x.h + 1} fill={x.color} fillOpacity={0.2} stroke="none" />)}
         <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+        <ReferenceLine x={hour} stroke="#f0703a" strokeWidth={2.5} />
         <XAxis dataKey="hour" type="number" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} tickFormatter={tick} fontSize={11} stroke="hsl(var(--muted-foreground))" />
         <YAxis fontSize={11} stroke="hsl(var(--muted-foreground))" unit=" kW" width={52} />
         <Tooltip labelFormatter={(h) => fmtTime(Number(h))} formatter={(v: number) => `${v.toFixed(2)} kW`} />
@@ -32,8 +32,16 @@ function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; /** kWh a day on 
 export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [part, setPart] = useState<Part>('home');
   const bill = billLines(b);
+  const current = c.steps[idx] ?? c.steps[0];
+  useEffect(() => { setIdx(0); setPlaying(true); }, [c]);
+  useEffect(() => {
+    if (!playing) return;
+    if (idx >= c.steps.length - 1) { setPlaying(false); return; }
+    const ms = 90_000 / Math.max(1, c.steps.length - 1);
+    const id = window.setTimeout(() => setIdx((i) => i + 1), ms);
+    return () => window.clearTimeout(id);
+  }, [playing, idx, c.steps.length]);
   const keys = useKeys(b.tariff);
   const modelDaily = netCost(c.totals);
   const billDaily = bill.total / b.days;
@@ -69,14 +77,6 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
     ['From your own solar', `${(t.sunHome + t.battSun).toFixed(1)} kWh/day`, cl > 0 ? 'main meter only: a controlled load can’t use solar' : undefined],
     ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
   ];
-  const step = c.steps[idx] ?? c.steps[0];
-  useEffect(() => { setIdx(0); setPlaying(true); }, [c]);
-  useEffect(() => {
-    if (!playing) return;
-    if (idx >= c.steps.length - 1) { setPlaying(false); return; }
-    const id = window.setTimeout(() => setIdx((i) => i + 1), 450);
-    return () => window.clearTimeout(id);
-  }, [playing, idx, c.steps.length]);
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -84,31 +84,24 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
           <div key={k} className="rounded-xl border bg-card p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-serif text-base sm:text-xl font-bold tnum">{v}</p>{sub && <p className="text-[11px] leading-tight text-muted-foreground mt-0.5">{sub}</p>}</div>
         ))}
       </div>
-      <section className="rounded-2xl border bg-card p-4 lg:p-5 space-y-3">
-        <div>
-          <h3 className="font-serif text-2xl sm:text-3xl text-[#13204b]">Your average day</h3>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mt-0.5">Your energy profile, animated hour by hour from the figures you entered{b.existingPv > 0 ? ', including your existing solar' : ''}{b.tariff.mode === 'flat' ? ', shaped by when you said you use power' : ''}.{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is counted in the totals and dollars but not in the house view or chart.` : ''}</p>
-        </div>
-        <div className="max-w-[360px] mx-auto"><Scene step={step} cap={0} existingPv={b.existingPv} newPv={0} selected={part} onSelect={setPart} /></div>
-        <div className="flex items-center gap-3 max-w-2xl mx-auto">
-          <button type="button" className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-[#13204b] text-white" aria-label={playing ? 'Pause house view' : idx >= c.steps.length - 1 ? 'Play house view again' : 'Play house view'}
+      <section className="rounded-2xl border bg-card p-4 lg:p-5">
+        <h3 className="font-serif text-2xl sm:text-3xl text-[#13204b]">Your average day</h3>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Your energy profile, replicated hour by hour from the figures you entered. The marker plays through the full 24 hours; drag the slider to jump to a time.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'flat' ? ' Usage is shaped by when you said you use power.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
+        <ProfileChart b={b} c={c} cl={cl} hour={current.hour} />
+        <div className="flex items-center gap-3 max-w-2xl mx-auto mt-3">
+          <button type="button" className="grid place-items-center w-10 h-10 shrink-0 rounded-full bg-[#13204b] text-white" aria-label={playing ? 'Pause 24-hour chart' : idx >= c.steps.length - 1 ? 'Replay 24-hour chart' : 'Play 24-hour chart'}
             onClick={() => { if (!playing && idx >= c.steps.length - 1) setIdx(0); setPlaying((p) => !p); }}>
             {playing ? <Pause className="w-4 h-4" /> : idx >= c.steps.length - 1 ? <RotateCcw className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           </button>
-          <Slider min={0} max={c.steps.length - 1} step={1} value={[idx]} onValueChange={([v]) => { setIdx(v); setPlaying(false); }} aria-label="Profile time of day" />
-          <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(step.hour)}</span>
+          <Slider min={0} max={c.steps.length - 1} step={1} value={[idx]} onValueChange={([v]) => { setIdx(v); setPlaying(false); }} aria-label="24-hour chart time" />
+          <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(current.hour)}</span>
         </div>
-      </section>
-      <section className="rounded-2xl border bg-card p-4 lg:p-5">
-        <h3 className="font-serif text-xl sm:text-2xl text-[#13204b]">Energy profile by hour</h3>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Home use and existing solar across the day{b.tariff.mode === 'tou' ? ', with your time brackets shaded' : ''}.</p>
-        <ProfileChart b={b} c={c} cl={cl} />
       </section>
       <div className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-lg font-bold">Your bill, broken down</h3>
-        <p className="text-xs text-muted-foreground mb-3">What each part of your bill costs, per day and over your {b.days}-day bill.</p>
+        <p className="text-xs text-muted-foreground mb-3">Each line shows its daily cost and the amount it contributes to your {b.days}-day bill. All amounts are in Australian dollars.</p>
         <table className="w-full text-sm tnum">
-          <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 font-medium text-left" /><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Per day</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">{b.days}-day bill</th></tr></thead>
+          <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 font-medium text-left">Bill item</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Cost per day</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Cost for {b.days} days</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.label} className="border-t align-top">

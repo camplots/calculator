@@ -65,26 +65,6 @@ const kwTxt = (v: number) => `${v.toFixed(1)} kW`;
 type Orientation = { lock?: (o: string) => Promise<void>; unlock?: () => void };
 const orient = (): Orientation | undefined => (typeof screen !== 'undefined' ? (screen.orientation as unknown as Orientation | undefined) : undefined);
 
-/* ------------------------------------------------------------------ narration */
-function narrate(s: Step, hasSolar: boolean): { head: string; body: string } {
-  const bat = s.battSun + s.battOld + s.battGrid;
-  if (s.pv < 0.05) {
-    if (bat > 0.05) return { head: 'The battery takes over', body: `There’s no sun, so the battery covers ${kwTxt(bat)} of the home’s ${kwTxt(s.load)}${s.gridHome > 0.05 ? ` and the grid supplies the other ${kwTxt(s.gridHome)}` : ''}.` };
-    return {
-      head: hasSolar ? 'After dark' : 'All from the grid',
-      body: `${hasSolar ? 'The sun has gone, so all ' : 'All '}${kwTxt(s.load)} the home is using comes from the grid${s.chargeGrid > 0.05 ? `, plus ${kwTxt(s.chargeGrid)} charging the battery` : ''}.`,
-    };
-  }
-  if (s.exportKw > 0.05) {
-    return {
-      head: 'Sending sunshine to the grid',
-      body: `Solar is making ${kwTxt(s.pv)} — more than the home needs. ${kwTxt(s.sunHome)} runs the house${s.chargeSun > 0.05 ? `, ${kwTxt(s.chargeSun)} charges the battery` : ''} and ${kwTxt(s.exportKw)} is exported${s.curtailed > 0.05 ? ` (${kwTxt(s.curtailed)} more is spilled over the export limit)` : ''}.`,
-    };
-  }
-  if (s.gridHome > 0.05) return { head: 'Solar plus the grid', body: `Solar covers ${kwTxt(s.sunHome)} of the home’s ${kwTxt(s.load)}; the grid tops up the other ${kwTxt(s.gridHome)}.` };
-  return { head: 'Solar covers the whole home', body: `The panels are making ${kwTxt(s.pv)} and the home is using ${kwTxt(s.load)}, so nothing is being bought from the grid.` };
-}
-
 /* ------------------------------------------------------------------ small parts */
 /** One of the cream label cards from the artwork, with its coloured tab. */
 function Card({ x, y, w, h, tab }: { x: number; y: number; w: number; h: number; tab?: { color: string; h?: number } }) {
@@ -349,16 +329,8 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   const now = allCum(t);
   const total = allCum(24);
   const period = tariff.mode === 'flat' ? 'flat' : periodAt(tariff, s.hour);
-  const story = narrate(s, hasSolar);
   const day = clock >= 6 && clock < 18;
   const soc = s.socOld + s.socSun + s.socGrid;
-  const home = { solar: now.solarHome, batt: now.battHome, grid: now.gridHome };
-  const homeTotal = Math.max(0.0001, home.solar + home.batt + home.grid);
-  const shares: { key: string; label: string; v: number; color: string }[] = [
-    { key: 'solar', label: 'Solar', v: home.solar, color: SUN },
-    ...(hasBattery ? [{ key: 'batt', label: 'Battery', v: home.batt, color: BATT }] : []),
-    { key: 'grid', label: 'Grid', v: home.grid, color: GRID },
-  ];
   const exporting = s.exportKw > 0.05, importing = s.gridHome + s.chargeGrid > 0.05;
   // the battery gives back BATT_EFF of what goes in; the rest is lost as heat — shown so every kWh the calculator counts has a home
   const lossOf = (c: Record<LinkKey, number>) => (c.solarBatt + c.gridBatt) * (1 - BATT_EFF);
@@ -538,28 +510,6 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   return (
     <div className="space-y-4">
       {full ? createPortal(stageEl, document.body) : stageEl}
-
-      {/* narration + where the power came from */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="nb-card bg-[#ddd2ff] p-4 sm:p-5">
-          <span className="nb-pill bg-white">Right now · {fmtTime(clock)}</span>
-          <h4 className="font-display text-2xl sm:text-3xl leading-tight mt-3 text-[#13204b]">{story.head}</h4>
-          <p className="text-sm sm:text-base mt-1.5 text-[#13204b]/85">{story.body}</p>
-        </div>
-        <div className="nb-card bg-[#c9f3dc] p-4 sm:p-5">
-          <span className="nb-pill bg-white">Where the home’s power came from</span>
-          <div className="flex h-9 rounded-full border-[3px] border-[#13204b] overflow-hidden mt-3 bg-white">
-            {shares.map((x) => {
-              const pct = (x.v / homeTotal) * 100;
-              return <div key={x.key} className="grid place-items-center text-xs font-extrabold tnum" style={{ width: `${pct}%`, background: x.color }}>{pct >= 12 ? `${Math.round(pct)}%` : ''}</div>;
-            })}
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm">
-            {shares.map((x) => <span key={x.key} className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#13204b]" style={{ background: x.color }} /><b>{x.label}</b><span className="tnum">{x.v.toFixed(1)} kWh</span></span>)}
-          </div>
-          <p className="text-xs text-[#13204b]/70 mt-2">Of the {(home.solar + home.batt + home.grid).toFixed(1)} kWh the home has used so far today.</p>
-        </div>
-      </div>
 
       {/* the chart */}
       <div className="nb-card bg-white p-4 sm:p-5">
