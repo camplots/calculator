@@ -168,7 +168,7 @@ export default function App() {
           : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
         {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
         {stage === 2 && home && (
-          <Recommend home={home} lead={lead} onTimer={setTimer} onUnlock={unlock} onSchedule={scheduleChat} onPreview={setUplift} onExplore={(o, tariff, p) => {
+          <Recommend home={home} onTimer={setTimer} onPreview={setUplift} onExplore={(o, tariff, p) => {
             const st = settingsFor(o, tariff);
             setPrices(p); setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
           }} />

@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { recommend, planUplift } from 'zitejs/api';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { Zap, ArrowRight, Loader2, ChevronDown, Star } from 'lucide-react';
+import { Zap, ArrowRight, Loader2, ChevronDown } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { cn } from '@project/components/lib/utils';
 import { Home, Option, Pick as Rec, Prices, Recommendation, THREE_PHASE_CAP, WARRANTY_HEALTH, Uplift, fmtKw } from '../lib/types';
 import ControlledLoadCard from './ControlledLoad';
 import { Tariff, dollars } from '../lib/sim';
-import UpliftTeaser from './UpliftTeaser';
-import type { Lead } from './PortalPanel';
 
 type Result = Recommendation;
 export const yrs = (p: number) => (p < 50 ? `${p.toFixed(1)} yrs` : '—');
@@ -45,7 +42,7 @@ function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; ti
             {o.newPv > 0 ? `${panels} × ${Math.round(o.panelKw * 1000)} W panels. ` : ''}{blurb}
           </p>
         </div>
-        <Button size="sm" variant={main ? 'default' : 'outline'} onClick={onPick}>Explore <ArrowRight className="w-4 h-4 ml-1" /></Button>
+        <Button size="sm" variant="default" className="border-2 border-[#13204b] bg-[#ffc93c] font-extrabold text-[#13204b] shadow-[2px_2px_0_#13204b] hover:bg-[#ffd65f]" onClick={onPick}>Explore <ArrowRight className="w-4 h-4 ml-1" /></Button>
       </div>
       <Metrics o={o} baseCost={baseCost} />
     </div>
@@ -56,12 +53,17 @@ function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; ti
  * The recommended systems as a short list that fits the screen: each row is a summary, and tapping it opens the full card.
  * The overall recommendation sits first and its background glows.
  */
+function pickHeading(p: Rec) {
+  if (p.keys.includes('roi')) return 'Best Overall';
+  if (p.keys.includes('payback')) return 'Fastest Payback';
+  return 'Most Energy Independent';
+}
+
 function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('roi')) - Number(x.keys.includes('roi')));
   return (
     <div className="space-y-2.5">
-      <p className="text-xs rounded-lg bg-emerald-500/10 text-emerald-900 px-3 py-2">Your home uses about <b>{r.night.toFixed(1)} kWh</b> between 3pm and 7am. Every battery size is tested, and a bigger one is only recommended where it earns its place, through bigger savings or more energy independence.</p>
       {picks.map((p: Rec) => {
         const key = p.keys.join('-');
         const main = p.keys.includes('roi');
@@ -71,7 +73,7 @@ function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
           <div key={key}>
             {isOpen ? (
               <div className="space-y-1.5">
-                <OptionCard o={o} title={main ? `Recommended · ${p.label}` : p.label} blurb={p.blurb} baseCost={r.baseline.cost} main={main} onPick={() => onPick(o)} />
+                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} main={main} onPick={() => onPick(o)} />
                 <button type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-muted-foreground inline-flex items-center gap-1 px-1">
                   Show less <ChevronDown className="w-3.5 h-3.5 rotate-180" />
                 </button>
@@ -81,8 +83,7 @@ function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
                 className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {main && <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-[#13204b] text-white px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"><Star className="w-3 h-3 fill-white" />Recommended</span>}
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-accent">{p.label}</span>
+                    <span className="text-xs font-extrabold uppercase tracking-wide text-accent">{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug mt-0.5">
                     {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
@@ -119,23 +120,17 @@ function ThreePhase({ value, onChange }: { value: boolean | null; onChange: (v: 
  * choosing a different plan is a separate stage. Once these are in, the same search is run again on a battery-friendly plan
  * in the background, and only the size of the gap is shown (the rest sits behind the visitor's Portal).
  */
-export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, onSchedule, onPreview }: {
+export default function Recommend({ home, onTimer, onExplore, onPreview }: {
   home: Home;
-  lead: Lead | null;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
   onExplore: (o: Option, t: Tariff, p: Prices) => void;
-  /** The visitor tapped "Unlock my Portal"; the best system on their plan is passed so it can be saved with them. */
-  onUnlock: (o: Option, t: Tariff, p: Prices) => void;
-  /** The visitor tapped "Schedule 15-min Chat": the calendar opens first, then their details (if they haven't given them) and the Portal opens when it's booked. */
-  onSchedule: (o: Option, t: Tariff, p: Prices) => void;
-  /** How much better the preview plan looks, for the plan stage to show too. */
+  /** How much better the preview plan looks, for the explorer stage to show too. */
   onPreview: (u: Uplift | null) => void;
 }) {
   // the planner's standard prices (after rebates) come back from the server with the results; they aren't editable by visitors
   const [prices, setPrices] = useState<Prices | null>(null);
   const [a, setA] = useState<Result | null>(null);
-  const [uplift, setUplift] = useState<Uplift | null>(null);
   const [timerWorth, setTimerWorth] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [threePhase, setThreePhase] = useState<boolean | null>(null);
@@ -143,19 +138,18 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
 
   useEffect(() => {
     let live = true;
-    setBusy(true); setUplift(null); onPreview(null);
+    setBusy(true); onPreview(null);
     recommend({ home, threePhase: tp })
       .then((r) => {
         if (!live) return;
         setA(r.result); setPrices(r.prices); setTimerWorth(r.timerWorth); setBusy(false);
         // the better-plan preview follows once the visitor's own results are on screen
-        return planUplift({ home, threePhase: tp }).then(({ uplift: u }) => { if (live) { setUplift(u); onPreview(u); } });
+        return planUplift({ home, threePhase: tp }).then(({ uplift: u }) => { if (live) onPreview(u); });
       })
       .catch(() => { if (live) { setBusy(false); toast.error('Couldn’t work out your recommendations. Please try again.'); } });
     return () => { live = false; };
   }, [home, threePhase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [pending, setPending] = useState<{ o: Option; t: Tariff } | null>(null);
   const big = (r: Result | null) => !!r && r.picks.some((p) => p.o.cap > THREE_PHASE_CAP + 1e-6);
   const askPhase = threePhase !== null || big(a);
 
@@ -164,29 +158,12 @@ export default function Recommend({ home, lead, onTimer, onExplore, onUnlock, on
       {home.tariff.controlled && <ControlledLoadCard tariff={home.tariff} onChange={onTimer} yearly={busy ? null : timerWorth} />}
 
       <section>
-        <h3 className="font-serif text-lg sm:text-xl font-bold mb-1">Recommended systems</h3>
-        <p className="text-sm text-muted-foreground mb-3">On your current electricity plan, with the battery filled from your own panels.</p>
         {askPhase && <ThreePhase value={threePhase} onChange={setThreePhase} />}
         {busy || !a || !prices
           ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
-          : <Results r={a} onPick={(o) => setPending({ o, t: home.tariff })} />}
+          : <Results r={a} onPick={(o) => onExplore(o, home.tariff, prices)} />}
       </section>
 
-      {a && prices && !busy && <UpliftTeaser u={uplift} pending={!uplift} lead={lead} onUnlock={() => onUnlock(a.best, home.tariff, prices)} onSchedule={() => onSchedule(a.best, home.tariff, prices)} />}
-
-      <Dialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Before you explore</DialogTitle>
-            <DialogDescription>These are starting-point recommendations.</DialogDescription>
-          </DialogHeader>
-          <p className="text-sm">A few things can change which system suits your home best: <b>battery brand</b>, <b>choice of installer</b>, <b>compatibility with energy plans</b> and <b>your existing set-up</b> (meter box, switchboard, inverter). These figures use a typical battery price.</p>
-          <Button className="btn-go w-full" onClick={() => { if (pending && prices) onExplore(pending.o, pending.t, prices); setPending(null); }}>
-            Continue to explore <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-          <p className="text-xs text-muted-foreground">Battery brands, plans and real prices come next, in your Portal.</p>
-        </DialogContent>
-      </Dialog>
       <p className="text-[11px] text-muted-foreground">Estimates only, based on an average day in each Brisbane season and the energy profile replicated from your bill. Get real quotes before buying.</p>
     </div>
   );
