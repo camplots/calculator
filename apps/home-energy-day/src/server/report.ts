@@ -570,33 +570,6 @@ ${sources(A)}`}
 ${cta()}
 </section>`);
 
-  // your journey: the same stages the Portal tracks, live. The first three are done by this report; the Portal is the fourth
-  const prog = p.progress ?? {};
-  const journey = [
-    { label: 'Energy Profile Modelled', done: true, note: 'Done', text: 'Your usage, exports and prices replicated from your bill, hour by hour.' },
-    { label: 'Best Solutions Explored', done: true, note: 'Done', text: 'Solar and battery options tested against your profile to find the best fit.' },
-    { label: 'Report Generated', done: true, note: 'Done', text: 'This report, with your figures, options and savings.' },
-    { label: 'Portal Accessed', done: !!prog.portal, note: prog.portal ? 'Done' : 'Save your results', text: 'Your bill, energy profile and this report, saved to a private Portal that is just for you.' },
-    { label: 'Explore Batteries', optional: true, done: !!prog.batteries, note: prog.batteries ? 'Done' : 'Optional', text: 'Optional: compare battery brands in your Portal and shortlist the ones you like.' },
-    { label: 'Upgrade Electricity Plan', done: !!prog.plans, note: prog.plans ? 'Done' : 'Choose in your Portal', text: 'Compare your current plan with a battery-friendly one on your own system, and choose one.' },
-    { label: 'Schedule 15-min Chat', done: !!prog.chat, note: prog.chat ? 'Booked' : 'Book a time', text: 'We’ll help you choose a battery brand, give you installer prices for the ones you like, and answer your questions.' },
-    { label: 'Receive Full Report', done: !!prog.fullReport, note: prog.fullReport ? 'Received' : 'After your chat', text: 'Installer pricing and your preferred battery brand, with room for any questions.' },
-    { label: 'Request an Installer Introduction', optional: true, done: !!(prog.intro || prog.introduced), note: prog.intro || prog.introduced ? 'Requested' : 'Optional', text: 'Optional: ask, from your Portal, to be introduced to an installer. Nothing is shared until you do.' },
-  ] as { label: string; done: boolean; note: string; text: string; optional?: boolean }[];
-  const jrDone = journey.filter((j) => j.done).length;
-  const jrNow = journey.findIndex((j) => !j.done && !j.optional);
-  const tick = '✓';
-  const jdot = (j: { done: boolean }, i: number) => (j.done ? tick : String(i + 1));
-  const jcls = (j: { done: boolean }, i: number) => (j.done ? 'st done' : i === jrNow ? 'st now' : 'st');
-  const jrCards = journey.map((j, i) => '<div><div class="n' + (j.done ? ' ok' : '') + '">' + jdot(j, i) + '</div><div><b>' + j.label + '</b><span>' + j.text + '</span></div></div>').join('');
-  const jrStrip = journey.map((j, i) => '<div class="' + jcls(j, i) + '"><div class="dot">' + jdot(j, i) + '</div><div class="lb">' + j.label + '</div><div class="sb">' + j.note + '</div></div>').join('');
-  const jrLead = p.portalUrl ? '<a href="' + attr(p.portalUrl) + '">Your Portal</a> shows where you are in real time.' : 'Your Portal shows where you are in real time.';
-  const jrHead = '<b>' + jrDone + ' of ' + journey.length + ' stages done</b><span>Updated in your Portal</span>';
-  pages.push(section(h2('Your next steps', C.orange)
-    + '<p class="lead">The steps from this report to your full report with installer pricing, and an installer introduction when you want one. ' + jrLead + '</p>'
-    + '<div class="jr keep"><div class="jh">' + jrHead + '</div><div class="row">' + jrStrip + '</div></div>'
-    + '<div class="chk">' + jrCards + '</div>'));
-
   // the Portal: what they've chosen so far, and what's still to choose
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const status = (kind: 'chosen' | 'suggested' | 'todo', text?: string) => {
