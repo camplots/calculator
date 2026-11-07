@@ -6,7 +6,6 @@ import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import BillForm from './components/BillForm';
 import UploadStart from './components/UploadStart';
-import { BrandMark, Wordmark } from './components/Brand';
 import { UploadResult } from './components/BillUpload';
 import ProfileView from './components/ProfileView';
 import Recommend from './components/Recommend';
@@ -30,7 +29,7 @@ const STAGES = [
 
 function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go: (i: number) => void }) {
   return (
-    <nav className="flex gap-1 sm:gap-2 overflow-x-auto py-1">
+    <nav className="flex justify-center gap-1 sm:gap-2 overflow-x-auto py-1">
       {STAGES.map((s, i) => {
         const Icon = i < stage ? Check : s.icon;
         return (
@@ -143,9 +142,8 @@ export default function App() {
     <div className="min-h-screen relative isolate">
       <Toaster />
       <header className="sticky top-0 z-30 bg-[#13204b] border-b-4 border-[#13204b] text-white">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-4">
-          <div className="flex items-center gap-2.5 shrink-0"><BrandMark className="w-9 h-9" iconClass="w-5 h-5" /><Wordmark className={cn('text-2xl leading-none', !uploading && 'hidden sm:inline')} /></div>
-          {!uploading && <div className="ml-auto min-w-0"><Stepper stage={stage} maxStage={errors.length ? Math.min(maxStage, 0) : maxStage} go={go} /></div>}
+        <div className="max-w-6xl mx-auto px-4 py-2">
+          <Stepper stage={stage} maxStage={errors.length ? Math.min(maxStage, 0) : maxStage} go={go} />
         </div>
       </header>
 
