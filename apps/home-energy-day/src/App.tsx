@@ -24,7 +24,7 @@ const STAGES = [
   { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Enter usage and prices for each time bracket, the supply charge and any solar exports. We add up your figures so you can check them against your bill.' },
   { icon: LineChart, label: 'Your Energy Profile', title: 'Your Energy Profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
   { icon: Sparkles, label: 'Best upgrade', title: 'Your top performing solutions', note: '' },
-  { icon: Sun, label: 'Explore a day', title: 'A day with your proposed system', note: 'Scrub through the day to see where every kWh comes from and what it costs.' },
+  { icon: Sun, label: 'Explore a day', title: 'Your Proposed System', note: 'Scrub through the day to see where every kWh comes from and what it costs.' },
 ];
 
 function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go: (i: number) => void }) {
