@@ -28,10 +28,10 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
   );
 }
 
-function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; main?: boolean; onPick: () => void }) {
+function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; tone: string; onPick: () => void }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
-    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 w-full', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
+    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 w-full', tone)}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
@@ -51,12 +51,18 @@ function OptionCard({ o, title, blurb, baseCost, main, onPick }: { o: Option; ti
 
 /**
  * The recommended systems as a short list that fits the screen: each row is a summary, and tapping it opens the full card.
- * The overall recommendation sits first and its background glows.
+ * Each recommendation type has its own soft pastel background.
  */
 function pickHeading(p: Rec) {
   if (p.keys.includes('roi')) return 'Best Overall';
   if (p.keys.includes('payback')) return 'Fastest Payback';
   return 'Most Energy Independent';
+}
+
+function pickTone(p: Rec) {
+  if (p.keys.includes('roi')) return 'solution-overall';
+  if (p.keys.includes('payback')) return 'solution-payback';
+  return 'solution-independent';
 }
 
 function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
@@ -66,21 +72,21 @@ function Results({ r, onPick }: { r: Result; onPick: (o: Option) => void }) {
     <div className="space-y-2.5">
       {picks.map((p: Rec) => {
         const key = p.keys.join('-');
-        const main = p.keys.includes('roi');
+        const tone = pickTone(p);
         const isOpen = open === key;
         const o = p.o;
         return (
           <div key={key}>
             {isOpen ? (
               <div className="space-y-1.5">
-                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} main={main} onPick={() => onPick(o)} />
+                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} onPick={() => onPick(o)} />
                 <button type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-muted-foreground inline-flex items-center gap-1 px-1">
                   Show less <ChevronDown className="w-3.5 h-3.5 rotate-180" />
                 </button>
               </div>
             ) : (
               <button type="button" onClick={() => setOpen(key)} aria-expanded={false}
-                className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', main ? 'bg-[#fff0a8] rec-pulse' : 'bg-white')}>
+                className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', tone)}>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-xs font-extrabold uppercase tracking-wide text-accent">{pickHeading(p)}</span>
