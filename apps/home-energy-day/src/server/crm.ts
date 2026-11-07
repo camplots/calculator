@@ -143,7 +143,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
       ? `- On a battery-friendly plan ($0 midday power) the preview showed, against their current plan: ${uplift.wins.map((w) => `${w.pct}% ${w.label}`).join(', ')}`
       : '- On a battery-friendly plan the preview looked about the same as their current plan'] : []),
     '',
-    `ASSUMPTIONS: solar $${prices.solarPerKw}/kW and battery $${Math.round(prices.battPerKwh)}/kWh at 9 kWh, sliding down to $${Math.round(battRate(prices, 48))}/kWh at 48 kWh, after rebates; power prices +${prices.escalation}%/yr; usage +${prices.usageGrowth}%/yr.`,
+    `ASSUMPTIONS: solar $${prices.solarPerKw}/kW; battery after rebates follows a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh; power prices +${prices.escalation}%/yr; usage +${prices.usageGrowth}%/yr.`,
     'NOT YET SPECIFIED: electricity plan, battery brand, and installer-specific costs for that brand.',
   ];
   return lines.join('\n');

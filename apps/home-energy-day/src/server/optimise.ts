@@ -3,7 +3,7 @@ import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
-export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 1100, inverterPerKw: 250, escalation: 3, usageGrowth: 2, panelW: 475 };
+export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 12000 / 9, inverterPerKw: 250, escalation: 3, usageGrowth: 2, panelW: 475 };
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
@@ -78,19 +78,25 @@ export function baselines(h: Home, prices: Prices, tariff = h.tariff): Baselines
 }
 
 /**
- * Sliding scale for the installed battery price (after rebates). `prices.battPerKwh` is the rate at 9 kWh ($1,100/kWh by default);
- * the rate then falls in a straight line to $750/kWh at 48 kWh (750/1100 of the 9 kWh rate). Below 9 kWh it stays at the 9 kWh
- * rate and above 48 kWh at the 48 kWh rate. Editing the 9 kWh rate in Assumptions moves the whole scale in proportion.
+ * Installed battery price after rebates follows a straight-line total-cost curve: $12,000 at 9 kWh and $25,000 at 48 kWh.
+ * `prices.battPerKwh` is the effective rate at 9 kWh; a real battery quote can scale the curve proportionally. Below 9 kWh,
+ * pricing stays at the 9 kWh per-unit rate, and above 48 kWh it stays at the 48 kWh per-unit rate.
  */
 export const BATT_SCALE_MIN_KWH = 9;
 export const BATT_SCALE_MAX_KWH = 48;
-export const BATT_RATE_MIN = 1100; // $/kWh at BATT_SCALE_MIN_KWH
-export const BATT_RATE_MAX = 750; // $/kWh at BATT_SCALE_MAX_KWH
+export const BATT_PRICE_MIN = 12000;
+export const BATT_PRICE_MAX = 25000;
+export const BATT_RATE_MIN = BATT_PRICE_MIN / BATT_SCALE_MIN_KWH;
+export const BATT_RATE_MAX = BATT_PRICE_MAX / BATT_SCALE_MAX_KWH;
 export const battDiscount = (kWh: number) => {
-  const t = Math.min(1, Math.max(0, (kWh - BATT_SCALE_MIN_KWH) / (BATT_SCALE_MAX_KWH - BATT_SCALE_MIN_KWH)));
-  return 1 - t * (1 - BATT_RATE_MAX / BATT_RATE_MIN);
+  if (kWh <= 0) return 1;
+  if (kWh <= BATT_SCALE_MIN_KWH) return 1;
+  if (kWh >= BATT_SCALE_MAX_KWH) return BATT_RATE_MAX / BATT_RATE_MIN;
+  const t = (kWh - BATT_SCALE_MIN_KWH) / (BATT_SCALE_MAX_KWH - BATT_SCALE_MIN_KWH);
+  const totalPrice = BATT_PRICE_MIN + t * (BATT_PRICE_MAX - BATT_PRICE_MIN);
+  return totalPrice / (kWh * BATT_RATE_MIN);
 };
-/** Per-kWh rate at a given battery size for the chosen 9 kWh rate. */
+/** Per-kWh rate at a given battery size for the chosen 9 kWh anchor. */
 export const battRate = (prices: Prices, kWh: number) => prices.battPerKwh * battDiscount(kWh);
 /** Installed cost after rebates: solar plus battery. The battery price includes its inverter, whatever its size. */
 export function costOf(h: Home, prices: Prices, c: Config) {

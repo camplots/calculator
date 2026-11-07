@@ -83,7 +83,7 @@ export default createEndpoint({
     };
     const cfg = (s: Settings) => ({ newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase });
 
-    // a battery's real price sets the $/kWh rate (the planner's sliding scale then prices other sizes at the same rate)
+    // A real battery quote scales the planner's straight-line total-price curve to match that size and price.
     const pricedAt = (b: { kwh: number; price: number } | null): Prices => {
       if (!b || b.kwh <= 0 || b.price <= 0) return base0;
       return { ...base0, battPerKwh: Math.max(100, b.price / (b.kwh * battDiscount(b.kwh))) };

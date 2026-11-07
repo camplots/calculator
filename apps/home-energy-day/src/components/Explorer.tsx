@@ -144,7 +144,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
         ))}
       </nav>
       <div className={cn('grid gap-3 lg:gap-6 items-start pb-6 lg:pb-24 [&>*]:min-w-0', tab === 'live' && !flow && 'lg:grid-cols-[minmax(0,440px)_1fr]')}>
-        <div className={cn('contents lg:block lg:space-y-4', tab !== 'live' && 'hidden', !flow && 'lg:sticky lg:top-24')}>
+        <div className={cn('contents lg:space-y-4', tab === 'live' && 'lg:block', tab !== 'live' && 'hidden', !flow && 'lg:sticky lg:top-24')}>
           {!flow && <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>}
           <div className="sticky top-14 z-20 -mx-4 px-4 py-2 bg-background/95 backdrop-blur lg:static lg:mx-0 lg:px-0 lg:py-0 lg:bg-transparent space-y-2">
             {!flow && <div className="flex items-center gap-3 lg:hidden">
