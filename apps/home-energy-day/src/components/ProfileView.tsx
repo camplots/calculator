@@ -20,7 +20,7 @@ function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; cl: number }) {
         <YAxis fontSize={11} stroke="hsl(var(--muted-foreground))" unit=" kW" width={52} />
         <Tooltip labelFormatter={(h) => fmtTime(Number(h))} formatter={(v: number) => `${v.toFixed(2)} kW`} />
         <Area type="monotone" dataKey="load" name={cl > 0 ? 'Home use (main meter)' : 'Home use'} stroke="#13204b" strokeWidth={3} fill="#13204b" fillOpacity={0.1} isAnimationActive={false} />
-        <Area type="monotone" dataKey="pv" name="Existing solar" stroke="#13204b" strokeWidth={2.5} fill="#ffc93c" fillOpacity={0.8} isAnimationActive={false} />
+        {b.existingPv > 0 && <Area type="monotone" dataKey="pv" name="Existing solar" stroke="#13204b" strokeWidth={2.5} fill="#ffc93c" fillOpacity={0.8} isAnimationActive={false} />}
       </AreaChart>
     </ResponsiveContainer>
   );
@@ -60,8 +60,10 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
   const stats: [string, string, string?][] = [
     ['Total home use', `${(t.load + cl).toFixed(1)} kWh/day`, cl > 0 ? `${t.load.toFixed(1)} main meter + ${clText} controlled load` : undefined],
     ['Bought from grid', `${(t.gridHome + cl).toFixed(1)} kWh/day`, cl > 0 ? `incl. ${clText} on your controlled load` : undefined],
-    ['From your own solar', `${(t.sunHome + t.battSun).toFixed(1)} kWh/day`, cl > 0 ? 'main meter only: a controlled load can’t use solar' : undefined],
-    ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
+    ...(b.existingPv > 0 ? [
+      ['From your own solar', `${(t.sunHome + t.battSun).toFixed(1)} kWh/day`, cl > 0 ? 'main meter only: a controlled load can’t use solar' : undefined] as [string, string, string?],
+      ['Exported', `${t.exportE.toFixed(1)} kWh/day`] as [string, string, string?],
+    ] : []),
   ];
   return (
     <div className="space-y-4">
