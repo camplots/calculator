@@ -89,7 +89,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const [part, setPart] = useState<Part>('home');
   const [tab, setTab] = useState<'live' | 'setup' | 'results' | 'charts'>('live');
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
-  const [view, setView] = useState<'flow' | 'house'>('flow');
+  const [view, setView] = useState<'flow' | 'house'>('house');
   const flow = view === 'flow';
   const [jump, setJump] = useState<{ h: number; k: number }>();
   const show = (t: string) => (tab === t ? '' : 'hidden lg:block');

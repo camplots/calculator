@@ -23,7 +23,7 @@ document.title = 'Watts Better — solar & battery planner';
 
 const STAGES = [
   { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Enter usage and prices for each time bracket, the supply charge and any solar exports. We add up your figures so you can check them against your bill.' },
-  { icon: LineChart, label: 'Your profile', title: 'Replicating your energy profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
+  { icon: LineChart, label: 'Your Energy Profile', title: 'Your Energy Profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
   { icon: Sparkles, label: 'Best upgrade', title: 'Find the upgrade with the best return', note: 'Systems are sized from whole panels and standard battery sizes, and tested on the electricity plan you’re on now, with the battery filled from your own panels.' },
   { icon: Sun, label: 'Explore a day', title: 'Watch a day with your new system', note: 'Scrub through the day to see where every kWh comes from and what it costs.' },
 ];
