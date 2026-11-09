@@ -43,7 +43,7 @@ function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () 
 
 function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'flow' | 'house') => void }) {
   return (
-    <div className="flex items-center justify-between gap-2 flex-wrap">
+    <div className="flex flex-col items-center gap-1.5 text-center">
       <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-0.5 shadow-[3px_3px_0_#13204b]" role="group" aria-label="Choose how to show your day">
         {([['house', 'House view', HouseIcon], ['flow', 'Energy flow', Workflow]] as const).map(([k, label, Icon]) => (
           <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
