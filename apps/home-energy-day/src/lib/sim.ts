@@ -346,9 +346,16 @@ export function milestones(steps: Step[], cap: number, t?: Tariff, season?: Seas
     const empty = steps.findIndex((s, i) => i > 0 && soc(s) < 0.05 && soc(steps[i - 1]) >= 0.05);
     m.push(empty >= 0
       ? { hour: steps[empty].hour + DT, label: 'Battery fully depleted — grid takes over', tone: 'night' }
-      : { hour: -1, label: 'Battery lasts through the night', tone: 'battery' });
+      : null as unknown as Milestone);
+    if (empty < 0) {
+      // the reading just before the day restarts at 7am: the battery's lowest point of the night
+      const pre = steps.filter((s) => s.hour < 7).pop();
+      const left = pre ? soc(pre) : 0;
+      m.push({ hour: 6 + 59 / 60, label: `Battery at its lowest level, holding ${left.toFixed(1)} kWh`, tone: 'battery' });
+    }
   }
-  return m.sort((a, b) => (a.hour < 0 ? 99 : a.hour) - (b.hour < 0 ? 99 : b.hour));
+  const key = (h: number) => (h < 0 ? 99 : (h - 7 + 24) % 24);
+  return m.filter(Boolean).sort((a, b) => key(a.hour) - key(b.hour));
 }
 
 export function fmtTime(hour: number) {
