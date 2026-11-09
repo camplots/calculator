@@ -115,7 +115,7 @@ function SolarQuestion({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
       </div>
     );
   }
-  const card = (on: boolean) => cn('rounded-2xl border-[3px] border-[#13204b] bg-white p-2.5 sm:p-3 text-center transition', on ? 'bg-[#ffc93c] shadow-[4px_4px_0_#13204b]' : 'hover:bg-[#fff7d1]');
+  const card = (on: boolean) => cn('rounded-2xl border-[3px] border-[#13204b] bg-white p-2.5 sm:p-3 text-center transition-colors touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [&_*]:pointer-events-none', on ? 'bg-[#ffc93c] shadow-[4px_4px_0_#13204b]' : '[@media(hover:hover)]:hover:bg-[#fff7d1]');
   return (
     <div className="relative overflow-hidden rounded-2xl border bg-card p-3.5 sm:p-5 shadow-[var(--shadow-soft)]" role="group" aria-label="Do you have solar panels?" {...(b.hasSolar == null ? { 'data-needs-answer': '' } : {})}>
       <p className="font-serif text-xl sm:text-2xl font-bold text-[#13204b]">{b.solarFromBill === 'none' ? 'Your bill shows no solar exports. Do you have solar panels?' : 'Do you have solar panels on your roof?'}</p>
