@@ -111,6 +111,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const [momentsOpen, setMomentsOpen] = useState(true);
   useEffect(() => { if (playing) setMomentsOpen(true); else if (ended) setMomentsOpen(false); }, [playing, ended]);
   const [part, setPart] = useState<Part>('home');
+  useEffect(() => { if (s.cap <= 0) setPart((p) => (p === 'battery' ? 'home' : p)); }, [s.cap]);
   const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live'); // 'live' shows the day and the results on one page
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
   const [view, setView] = useState<'flow' | 'house'>('house');

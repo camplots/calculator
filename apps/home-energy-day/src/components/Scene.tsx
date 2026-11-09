@@ -112,7 +112,7 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
   const ring: Record<Part, [number, number, number, number]> = {
     solar: [86, 176, 150, 70], home: [40, 246, 230, 170], battery: [104, 340, 106, 84], grid: [282, 230, 72, 230],
   };
-  const [rx, ry, rw, rh] = ring[selected];
+  const [rx, ry, rw, rh] = ring[selected === 'battery' && cap <= 0 ? 'home' : selected];
 
   return (
     <svg viewBox="0 92 360 388" className="w-full h-auto rounded-2xl overflow-hidden select-none border-[3px] border-[#13204b] shadow-[5px_5px_0_#6fe0b0]" role="group" aria-label="Animated house with solar, battery and grid">
@@ -168,10 +168,10 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
       <rect x={196} y={280} width={44} height={30} rx={3} fill={night > 0.5 ? '#ffd37a' : '#2b4c6f'} />
       <rect x={218} y={340} width={30} height={80} rx={3} fill="#c0582f" />
 
-      {/* battery */}
+      {cap > 0 && <>{/* battery */}
       <rect x={112} y={350} width={90} height={66} rx={8} fill="#e9edf0" stroke="#1d2140" strokeWidth={1.5} />
       <rect x={120} y={358} width={74} height={50} rx={4} fill="#cfd5db" />
-      <rect x={120} y={358 + 50 * (1 - pct)} width={74} height={50 * pct} rx={4} fill={pct > 0.2 ? '#2fbf71' : '#f0703a'} style={{ transition: 'all .4s' }} />
+      <rect x={120} y={358 + 50 * (1 - pct)} width={74} height={50 * pct} rx={4} fill={pct > 0.2 ? '#2fbf71' : '#f0703a'} style={{ transition: 'all .4s' }} /></>}
 
       {night > 0 && <rect width="360" height="480" fill="#0b1230" opacity={night * 0.35} pointerEvents="none" />}
 
@@ -185,12 +185,12 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
 
       <Pill x={157} y={186} label="Solar" value={kw(step.pv)} />
       <Pill x={157} y={300} label="Home" value={kw(step.load)} />
-      <Pill x={157} y={442} label="Battery" value={`${Math.round(pct * 100)}%${battIn > 0.05 ? ' ↑' : battOut > 0.05 ? ' ↓' : ''}`} />
+      {cap > 0 && <Pill x={157} y={442} label="Battery" value={`${Math.round(pct * 100)}%${battIn > 0.05 ? ' ↑' : battOut > 0.05 ? ' ↓' : ''}`} />}
       <Pill x={312} y={460} label="Grid" value={gridNet > 0.05 ? `Out ${kw(gridNet)}` : gridNet < -0.05 ? `In ${kw(-gridNet)}` : 'Idle'} />
 
       <rect x={rx} y={ry} width={rw} height={rh} rx={12} fill="none" stroke="white" strokeWidth={4} opacity={0.8} pointerEvents="none" />
       <rect x={rx} y={ry} width={rw} height={rh} rx={12} fill="none" stroke="#1d2140" strokeWidth={1.6} strokeDasharray="6 4" pointerEvents="none" />
-      {(['home', 'solar', 'battery', 'grid'] as Part[]).map((k) => {
+      {(['home', 'solar', 'battery', 'grid'] as Part[]).filter((k) => cap > 0 || k !== 'battery').map((k) => {
         const [x, y, w, hh] = ring[k];
         return (
           <rect key={k} x={x} y={y} width={w} height={hh} fill="#ffffff" fillOpacity={0.001} pointerEvents="all" style={{ touchAction: "manipulation" }} className="cursor-pointer focus:outline-none"

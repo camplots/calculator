@@ -46,9 +46,9 @@ export default function LiveStats({ step, t, cap, vertical, part, tariff }: Prop
       </div>
     );
   }
-  const shown = part === 'rest' ? items.filter(([l]) => l !== 'Self-powered') : items;
+  const shown = items.filter(([l]) => (part !== 'rest' || l !== 'Self-powered') && (cap > 0 || l !== 'Battery charge'));
   return (
-    <div className={vertical ? `grid h-full ${shown.length === 5 ? 'grid-rows-5' : 'grid-rows-6'} gap-1.5` : 'grid grid-cols-2 sm:grid-cols-3 gap-1.5'}>
+    <div style={vertical ? { gridTemplateRows: `repeat(${shown.length}, minmax(0, 1fr))` } : undefined} className={vertical ? 'grid h-full gap-1.5' : 'grid grid-cols-2 sm:grid-cols-3 gap-1.5'}>
       {shown.map(([label, value, tone]) => (
         <div key={label} className={`rounded-xl border-[2px] border-[#13204b] px-1.5 py-1 text-center min-w-0 flex flex-col justify-center shadow-[2px_2px_0_#13204b] ${vertical ? '' : 'min-h-[62px] py-2'}`} style={{ background: `hsl(var(--${tone}) / 0.7)` }}>
           <div className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-[#13204b]/75 leading-tight">{label}</div>
