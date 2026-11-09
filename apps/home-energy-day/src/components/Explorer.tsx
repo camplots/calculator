@@ -115,7 +115,9 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   // Both views use the same 7am → 7am sequence and cumulative-flow calculations.
   const rotated = useMemo(() => [...steps.slice(START), ...steps.slice(0, START)], [steps]);
   const pos = (idx - START + STEPS) % STEPS;
-  const elapsed = ended ? 24 : pos * DT;
+  // Freeze the day at its exact endpoint as soon as all playback steps have run.
+  // `ended` also waits for the pause state; the tally/chart should not depend on that extra render.
+  const elapsed = played >= STEPS ? 24 : pos * DT;
   const sofar = useMemo(() => totalsUpTo(rotated, ended ? STEPS - 1 : pos - 1, s.tariff), [rotated, ended, pos, s.tariff]);
   const day = useMemo(() => totalsUpTo(steps, STEPS - 1, s.tariff), [steps, s.tariff]);
   const stages = useMemo(() => milestones(steps, s.cap, s.tariff), [steps, s.cap, s.tariff]);

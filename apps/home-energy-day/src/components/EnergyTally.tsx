@@ -28,8 +28,11 @@ export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Ste
       const prior = steps.slice(0, i).reduce((sum, step) => sum + link.kw(step) * DT, 0);
       return [link.key, prior + link.kw(steps[i]) * (t - i * DT)];
     })) as Record<LinkKey, number>;
-    const now = cumulative(Math.min(24, Math.max(0, elapsed)));
     const total = cumulative(24);
+    const boundedElapsed = Math.min(24, Math.max(0, elapsed));
+    // At the completed-day boundary, use the full-day result directly rather than
+    // interpolating the final half-hour; this keeps every whole-kWh dot visible.
+    const now = boundedElapsed >= 24 ? total : cumulative(boundedElapsed);
     const loss = (c: Record<LinkKey, number>) => (c.solarBatt + c.gridBatt) * (1 - BATT_EFF);
     const rows = [
       ...LINKS.filter((link) => total[link.key] >= 0.5).map((link) => ({ key: link.key, label: link.label, color: link.color, now: now[link.key], total: total[link.key] })),
