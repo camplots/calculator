@@ -74,9 +74,11 @@ const solFig = (f: PlanFigures): SolutionFig => ({
  * The unlocked solution saved with the visitor's Portal: the system they chose on their own plan, plus — when the plan preview has
  * run — the same search on a battery-friendly plan with the figures behind the percentages the free pages showed.
  */
-export function buildLeadSolution(p: { bill?: Bill; home: Home; prices: Prices; rec: Settings; uplift?: Uplift | null }) {
+export function buildLeadSolution(p: { bill?: Bill; home: Home; prices: Prices; rec: Settings; cur?: Settings; uplift?: Uplift | null }) {
   const { home, prices, rec, uplift } = p;
-  const o = evaluate({ ...home, existingPv: rec.existingPv }, prices, cfg(rec), rec.tariff).o;
+  // "Your solution" is the system the visitor ended with: the recommendation, or their tweaked version of it
+  const mine = p.cur ?? rec;
+  const o = evaluate({ ...home, existingPv: mine.existingPv }, prices, cfg(mine), mine.tariff).o;
   const system = solFig({
     newPv: o.newPv, panelKw: o.panelKw, cap: o.cap, inverter: o.inverter, upfront: o.upfront, yearlySaving: o.yearlySaving,
     payback: o.payback, tenYear: o.tenYear, roi: o.roi, selfPct: o.selfPct,
@@ -103,6 +105,8 @@ export function buildLeadSolution(p: { bill?: Bill; home: Home; prices: Prices; 
       home: { existingPv: home.existingPv, existingBatt: home.existingBatt, loadScale: home.loadScale.map((x) => fin(x, 4)), tariff: home.tariff },
       prices,
       rec: { ...cfg(rec), existingPv: rec.existingPv, tariff: rec.tariff },
+      // the system the visitor ended with (the same as rec unless they tweaked it in the day explorer)
+      cur: { ...cfg(mine), existingPv: mine.existingPv, tariff: mine.tariff },
     },
   };
 }

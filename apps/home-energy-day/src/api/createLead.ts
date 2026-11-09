@@ -162,7 +162,7 @@ export default createEndpoint({
         const replayResponse = await fetch(`${base}/api/savePlannerReplay`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'live', inputs: { token: portalToken, replayData: input.replayData } }),
+          body: JSON.stringify({ mode: 'live', inputs: { apiKey, token: portalToken, replayData: input.replayData } }),
         });
         let replayResult: { success?: boolean; error?: string } | null = null;
         try { replayResult = await replayResponse.json() as { success?: boolean; error?: string }; } catch { /* a 2xx response is enough if the endpoint has no JSON body */ }

@@ -9,7 +9,7 @@ A public, guided tool for Brisbane households weighing up solar and battery upgr
 
 Batteries are sized with at least 30% headroom over evening/overnight use. Each season is tested as a run of sunny and cloudy days with the battery carried between days, so more solar or storage never lowers savings.
 
-Estimates blend sunny and overcast days across all four seasons and project 10 years ahead with growing household usage, price rises, panel wear and battery fade (bigger batteries cycle less and fade slower; warranty floor of 70% at 10 years). Pricing assumptions (including panel size) are editable.
+Estimates blend sunny and overcast days across all four seasons and project 10 years ahead with growing household usage, price rises, panel wear and battery fade (bigger batteries cycle less and fade slower; warranty floor of 70% at 10 years). Pricing assumptions (including panel size) are the planner's standard after-rebate prices and are not editable by visitors.
 
 **Generate the full report.** The calculator ends with an orange "Generate your full report" button. The visitor can then explore brand-specific pricing, determine the optimal energy plan, and put the project to tender through their Portal. Their report is one live document in the Portal (built by `portalReport`), updated as they choose and as their stages move on. A favourite battery whose real size differs slightly from the modelled size replaces the recommendation; Option A vs B appears only when they confirm a different system.
 

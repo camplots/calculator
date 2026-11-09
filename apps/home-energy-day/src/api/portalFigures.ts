@@ -25,13 +25,16 @@ const tariffSchema = z.object({
   controlled: z.object({ kWhPerDay: z.number(), rate: z.number(), supply: z.number(), timer: z.boolean() }).optional(),
 }).passthrough();
 
+const systemInputSchema = z.object({
+  existingPv: z.number(), newPv: z.number(), cap: z.number(), inverter: z.number(), gridCharge: z.boolean(),
+  exportLimit: z.number().optional(), threePhase: z.boolean().optional(), tariff: tariffSchema,
+});
 const inputsSchema = z.object({
   home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), tariff: tariffSchema }),
   prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), inverterPerKw: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
-  rec: z.object({
-    existingPv: z.number(), newPv: z.number(), cap: z.number(), inverter: z.number(), gridCharge: z.boolean(),
-    exportLimit: z.number().optional(), threePhase: z.boolean().optional(), tariff: tariffSchema,
-  }),
+  rec: systemInputSchema,
+  /** The system the visitor ended with in the planner (saved since tweaks were carried over; older results only have rec) */
+  cur: systemInputSchema.optional(),
 });
 
 const rowSchema = z.object({
@@ -114,7 +117,8 @@ export default createEndpoint({
     for (const p of [...a.picks].sort((x, y) => order.indexOf(x.keys.includes('roi') ? 'roi' : x.key) - order.indexOf(y.keys.includes('roi') ? 'roi' : y.key))) {
       add({ key: p.keys.join('-'), label: p.label, blurb: p.blurb, pickedOn: 'current', newPv: p.o.newPv, batteryKwh: newBatt(p.o.cap) });
     }
-    add({ key: 'chosen', label: 'The system you chose in the planner', blurb: 'What you picked in the planner.', pickedOn: 'chosen', newPv: rec.newPv, batteryKwh: newBatt(rec.cap) });
+    const chosen = parsed.data.cur ?? rec;
+    add({ key: 'chosen', label: 'The system you chose in the planner', blurb: 'What you picked in the planner.', pickedOn: 'chosen', newPv: chosen.newPv, batteryKwh: newBatt(chosen.cap) });
     add({ key: 'tou-best', label: 'Best on a battery-friendly plan', blurb: 'The strongest 10-year result once the battery can fill from free midday power.', pickedOn: 'tou', newPv: b.best.newPv, batteryKwh: newBatt(b.best.cap) });
 
     const caps = [...new Set([0, ...bases.map(s => s.batteryKwh), ...(input.capacities ?? [])].map(r2))]

@@ -12,7 +12,7 @@ import EmailVerify from './EmailVerify';
 import ChatTimePicker, { slotDay, slotShort, slotTime } from './ChatTimePicker';
 
 /** Wording shown next to the consent tick, and saved with the lead. */
-export const CONSENT_TEXT = 'I agree to Watts Better contacting me about my solar and battery options by phone, SMS and email, and to my bill figures, energy profile and report being saved to my Watts Better portal. I can opt out at any time.';
+export const CONSENT_TEXT = 'I agree to Watts Better contacting me about my solar and battery options by phone, SMS and email, and to my bill figures, energy profile and report being saved to my Watts Better portal. If I go out to tender, my suburb and system needs are shared with invited installers, and my name, contact details and address are shared only with the installer I choose. I can opt out at any time.';
 
 export type Lead = {
   leadId: string; name: string; email: string; portalUrl: string | null; portalToken: string | null; reportUrl: string | null; emailSent: boolean; replaySaved?: boolean; bookingUrl: string; duplicate: boolean;
