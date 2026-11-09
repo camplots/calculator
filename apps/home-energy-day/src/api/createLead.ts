@@ -61,6 +61,8 @@ export default createEndpoint({
     chatQuestions: z.string().trim().max(1000).optional(),
     energy: energySchema.optional(),
     solution: solutionSchema.optional(),
+    /** The planner's 48 half-hour simulation steps and matching settings for the Portal's animated Energy Day replay. */
+    replayData: z.record(z.unknown()).optional(),
     reportHtml: z.string().max(400_000).optional(),
   }),
   outputSchema: z.object({
@@ -71,6 +73,8 @@ export default createEndpoint({
     portalToken: z.string().nullable(),
     reportUrl: z.string().nullable(),
     emailSent: z.boolean(),
+    /** Whether the CRM accepted the full Energy Day replay payload for this Portal. */
+    replaySaved: z.boolean(),
     bookingUrl: z.string(),
   }),
   execute: async ({ input }) => {
@@ -151,7 +155,26 @@ export default createEndpoint({
     const portalToken = data.portalToken || data.portalUrl?.split('/').filter(Boolean).pop();
     const bookingUrl = chatBookingUrl(input, input.emailProof, portalToken);
 
+    // The Portal token only exists after ingestLead; save the complete replay against that exact customer Portal now.
+    let replaySaved = false;
+    if (portalToken && input.replayData) {
+      try {
+        const replayResponse = await fetch(`${base}/api/savePlannerReplay`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'live', inputs: { token: portalToken, replayData: input.replayData } }),
+        });
+        let replayResult: { success?: boolean; error?: string } | null = null;
+        try { replayResult = await replayResponse.json() as { success?: boolean; error?: string }; } catch { /* a 2xx response is enough if the endpoint has no JSON body */ }
+        replaySaved = replayResponse.ok && replayResult?.success !== false;
+        if (!replaySaved) console.error('createLead: planner replay save failed', replayResponse.status, replayResult?.error);
+      } catch (e) {
+        console.error('createLead: CRM replay endpoint unreachable', e instanceof Error ? e.message : e);
+      }
+    }
+
     return {
+      replaySaved,
       leadId: data.leadId,
       duplicate: !!data.duplicate,
       portalUrl: data.portalUrl || null,

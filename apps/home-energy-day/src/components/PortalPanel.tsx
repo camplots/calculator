@@ -15,7 +15,7 @@ import ChatTimePicker, { slotDay, slotShort, slotTime } from './ChatTimePicker';
 export const CONSENT_TEXT = 'I agree to Watts Better contacting me about my solar and battery options by phone, SMS and email, and to my bill figures, energy profile and report being saved to my Watts Better portal. I can opt out at any time.';
 
 export type Lead = {
-  leadId: string; name: string; email: string; portalUrl: string | null; portalToken: string | null; reportUrl: string | null; emailSent: boolean; bookingUrl: string; duplicate: boolean;
+  leadId: string; name: string; email: string; portalUrl: string | null; portalToken: string | null; reportUrl: string | null; emailSent: boolean; replaySaved?: boolean; bookingUrl: string; duplicate: boolean;
   /** The 15-min Chat time once it is booked: local Brisbane "YYYY-MM-DDTHH:MM:SS". */
   chatAt?: string;
 };
@@ -48,7 +48,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
   /** The visitor's saved details and Portal, once they have them. */
   lead: Lead | null;
   onLead: (l: Lead) => void;
-  getPayload: () => Promise<{ notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution'] }>;
+  getPayload: () => Promise<{ notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution']; replayData: CreateLeadInputType['replayData'] }>;
 }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
   const [questions, setQuestions] = useState('');
@@ -91,13 +91,14 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
   const save = async (proof: string) => {
     setStep('saving');
     try {
-      const { notes, reportHtml, energy, solution } = await getPayload();
+      const { notes, reportHtml, energy, solution, replayData } = await getPayload();
       const r = await createLead({
-        ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, reportHtml,
+        ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, replayData, reportHtml,
         ...(mode === 'chat' ? { scheduledChat: true, chatQuestions: questions.trim() || undefined } : {}),
       });
       const saved: Lead = { ...r, name: f.name.trim(), email: f.email.trim() };
       onLead(saved);
+      if (!saved.replaySaved) toast.warning('Your Portal is ready, but we couldn’t save the Energy Day replay. Please contact us if it doesn’t appear.');
       if (mode === 'chat' && slot) await doBook(saved, proof, slot);
       else setStep('form');
     } catch {
