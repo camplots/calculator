@@ -222,10 +222,11 @@ function UsageBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; u
           <p className="text-sm font-semibold mb-2">When does your household mostly use power?</p>
           <div className="grid sm:grid-cols-3 gap-2">
             {PATTERNS.map((p) => (
-              <button key={p.key} type="button" onClick={() => up({ pattern: p.key })}
-                className={cn('rounded-xl border p-3 text-left transition-colors', (b.pattern ?? 'balanced') === p.key ? 'border-primary bg-primary/10 ring-1 ring-primary' : 'bg-muted/40 hover:bg-muted')}>
-                <p className="text-sm font-semibold leading-tight">{p.label}</p>
-                <p className="text-[11px] text-muted-foreground mt-1">{p.note}</p>
+              <button key={p.key} type="button" onClick={() => up({ pattern: p.key })} aria-pressed={(b.pattern ?? 'balanced') === p.key}
+                className={cn('relative rounded-xl border-2 p-3 text-left transition-all', (b.pattern ?? 'balanced') === p.key ? 'border-[#13204b] bg-[#ffc93c] text-[#13204b] shadow-[3px_3px_0_#13204b]' : 'border-transparent bg-muted/40 hover:bg-muted')}>
+                {(b.pattern ?? 'balanced') === p.key && <span className="absolute top-2 right-2 grid place-items-center w-5 h-5 rounded-full bg-[#13204b] text-white text-[11px] font-bold">✓</span>}
+                <p className="text-sm font-semibold leading-tight pr-6">{p.label}</p>
+                <p className={cn('text-[11px] mt-1', (b.pattern ?? 'balanced') === p.key ? 'text-[#13204b]/80' : 'text-muted-foreground')}>{p.note}</p>
               </button>
             ))}
           </div>
