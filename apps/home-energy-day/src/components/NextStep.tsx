@@ -14,21 +14,21 @@ export default function NextStep({ lead, onUnlock }: {
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border-[3px] border-[#13204b] bg-[#13204b] shadow-[5px_5px_0_#ff7a2f]">
-      <div className="px-4 pt-6 pb-2 text-center sm:px-6">
+      <div className="px-4 pt-5 pb-1 text-center sm:px-6">
         <p className="text-xs font-extrabold uppercase tracking-widest text-[#ffc93c]">Your next steps</p>
-        <h3 className="mt-1 font-serif text-2xl leading-tight text-white sm:text-3xl">3 things your full report unlocks</h3>
+        <h3 className="mt-1 font-serif text-2xl leading-tight text-white sm:text-3xl">Unlock 3 key enhancements</h3>
       </div>
-      <div className="grid gap-4 p-4 sm:grid-cols-3 sm:p-6">
+      <div className="grid gap-3 p-4 sm:grid-cols-3 sm:gap-4 sm:p-6">
         {BENEFITS.map(({ title, detail, icon: Icon, tone }, index) => (
-          <article key={title} className="relative flex flex-col items-center gap-3 rounded-2xl border-[3px] border-[#13204b] bg-white px-4 pb-5 pt-7 text-center shadow-[4px_4px_0_#ffc93c]">
-            <span className="absolute -top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#13204b] bg-[#ff7a2f] px-3 py-0.5 font-mono text-sm font-extrabold text-white">
-              STEP 0{index + 1}
+          <article key={title} className="flex items-center gap-3 rounded-2xl border-[3px] border-[#13204b] bg-white px-3 py-2.5 text-left shadow-[4px_4px_0_#ffc93c] sm:flex-col sm:gap-2 sm:px-4 sm:py-4 sm:text-center">
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-[#13204b] ${tone} text-[#13204b] shadow-[2px_2px_0_#13204b] sm:h-14 sm:w-14`}>
+              <Icon className="h-5 w-5 sm:h-7 sm:w-7" strokeWidth={2.5} />
             </span>
-            <span className={`grid h-16 w-16 place-items-center rounded-full border-[3px] border-[#13204b] ${tone} text-[#13204b] shadow-[3px_3px_0_#13204b]`}>
-              <Icon className="h-8 w-8" strokeWidth={2.5} />
-            </span>
-            <p className="text-xl font-extrabold leading-tight text-[#13204b]">{title}</p>
-            <p className="text-sm leading-relaxed text-[#13204b]/80">{detail}</p>
+            <div className="min-w-0">
+              <span className="inline-block rounded-full bg-[#ff7a2f] px-2 py-px font-mono text-[10px] font-extrabold text-white">STEP 0{index + 1}</span>
+              <p className="mt-0.5 text-base font-extrabold leading-tight text-[#13204b] sm:text-lg">{title}</p>
+              <p className="text-xs leading-snug text-[#13204b]/80 sm:text-sm">{detail}</p>
+            </div>
           </article>
         ))}
       </div>
