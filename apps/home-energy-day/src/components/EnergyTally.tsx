@@ -16,7 +16,8 @@ const LINKS: { key: LinkKey; label: string; color: string; kw: (s: Step) => numb
 ];
 
 function Dots({ n, color }: { n: number; color: string }) {
-  return <span className="flex flex-wrap gap-1">{Array.from({ length: Math.min(80, Math.floor(n)) }, (_, i) => <i key={i} className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#13204b]" style={{ background: color }} />)}</span>;
+  // Keep one visible dot for every whole kWh, including the complete-day total.
+  return <span className="flex flex-wrap gap-1">{Array.from({ length: Math.floor(n) }, (_, i) => <i key={i} className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#13204b]" style={{ background: color }} />)}</span>;
 }
 
 /** Shared cumulative flow tally used in both animated views. `elapsed` is hours from the 7am start. */
