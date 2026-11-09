@@ -42,7 +42,7 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
             {o.newPv > 0 ? `${panels} × ${Math.round(o.panelKw * 1000)} W panels. ` : ''}{blurb}
           </p>
         </div>
-        <Button size="default" variant="default" className="h-12 shrink-0 border-2 border-[#13204b] bg-[hsl(var(--explorer-results))] px-5 text-base font-extrabold text-[#13204b] shadow-[3px_3px_0_#13204b] hover:brightness-105" onClick={onPick}>Explore <ArrowRight className="ml-1 h-5 w-5" /></Button>
+        <Button size="default" variant="default" className="btn-go h-12 shrink-0 px-5 text-base font-extrabold hover:brightness-105" onClick={onPick}>Explore <ArrowRight className="ml-1 h-5 w-5" /></Button>
       </div>
       <Metrics o={o} baseCost={baseCost} />
     </div>

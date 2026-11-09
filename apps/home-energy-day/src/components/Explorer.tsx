@@ -8,11 +8,11 @@ import ControlledLoadCard, { configOf } from './ControlledLoad';
 import { Slider } from './TouchSlider';
 import { Button } from '@project/components/ui/button';
 import Scene, { Part } from './Scene';
-import EnergyFlow from './EnergyFlow';
+import EnergyFlow, { PowerDayPanel } from './EnergyFlow';
+import EnergyTally from './EnergyTally';
 import { cn } from '@project/components/lib/utils';
 import SystemControls from './SystemControls';
 import TariffControls from './TariffControls';
-import { SupplyChart, BatteryChart } from './Charts';
 import { Timeline, CostCard, FitCard } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
@@ -89,13 +89,21 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const [idx, setIdx] = useState(START);
   const [playing, setPlaying] = useState(true);
   const [played, setPlayed] = useState(0); // steps advanced in this run
-  const ended = !playing && played >= STEPS - 1;
+  const ended = !playing && played >= STEPS;
   const [part, setPart] = useState<Part>('home');
   const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live');
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
   const [view, setView] = useState<'flow' | 'house'>('house');
   const flow = view === 'flow';
   const [jump, setJump] = useState<{ h: number; k: number }>();
+  const [compactChart, setCompactChart] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const update = () => setCompactChart(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
   const show = (t: string) => (tab === t ? '' : 'hidden');
   const set = (p: Partial<Settings>) => setS((prev) => ({ ...prev, ...p }));
   const toggle = () => { if (ended) { setIdx(START); setPlayed(0); } setPlaying((p) => !p); };
@@ -103,10 +111,12 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
 
   const steps = useMemo(() => simulate(s), [s]);
   const step = steps[idx];
-  // the day runs 7am → 7am, so totals accumulate from 7am
+  const clockHour = ended ? START * DT : step.hour;
+  // Both views use the same 7am → 7am sequence and cumulative-flow calculations.
   const rotated = useMemo(() => [...steps.slice(START), ...steps.slice(0, START)], [steps]);
   const pos = (idx - START + STEPS) % STEPS;
-  const sofar = useMemo(() => totalsUpTo(rotated, pos, s.tariff), [rotated, pos, s.tariff]);
+  const elapsed = ended ? 24 : pos * DT;
+  const sofar = useMemo(() => totalsUpTo(rotated, ended ? STEPS - 1 : pos - 1, s.tariff), [rotated, ended, pos, s.tariff]);
   const day = useMemo(() => totalsUpTo(steps, STEPS - 1, s.tariff), [steps, s.tariff]);
   const stages = useMemo(() => milestones(steps, s.cap, s.tariff), [steps, s.cap, s.tariff]);
   // what a daytime timer for the controlled load is worth with the system on screen
@@ -122,8 +132,11 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
 
   useEffect(() => {
     if (!playing || flow) return;
-    if (played >= STEPS - 1) { setPlaying(false); return; }
-    const id = setTimeout(() => { setIdx((i) => (i + 1) % STEPS); setPlayed((n) => n + 1); }, 450);
+    if (played >= STEPS) { setPlaying(false); return; }
+    const id = setTimeout(() => {
+      if (played < STEPS - 1) setIdx((i) => (i + 1) % STEPS);
+      setPlayed((n) => n + 1);
+    }, 450);
     return () => clearTimeout(id);
   }, [playing, played, flow]);
 
@@ -154,14 +167,14 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             {!flow && <div className="flex items-center gap-3 lg:hidden">
               <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
               {scrub}
-              <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(step.hour)}</span>
+              <span className="tnum font-bold text-sm w-16 text-right">{fmtTime(clockHour)}</span>
             </div>}
           </div>
           <div className={show('live')}><ViewToggle view={view} setView={setView} /></div>
           {flow && (
             <div className={show('live')}>
               <EnergyFlow steps={rotated} tariff={s.tariff} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} cap={s.cap}
-                startHour={START * DT} jumpTo={jump} onStep={(i) => setIdx((i + START) % STEPS)} />
+                initialHour={elapsed} startHour={START * DT} jumpTo={jump} onStep={(i) => setIdx((i + START) % STEPS)} />
             </div>
           )}
           {!flow && <>
@@ -169,7 +182,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <Scene step={step} cap={s.cap} existingPv={s.existingPv} newPv={s.newPv} selected={part} onSelect={setPart} />
             <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur pl-1 pr-3 py-1 shadow">
               <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
-              <span className="text-sm font-semibold tabular-nums">{fmtTime(step.hour)}</span>
+              <span className="text-sm font-semibold tabular-nums">{fmtTime(clockHour)}</span>
             </div>
             {ended && (
               <div className="absolute inset-0 grid place-items-center bg-background/40 backdrop-blur-[2px] rounded-2xl">
@@ -215,9 +228,13 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
           </Section></div>
-          <div className={cn('space-y-6', show('live'))}>
-            <Section tone="chart-2" title="Where power was sourced" note="Demand through the day, coloured by source."><SupplyChart steps={steps} hour={step.hour} /></Section>
-            <Section tone="chart-3" title="Battery state of charge" note="Stored energy by origin. The dashed line marks full capacity."><BatteryChart steps={steps} hour={step.hour} cap={s.cap} /></Section>
+          <div className={cn('space-y-4', show('live'), flow && 'hidden')}>
+            <PowerDayPanel steps={rotated} tariff={s.tariff} t={elapsed} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0}
+              onSeek={(h) => {
+                setIdx((START + Math.min(STEPS - 1, Math.floor(h / DT))) % STEPS);
+                setPlaying(false); setPlayed(h >= 24 ? STEPS : 0);
+              }} compact={compactChart} startHour={START * DT} />
+            <EnergyTally steps={rotated} elapsed={elapsed} hasBattery={s.cap > 0} />
           </div>
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>
             <div><h2 className="font-serif text-xl font-bold">Tweak your system</h2><p className="text-sm text-muted-foreground">Make changes, then return to Results to compare.</p></div>
@@ -235,7 +252,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <PlayBtn playing={playing} toggle={toggle} />
           {scrub}
-          <span className="tnum font-bold w-20 text-right">{fmtTime(step.hour)}</span>
+          <span className="tnum font-bold w-20 text-right">{fmtTime(clockHour)}</span>
         </div>
       </div>}
     </>

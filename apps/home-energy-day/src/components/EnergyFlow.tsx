@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import type { CSSProperties, ReactNode } from 'react';
 import { Maximize2, Moon, Pause, Play, RotateCcw, Sun, X } from 'lucide-react';
 import { cn } from '@project/components/lib/utils';
-import { BATT_EFF, DT, NAVY, PERIOD_META, STEPS, Step, Tariff, fmtTime, hourLabel, periodAt } from '../lib/sim';
+import { DT, NAVY, PERIOD_META, STEPS, Step, Tariff, fmtTime, hourLabel, periodAt } from '../lib/sim';
 import { RateDial } from './RateClock';
+import EnergyTally from './EnergyTally';
 import { ART_BATT_BEAM, ART_BATT_NODE, ART_DEFS, ART_LOWER, ART_UPPER } from '../lib/flowArt';
 
 /* ------------------------------------------------------------------ palette & flows */
@@ -130,16 +131,8 @@ function DotField({ x, y, cols, maxRows, dots }: { x: number; y: number; cols: n
   );
 }
 
-function Dots({ n, color }: { n: number; color: string }) {
-  return (
-    <span className="flex flex-wrap gap-1">
-      {Array.from({ length: Math.min(80, Math.floor(n)) }, (_, i) => <i key={i} className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#13204b]" style={{ background: color }} />)}
-    </span>
-  );
-}
-
 /** The day as stacked kW curves with a moving playhead. Ticks are only drawn every six hours so the labels never collide. */
-function KwChart({ steps, tariff, t, hasBattery, onSeek, compact, startHour }: { steps: Step[]; tariff: Tariff; t: number; hasBattery: boolean; onSeek: (h: number) => void; compact: boolean; startHour: number }) {
+export function KwChart({ steps, tariff, t, hasBattery, onSeek, compact, startHour }: { steps: Step[]; tariff: Tariff; t: number; hasBattery: boolean; onSeek: (h: number) => void; compact: boolean; startHour: number }) {
   const W = compact ? 400 : 640, H = compact ? 240 : 220, L = compact ? 54 : 52, Rm = compact ? 16 : 18, T = 18, B = 36;
   const fs = compact ? 13 : 11;
   const ref = useRef<SVGSVGElement>(null);
@@ -187,6 +180,28 @@ function KwChart({ steps, tariff, t, hasBattery, onSeek, compact, startHour }: {
         <circle cx={X(t)} cy={T - 4} r={6} fill={SUN} stroke={NAVY} strokeWidth={3} />
       </g>
     </svg>
+  );
+}
+
+export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, onSeek, compact, startHour }: {
+  steps: Step[]; tariff: Tariff; t: number; hasSolar: boolean; hasBattery: boolean;
+  onSeek: (h: number) => void; compact: boolean; startHour: number;
+}) {
+  return (
+    <div className="nb-card bg-white p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
+        <p className="text-xs text-muted-foreground">Tap or drag the chart to jump to a time.</p>
+      </div>
+      <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} onSeek={onSeek} compact={compact} startHour={startHour} />
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm">
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 h-1.5 rounded bg-[#13204b]" />Home use</span>
+        {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Solar made</span>}
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: GRID }} />Bought from grid</span>
+        {hasBattery && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: BATT }} />Battery</span>}
+        {tariff.mode === 'tou' && (['peak', 'shoulder', 'offpeak'] as const).map((p) => <span key={p} className="inline-flex items-center gap-1.5 text-muted-foreground"><i className="inline-block w-3.5 h-3.5 rounded-sm" style={{ background: PERIOD_META[p].color, opacity: 0.45 }} />{PERIOD_META[p].label}</span>)}
+      </div>
+    </div>
   );
 }
 
@@ -327,18 +342,10 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   const lastStep = useRef(-1);
   useEffect(() => { if (i !== lastStep.current) { lastStep.current = i; onStep?.(i); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [i]);
   const now = allCum(t);
-  const total = allCum(24);
   const period = tariff.mode === 'flat' ? 'flat' : periodAt(tariff, s.hour);
   const day = clock >= 6 && clock < 18;
   const soc = s.socOld + s.socSun + s.socGrid;
   const exporting = s.exportKw > 0.05, importing = s.gridHome + s.chargeGrid > 0.05;
-  // the battery gives back BATT_EFF of what goes in; the rest is lost as heat — shown so every kWh the calculator counts has a home
-  const lossOf = (c: Record<LinkKey, number>) => (c.solarBatt + c.gridBatt) * (1 - BATT_EFF);
-  const rows: { key: string; label: string; color: string; now: number; total: number }[] = [
-    ...LINKS.filter((l) => total[l.key] >= 0.5).map((l) => ({ key: l.key as string, label: l.label, color: l.color, now: now[l.key], total: total[l.key] })),
-    ...(hasBattery && lossOf(total) >= 0.5 ? [{ key: 'loss', label: 'Efficiency loss', color: '#cbd5e1', now: lossOf(now), total: lossOf(total) }] : []),
-  ];
-
   // what the picture's label cards show
   const visibleLinks = LINKS.filter((l) => hasBattery || (l.key !== 'solarBatt' && l.key !== 'gridBatt' && l.key !== 'battHome'));
   const battOut = s.battSun + s.battOld + s.battGrid;
@@ -511,39 +518,8 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     <div className="space-y-4">
       {full ? createPortal(stageEl, document.body) : stageEl}
 
-      {/* the chart */}
-      <div className="nb-card bg-white p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
-          <p className="text-xs text-muted-foreground">Tap or drag the chart to jump to a time.</p>
-        </div>
-        <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} onSeek={seek} compact={compact} startHour={startHour} />
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm">
-          <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 h-1.5 rounded bg-[#13204b]" />Home use</span>
-          {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Solar made</span>}
-          <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: GRID }} />Bought from grid</span>
-          {hasBattery && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: BATT }} />Battery</span>}
-          {tariff.mode === 'tou' && (['peak', 'shoulder', 'offpeak'] as const).map((p) => <span key={p} className="inline-flex items-center gap-1.5 text-muted-foreground"><i className="inline-block w-3.5 h-3.5 rounded-sm" style={{ background: PERIOD_META[p].color, opacity: 0.45 }} />{PERIOD_META[p].label}</span>)}
-        </div>
-      </div>
-
-      {/* the tally */}
-      <div className="nb-card bg-[#fff0a8] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-display text-2xl leading-none text-[#13204b]">Today’s energy tally</h4>
-          <span className="nb-pill bg-white">1 dot = 1 kWh</span>
-        </div>
-        <div className="mt-3 space-y-3">
-          {rows.map((l) => (
-            <div key={l.key} className="grid sm:grid-cols-[190px_1fr] gap-x-3 gap-y-1 items-start">
-              <p className="text-sm font-bold flex items-baseline justify-between sm:block"><span>{l.label}</span><span className="sm:block text-xs font-semibold tnum text-[#13204b]/70">{l.now.toFixed(1)} of {l.total.toFixed(1)} kWh</span></p>
-              <div className="min-h-[18px]"><Dots n={l.now} color={l.color} /></div>
-            </div>
-          ))}
-          {rows.length === 0 && <p className="text-sm">No energy moved today.</p>}
-          {rows.some((r) => r.key === 'loss') && <p className="text-xs text-[#13204b]/70">Efficiency loss: the battery gives back about {Math.round(BATT_EFF * 100)}% of the energy put into it — the rest is lost as heat.</p>}
-        </div>
-      </div>
+      <PowerDayPanel steps={steps} tariff={tariff} t={t} hasSolar={hasSolar} hasBattery={hasBattery} onSeek={seek} compact={compact} startHour={startHour} />
+      <EnergyTally steps={steps} elapsed={t} hasBattery={hasBattery} />
     </div>
   );
 }
