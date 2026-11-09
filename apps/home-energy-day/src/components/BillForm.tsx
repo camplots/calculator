@@ -253,6 +253,13 @@ function UsageBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; u
                 </div>
                 <NumberBox blank placeholder="kWh" value={b.use[k]} unit="kWh" max={usageMax} className="w-full" onChange={(v) => up({ use: { ...b.use, [k]: has(v) ? Math.min(v, usageMax) : v } })} />
                 <NumberBox blank placeholder="Price" value={b.tariff[k]} unit="c/kWh" max={PRICE_MAX * 4} className="w-full" onChange={(v) => upT({ [k]: v } as Partial<Tariff>)} />
+                {k === 'flat' && (
+                  <div className="col-span-3 rounded-lg border-2 border-[#13204b] bg-[#ffc93c]/60 px-3 py-2 text-center text-[#13204b]">
+                    {has(perDay)
+                      ? <><p className="text-[10px] font-bold uppercase tracking-wide opacity-75">That’s about</p><p className="font-display text-xl leading-tight tabular-nums">{perDay.toFixed(1)} kWh per day</p><p className="text-[11px] opacity-80">over {period}. Enter the total for the whole bill, not a daily figure.</p></>
+                      : <p className="text-xs font-semibold">Enter the total kWh for {period}, not a daily figure. We’ll show the daily equivalent here.</p>}
+                  </div>
+                )}
               </div>
             );
           })}
