@@ -22,7 +22,7 @@ import { leadPayload as fetchLeadPayload, calibrateBill } from 'zitejs/api';
 document.title = 'Watts Better — solar & battery planner';
 
 const STAGES = [
-  { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Enter usage and prices for each time bracket, the supply charge and any solar exports. We add up your figures so you can check them against your bill.' },
+  { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Tell us whether you have solar, then copy the figures from your bill. We add them up so you can check them against your bill.' },
   { icon: LineChart, label: 'Your Energy Profile', title: 'Your Energy Profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
   { icon: Sparkles, label: 'Best upgrade', title: 'Your top performing solutions', note: '' },
   { icon: Sun, label: 'Explore a day', title: 'Your Proposed System', note: 'Scrub through the day to see where every kWh comes from and what it costs.' },
@@ -201,8 +201,18 @@ export default function App() {
     const id = requestAnimationFrame(() => window.scrollTo(0, 0));
     return () => cancelAnimationFrame(id);
   }, [entry]);
+  // on a phone each part of the bill form gets its own heading, so the intro isn't repeated on every screen
+  const PART_HEADINGS: Record<typeof screen, { title: string; note: string }> = {
+    solar: { title: 'Start with your current bill', note: 'First, tell us whether you have solar panels. Then we’ll go through your bill one part at a time.' },
+    period: { title: 'Your billing period', note: 'The dates your bill covers and its daily supply charge (with GST).' },
+    usage: { title: 'Your usage', note: 'The kWh and price (with GST) for each time bracket on your bill.' },
+    controlled: { title: 'Controlled load', note: 'Only if your bill lists one, usually hot water on its own circuit.' },
+    system: { title: 'Your solar system', note: 'Your exports, feed-in rate and the size of your system.' },
+    check: { title: 'Check your total', note: 'Compare our total with the one on your bill before we build your energy profile.' },
+  };
   const cur = uploading
     ? { ...STAGES[0], title: 'Start with your electricity bill', note: 'Upload a recent bill and we’ll read the figures for you. Prefer to type them in? You can do that instead.' }
+    : wizard ? { ...STAGES[0], ...PART_HEADINGS[screen] }
     : STAGES[stage];
 
   return (
@@ -222,13 +232,13 @@ export default function App() {
         <div className="pt-5 pb-4 sm:pt-8 sm:pb-6 lg:pt-12 lg:pb-8">
           <span className="nb-pill bg-[#ffc93c]">Step {stage + 1} of {STAGES.length} · Brisbane solar + battery</span>
           <h1 className="font-serif h-3d text-3xl md:text-6xl mt-3 text-[#13204b]">{cur.title}</h1>
-          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
+          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && !wizard && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
         </div>
 
         {stage === 0 && wizard && (
           <div className="mb-4" aria-label={`Part ${si + 1} of ${screens.length}: ${SCREEN_TITLES[screen]}`}>
             <div className="flex gap-1">{screens.map((s, i) => <span key={s} className={cn('h-1.5 flex-1 rounded-full', i <= si ? 'bg-[#13204b]' : 'bg-[#13204b]/15')} />)}</div>
-            <p className="mt-1.5 text-xs font-bold uppercase tracking-wide text-[#13204b]/70">{si + 1} of {screens.length} · {SCREEN_TITLES[screen]}</p>
+            <p className="mt-1.5 text-xs font-bold uppercase tracking-wide text-[#13204b]/70">Part {si + 1} of {screens.length}</p>
           </div>
         )}
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} screen={wizard ? screen : undefined} />}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { ReceiptText, SunMedium, CalendarDays, Clock, Info, FileUp, CheckCircle2, Flame, HelpCircle, MessageCircle } from 'lucide-react';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
@@ -13,14 +13,19 @@ import { UploadResult } from './BillUpload';
 const has = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (v: number) => (Number.isFinite(v) ? `$${v.toFixed(2)}` : '—');
 
+/** On a phone each part has its own page heading, so the card doesn't repeat its title. */
+const OnePartScreen = createContext(false);
+
 function Block({ icon: Icon, title, note, tone = 'chart-1', children }: { icon: typeof Clock; title: string; note?: string; tone?: string; children: React.ReactNode }) {
+  const onePart = useContext(OnePartScreen);
   return (
     <div className="relative overflow-hidden rounded-2xl border bg-card p-3.5 sm:p-4 lg:p-5 shadow-[var(--shadow-soft)]">
       <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: `hsl(var(--${tone}))` }} />
-      <div className="flex items-start gap-3 mb-3 sm:mb-4">
+      {!onePart && <div className="flex items-start gap-3 mb-3 sm:mb-4">
         <span className="grid place-items-center w-10 h-10 rounded-xl shrink-0" style={{ background: `hsl(var(--${tone}) / 0.18)`, color: `hsl(var(--${tone}-ink, var(--foreground)))` }}><Icon className="w-5 h-5" /></span>
         <div><h3 className="font-serif text-lg font-bold leading-tight">{title}</h3>{note && <p className="text-xs text-muted-foreground mt-0.5">{note}</p>}</div>
-      </div>
+      </div>}
+      {onePart && <div className="h-1" />}
       {children}
     </div>
   );
@@ -456,7 +461,7 @@ export default function BillForm({ b, set, source, onUploadAgain, screen }: { b:
       {screen === 'check' && <BillSummary b={b} up={up} />}
     </div>
   );
-  if (screen) return parts;
+  if (screen) return <OnePartScreen.Provider value>{parts}</OnePartScreen.Provider>;
   return (
     <div className="grid lg:grid-cols-[1fr_320px] gap-4 items-start">
       {parts}
