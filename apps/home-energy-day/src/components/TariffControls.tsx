@@ -9,7 +9,7 @@ const RANGES: Record<string, [number, number]> = { 'c/kWh': [80, 0.5], 'c/day': 
 export function Rate({ label, value, onChange, unit = 'c/kWh', min, max, step, hint, boxes }: { label: string; value: number; onChange: (v: number) => void; unit?: string; min?: number; max?: number; step?: number; hint?: React.ReactNode; boxes?: boolean }) {
   const [m, s] = RANGES[unit] ?? [100, 1];
   // boxes: a typed figure with − / + (the bill form), rather than a slider
-  if (boxes) return <StepperField label={label} value={value} onChange={onChange} unit={unit} min={0} max={max ?? m * 2} step={step ?? (unit === 'c/kWh' ? 1 : s)} help={hint} />;
+  if (boxes) return <StepperField label={label} value={value} onChange={onChange} unit={unit} min={0} max={max ?? m * 2} step={step ?? (unit === 'c/kWh' ? 1 : s)} help={hint} placeholder={unit === 'c/day' ? '' : undefined} />;
   return <SliderField label={label} value={value} onChange={onChange} unit={unit} min={min} max={max ?? m} step={step ?? s} hint={hint} />;
 }
 
