@@ -26,7 +26,7 @@ export default function SolutionAlternatives({ picks, selectedKey, onSelect }: {
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="font-serif text-xl font-bold">Other recommended systems</h2>
+        <h2 className="font-serif text-xl font-bold">Explore alternate system solutions</h2>
         <p className="text-sm text-muted-foreground">Choose another solution to see its day and savings instead.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
