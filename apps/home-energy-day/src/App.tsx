@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ReceiptText, LineChart, Sparkles, Sun, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Toaster } from '@project/components/ui/sonner';
@@ -160,6 +160,42 @@ export default function App() {
     return () => cancelAnimationFrame(id);
   }, [si]); // eslint-disable-line react-hooks/exhaustive-deps
   const toForm = (r: UploadResult | null) => { setSource(r); setEntry('manual'); setVisitedForm(true); setScreenIdx(0); };
+
+  // The browser's back (and forward) button moves between the planner's own steps — the upload page, each step, and each part of
+  // the bill form on a phone — rather than leaving the planner. Every move adds a history entry; going back restores it.
+  type Place = { entry: 'upload' | 'manual'; stage: number; screen: number };
+  const placeKey = (p: Place) => `${p.entry}|${p.stage}|${p.screen}`;
+  const here: Place = { entry, stage, screen: si };
+  const lastPlace = useRef<string | null>(null);
+  const restoring = useRef(false);
+  // what a restored step needs, so going "forward" in history never lands on a step that can't be shown yet
+  const ready = useRef({ billOk: false, explorer: false });
+  ready.current = { billOk: errors.length === 0, explorer: !!(sim && chosen && prices) };
+  useEffect(() => {
+    const key = placeKey(here);
+    if (lastPlace.current === null) { window.history.replaceState({ ...(window.history.state ?? {}), wbPlace: here }, ''); lastPlace.current = key; return; }
+    if (key === lastPlace.current) return;
+    lastPlace.current = key;
+    if (restoring.current) { restoring.current = false; return; }
+    window.history.pushState({ wbPlace: here }, '');
+  }, [entry, stage, si]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const p = (e.state as { wbPlace?: Place } | null)?.wbPlace;
+      if (!p) return;
+      let stageTo = p.stage;
+      if (stageTo > 0 && !ready.current.billOk) stageTo = 0;
+      if (stageTo === 3 && !ready.current.explorer) stageTo = 2;
+      const to: Place = { entry: p.entry, stage: stageTo, screen: p.screen };
+      if (placeKey(to) === lastPlace.current) return;
+      restoring.current = true;
+      setEntry(to.entry); setStage(to.stage); setScreenIdx(to.screen); setShowNote(false);
+      setMaxStage((m) => Math.max(m, to.stage));
+      if (to.entry === 'manual') setVisitedForm(true);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
     const id = requestAnimationFrame(() => window.scrollTo(0, 0));
