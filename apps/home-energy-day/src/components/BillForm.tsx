@@ -398,9 +398,28 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
   const sum = billLines(b);
   const days = has(b.days) && b.days > 0 ? b.days : null;
   const total = sum.total;
+  const [answer, setAnswer] = useState<'yes' | 'no' | null>(b.invoiceTotal ? 'no' : null);
   return (
     <aside className="lg:sticky lg:top-24 rounded-2xl p-5 bg-primary text-primary-foreground shadow-[var(--shadow-soft)] space-y-3">
       <div className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] opacity-70"><ReceiptText className="w-4 h-4" />Your bill{days ? ` · ${days} days` : ''}</div>
+      {Number.isFinite(total) && days ? <>
+        <div className="text-center">
+          <p className="text-[10px] uppercase tracking-wide opacity-70">Total for {days} days</p>
+          <p className="font-bold text-4xl tnum">{money(total)}</p>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 text-center tnum">
+          {([['Per quarter', (total / days) * 91.25], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
+            <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] uppercase tracking-wide opacity-70">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
+          ))}
+        </div>
+        <p className="font-semibold text-center pt-1">Does this look correct?</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button size="sm" variant={answer === 'yes' ? 'secondary' : 'outline'} className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'yes'} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}>Yes, looks right</Button>
+          <Button size="sm" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'no'} onClick={() => setAnswer('no')}>No, let me check</Button>
+        </div>
+        {answer === 'yes' && <p className="text-xs text-center opacity-80">✓ Great — continue to build your energy profile.</p>}
+      </> : <p className="text-xs opacity-70">The totals appear once every figure is in.</p>}
+      {answer === 'no' && <>
       <table className="w-full text-sm tnum">
         <tbody>
           {sum.lines.map((l) => (
@@ -415,14 +434,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
           <tr className="border-t border-primary-foreground/20 font-bold text-base"><td className="pt-2">Total</td><td className="pt-2 text-right">{money(total)}</td></tr>
         </tbody>
       </table>
-      {Number.isFinite(total) && days ? <>
-        <div className="grid grid-cols-3 gap-1.5 text-center tnum">
-          {([[`${days} days`, total], ['Quarter (91 d)', (total / days) * 91], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
-            <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] uppercase tracking-wide opacity-70">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
-          ))}
-        </div>
-        <p className="text-xs opacity-70 tnum">{(sum.kWh / days).toFixed(1)} kWh/day bought · ${Math.round((total / days) * 365).toLocaleString()}/yr</p>
-      </> : <p className="text-xs opacity-70">The totals appear once every figure is in.</p>}
+      <p className="text-xs opacity-80">Check each line against your bill and go back to fix any figure, or enter your bill total below.</p>
       <label className="block text-xs opacity-80">
         Total on your bill (optional — to check it matches)
         <Input type="number" min={0} step="any" placeholder="e.g. 612.40" value={b.invoiceTotal ?? ''} onFocus={(e) => e.currentTarget.select()}
@@ -466,6 +478,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
         );
       })()}
       {b.invoiceChoice === 'invoice' && b.invoiceTotal && Number.isFinite(total) && Math.abs(total - b.invoiceTotal) / b.invoiceTotal < 0.03 && <p className="text-xs opacity-80">Usage adjusted to match your bill total.</p>}
+      </>}
     </aside>
   );
 }
