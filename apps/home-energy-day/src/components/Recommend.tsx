@@ -19,8 +19,8 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
   ];
   return (
     <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 mt-3">
-      {m.map(([k, v]) => <div key={k} className="rounded-lg bg-background/70 px-2 py-1.5"><div className="text-[10px] uppercase tracking-wide text-muted-foreground">{k}</div><div className="font-bold tnum text-sm">{v}</div></div>)}
-      <p className="col-span-full text-[11px] text-muted-foreground tnum">
+      {m.map(([k, v]) => <div key={k} className="rounded-xl border-2 border-[#13204b]/15 bg-background/80 px-1.5 py-2 text-center flex flex-col items-center justify-center min-h-[58px]"><div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-tight">{k}</div><div className="font-bold tnum text-base mt-0.5 leading-tight">{v}</div></div>)}
+      <p className="col-span-full text-[11px] text-muted-foreground tnum text-center leading-relaxed mt-1">
         Bill drops from {dollars(baseCost)} to {dollars(o.cost)} a year. Saving grows to {dollars(o.saving10)}/yr by year 10 (today’s prices) as usage rises.
         {o.cap > 0 && ` Battery ~${Math.round(o.cyclesYr)} cycles/yr → ~${Math.round(o.health10 * 100)}% capacity at year 10${o.health10 <= WARRANTY_HEALTH + 0.001 ? ' (warranty floor)' : ''}.`}
       </p>
@@ -32,7 +32,7 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
   const panels = Math.round(o.newPv / o.panelKw);
   return (
     <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 w-full', tone)}>
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col items-center text-center gap-3">
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
           <p className="font-serif text-base sm:text-lg font-bold mt-0.5 leading-snug">
@@ -42,7 +42,7 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
             {o.newPv > 0 ? `${panels} × ${Math.round(o.panelKw * 1000)} W panels. ` : ''}{blurb}
           </p>
         </div>
-        <Button size="default" variant="default" className="btn-go h-12 shrink-0 px-5 text-base font-extrabold hover:brightness-105" onClick={onPick}>Explore <ArrowRight className="ml-1 h-5 w-5" /></Button>
+        <Button size="default" variant="default" className="btn-go h-12 w-full sm:w-auto shrink-0 px-6 text-base font-extrabold hover:brightness-105" onClick={onPick}>Explore <ArrowRight className="ml-1 h-5 w-5" /></Button>
       </div>
       <Metrics o={o} baseCost={baseCost} />
     </div>
