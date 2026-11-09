@@ -61,7 +61,7 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
 function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lead | null; onUnlock: () => void }) {
   const gain = uplift?.better && uplift.figures.planSaving > 20 ? Math.round(uplift.figures.planSaving / 10) * 10 : null;
   return (
-    <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] p-4 sm:p-5 shadow-[4px_4px_0_#13204b] space-y-2">
+    <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] p-4 sm:p-5 shadow-[4px_4px_0_#13204b] space-y-2 text-center flex flex-col items-center">
       <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
       <h3 className="font-serif text-2xl leading-tight">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
       <p className="text-sm leading-snug">These figures use your current plan. Some retailers have plans built for batteries: wholesale-price plans, and plans that pay well when your battery sends power back to the grid (bi-directional). On the right one, the same system can save noticeably more.</p>
@@ -224,7 +224,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <PlanCard uplift={uplift} lead={lead} onUnlock={onUnlock} />
             <NextStep lead={lead} onUnlock={onUnlock} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
+            <div className="flex flex-col items-center text-center gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
               <div>
                 <p className="font-bold">Want to try a different system?</p>
                 <p className="text-sm text-muted-foreground">Adjust solar, battery size or your tariff and compare the results.</p>
