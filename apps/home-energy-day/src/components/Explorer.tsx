@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
@@ -63,12 +64,20 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
   return (
     <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] p-4 sm:p-5 shadow-[4px_4px_0_#13204b] space-y-2 text-center flex flex-col items-center">
       <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
-      <h3 className="font-serif text-2xl leading-tight">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
-      <div className="space-y-2 text-sm leading-snug max-w-2xl">
+      <details className="group w-full flex flex-col items-center">
+        <summary className="list-none cursor-pointer flex flex-col items-center gap-2 [&::-webkit-details-marker]:hidden">
+          <h3 className="font-serif h-3d text-3xl sm:text-4xl leading-tight text-[#13204b]">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
+          <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-white px-3 py-1 text-xs font-extrabold text-[#13204b] shadow-[2px_2px_0_#13204b]">
+            <span className="group-open:hidden">Find out why</span><span className="hidden group-open:inline">Hide</span>
+            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+      <div className="mt-3 mx-auto space-y-2 text-sm leading-snug max-w-2xl">
         <p>The savings calculation above uses your current plan, but with a battery in place there are a number of electricity plans far more advantageous that typically can not be accessed without a battery.</p>
         <p>Wholesale plans can allow you to take advantage of opportunities to sell energy to the grid, on occasion achieving very high prices for export. There is also the option to choose a plan which allows “bi-directional” charging, effectively allowing your battery to charge from the grid during the 3-hour window of free electricity, or when cost is minimal on a wholesale plan.</p>
         <p>Factoring the most suitable plan into calculations can not only improve savings and ROI but can also impact the recommended capacity of any solar forming part of the solution, as charging the battery from the grid alleviates the requirement for production to cover all facets.</p>
       </div>
+      </details>
     </div>
   );
 }
