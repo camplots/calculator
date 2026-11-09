@@ -15,10 +15,6 @@ const LINKS: { key: LinkKey; label: string; color: string; kw: (s: Step) => numb
   { key: 'battHome', label: 'Battery → home', color: BATT, kw: (s) => s.battSun + s.battOld + s.battGrid },
 ];
 
-function Dots({ n, color }: { n: number; color: string }) {
-  // Keep one visible dot for every whole kWh, including the complete-day total.
-  return <span className="flex flex-wrap gap-1">{Array.from({ length: Math.floor(n) }, (_, i) => <i key={i} className="inline-block w-3.5 h-3.5 rounded-full border-2 border-[#13204b]" style={{ background: color }} />)}</span>;
-}
 
 /** Shared cumulative flow tally used in both animated views. `elapsed` is hours from the 7am start. */
 export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Step[]; elapsed: number; hasBattery: boolean }) {
@@ -41,21 +37,22 @@ export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Ste
     return { rows };
   }, [steps, elapsed, hasBattery]);
 
+  const max = Math.max(1, ...rows.map((r) => r.total));
   return (
-    <div className="nb-card bg-[#fff0a8] p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-display text-2xl leading-none text-[#13204b]">Today’s energy tally</h4>
-        <span className="nb-pill bg-white">1 dot = 1 kWh</span>
-      </div>
-      <div className="mt-3 space-y-3">
+    <div className="nb-card bg-[#fff0a8] p-3 sm:p-4">
+      <h4 className="font-display text-lg sm:text-xl leading-none text-[#13204b]">Today’s energy tally</h4>
+      <div className="mt-2 space-y-1">
         {rows.map((row) => (
-          <div key={row.key} className="grid sm:grid-cols-[190px_1fr] gap-x-3 gap-y-1 items-start">
-            <p className="text-sm font-bold flex items-baseline justify-between sm:block"><span>{row.label}</span><span className="sm:block text-xs font-semibold tnum text-[#13204b]/70">{row.now.toFixed(1)} kWh</span></p>
-            <div className="min-h-[18px]"><Dots n={row.now} color={row.color} /></div>
+          <div key={row.key} className="grid grid-cols-[minmax(0,8.5rem)_1fr_3.5rem] sm:grid-cols-[11rem_1fr_4rem] items-center gap-2">
+            <span className="truncate text-xs sm:text-sm font-bold">{row.label}</span>
+            <span className="relative h-3 rounded-full border-2 border-[#13204b] bg-white overflow-hidden">
+              <i className="absolute inset-y-0 left-0" style={{ width: `${(row.now / max) * 100}%`, background: row.color }} />
+            </span>
+            <span className="text-right text-xs font-semibold tnum text-[#13204b]/80">{row.now.toFixed(1)} kWh</span>
           </div>
         ))}
         {rows.length === 0 && <p className="text-sm">No energy moved today.</p>}
-        {rows.some((row) => row.key === 'loss') && <p className="text-xs text-[#13204b]/70">Efficiency loss: the battery gives back about {Math.round(BATT_EFF * 100)}% of the energy put into it — the rest is lost as heat.</p>}
+        {rows.some((row) => row.key === 'loss') && <p className="pt-1 text-[11px] leading-snug text-[#13204b]/70">Efficiency loss: the battery gives back about {Math.round(BATT_EFF * 100)}% of the energy put into it — the rest is lost as heat.</p>}
       </div>
     </div>
   );
