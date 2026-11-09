@@ -53,41 +53,47 @@ export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /
     ['Net cost for the day', money(net)],
   ];
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
-        <div className="rounded-xl bg-muted/60 p-3 sm:p-3.5">
-          <p className="text-xs text-muted-foreground">Your current bill per day</p>
-          <p className="font-serif text-xl sm:text-2xl font-bold tnum">{money(billDaily)}</p>
-          <p className="text-[10px] text-muted-foreground">from the bill you entered</p>
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        <div className="rounded-xl bg-muted/60 px-2.5 py-2">
+          <p className="text-[11px] leading-tight text-muted-foreground">Your current bill per day</p>
+          <p className="font-serif text-lg sm:text-xl font-bold leading-tight tnum">{money(billDaily)}</p>
+          <p className="text-[10px] leading-tight text-muted-foreground">from the bill you entered</p>
         </div>
-        <div className="rounded-xl bg-muted/60 p-3 sm:p-3.5">
-          <p className="text-xs text-muted-foreground">With this system per day</p>
-          <p className="font-serif text-xl sm:text-2xl font-bold tnum">{money(net)}</p>
-          <p className="text-[10px] text-muted-foreground">estimated cost, including supply charges</p>
+        <div className="rounded-xl bg-muted/60 px-2.5 py-2">
+          <p className="text-[11px] leading-tight text-muted-foreground">With this system per day</p>
+          <p className="font-serif text-lg sm:text-xl font-bold leading-tight tnum">{money(net)}</p>
+          <p className="text-[10px] leading-tight text-muted-foreground">estimated cost, including supply charges</p>
         </div>
-        <div className={cn('rounded-xl p-3 sm:p-3.5', saved >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
-          <p className="text-xs text-muted-foreground">{saved > 0.005 ? 'Estimated daily savings' : saved < -0.005 ? 'Estimated extra cost per day' : 'Estimated daily difference'}</p>
-          <p className={cn('font-serif text-xl sm:text-2xl font-bold tnum', saved >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(saved))}</p>
-          <p className="text-[10px] text-muted-foreground">{saved > 0.005 ? `${Math.round(savedPct)}% of your bill saved` : saved < -0.005 ? `${Math.round(Math.abs(savedPct))}% higher than your bill` : '0% of your bill saved'}</p>
+        <div className={cn('rounded-xl px-2.5 py-2', saved >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
+          <p className="text-[11px] leading-tight text-muted-foreground">{saved > 0.005 ? 'Estimated daily savings' : saved < -0.005 ? 'Estimated extra cost per day' : 'Estimated daily difference'}</p>
+          <p className={cn('font-serif text-lg sm:text-xl font-bold leading-tight tnum', saved >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(saved))}</p>
+          <p className="text-[10px] leading-tight text-muted-foreground">{saved > 0.005 ? `${Math.round(savedPct)}% of your bill saved` : saved < -0.005 ? `${Math.round(Math.abs(savedPct))}% higher than your bill` : '0% of your bill saved'}</p>
         </div>
-        <div className={cn('rounded-xl p-3 sm:p-3.5', annual >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
-          <p className="text-xs text-muted-foreground">{annual > 1.825 ? 'Estimated annual savings' : annual < -1.825 ? 'Estimated extra cost per year' : 'Estimated annual difference'}</p>
-          <p className={cn('font-serif text-xl sm:text-2xl font-bold tnum', annual >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(annual))}</p>
-          <p className="text-[10px] text-muted-foreground">based on this day’s estimate</p>
+        <div className={cn('rounded-xl px-2.5 py-2', annual >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
+          <p className="text-[11px] leading-tight text-muted-foreground">{annual > 1.825 ? 'Estimated annual savings' : annual < -1.825 ? 'Estimated extra cost per year' : 'Estimated annual difference'}</p>
+          <p className={cn('font-serif text-lg sm:text-xl font-bold leading-tight tnum', annual >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(annual))}</p>
+          <p className="text-[10px] leading-tight text-muted-foreground">based on this day’s estimate</p>
         </div>
       </div>
-      <table className="w-full text-sm tnum">
-        <tbody>
-          {rows.map(([k, v], i) => (
-            <tr key={k} className={i === rows.length - 1 ? 'border-t font-bold' : ''}>
-              <td className="py-1">{k}</td><td className="py-1 text-right">{v}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-xs text-muted-foreground">
-        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. {saved > 0.005 ? `Roughly ${money(saved * 365)} saved a year` : saved < -0.005 ? `Roughly ${money(Math.abs(saved) * 365)} extra a year` : 'No estimated daily cost difference'} if every day looked like this — the season matches your bill, so this compares like for like.
-      </p>
+      <details className="group rounded-xl border border-border/60 px-2.5 py-1.5">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold">
+          <span>See the daily cost breakdown</span>
+          <span className="tnum text-muted-foreground group-open:hidden">Net {money(net)} ▾</span>
+        </summary>
+        <table className="mt-1 w-full text-xs tnum">
+          <tbody>
+            {rows.map(([k, v], i) => (
+              <tr key={k} className={i === rows.length - 1 ? 'border-t font-bold' : ''}>
+                <td className="py-0.5">{k}</td><td className="py-0.5 text-right">{v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+          {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. Annual figures assume every day looked like this — the season matches your bill, so this compares like for like.
+        </p>
+      </details>
     </div>
   );
 }
@@ -112,7 +118,7 @@ export function FitCard({ t, s }: { t: Totals; s: Settings }) {
           <span className={cn('mt-1 w-2.5 h-2.5 rounded-full shrink-0', c.ok ? 'bg-emerald-500' : 'bg-amber-500')} />
           <div className="flex-1">
             <div className="flex justify-between text-sm font-semibold"><span>{c.label}</span><span className="tnum">{c.value}</span></div>
-            <p className="text-xs text-muted-foreground">{c.tip}</p>
+            <p className="text-[11px] leading-tight text-muted-foreground">{c.tip}</p>
           </div>
         </li>
       ))}
