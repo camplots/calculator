@@ -108,6 +108,8 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const [playing, setPlaying] = useState(true);
   const [played, setPlayed] = useState(0); // steps advanced in this run
   const ended = !playing && played >= STEPS;
+  const [momentsOpen, setMomentsOpen] = useState(true);
+  useEffect(() => { if (playing) setMomentsOpen(true); else if (ended) setMomentsOpen(false); }, [playing, ended]);
   const [part, setPart] = useState<Part>('home');
   const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live'); // 'live' shows the day and the results on one page
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
@@ -216,7 +218,10 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
           )}
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
-            <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />
+            {momentsOpen && <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />}
+            <button type="button" onClick={() => setMomentsOpen((o) => !o)} className="mt-1 text-xs font-medium text-primary hover:underline">
+              {momentsOpen ? 'Hide moments ▴' : `Show ${stages.length} key moments ▾`}
+            </button>
           </Section></div>
           <div className={cn('space-y-4', show('live'), flow && 'hidden')}>
             <PowerDayPanel steps={rotated} tariff={s.tariff} t={elapsed} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0}
