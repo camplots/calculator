@@ -232,7 +232,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.blurb = 'One system leads on more than one measure.';
     } else picks.push({ ...p, keys: [p.key] });
   }
-  return { best, baseline: bl.y1, picks, night };
+  const savings = [...all].sort((a, b) => b.yearlySaving - a.yearlySaving || a.upfront - b.upfront)[0] ?? best;
+  return { best, baseline: bl.y1, picks, night, goals: { savings, independence, payback: fastest, roi: best } };
 }
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */

@@ -13,7 +13,7 @@ import EnergyFlow, { PowerDayPanel } from './EnergyFlow';
 import EnergyTally from './EnergyTally';
 import { cn } from '@project/components/lib/utils';
 import SystemControls from './SystemControls';
-import TariffControls from './TariffControls';
+import OptimisePanel, { ChargeIndicator } from './OptimisePanel';
 import { Timeline, CostCard, type BillParts } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
@@ -244,7 +244,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <div className="flex flex-col items-center text-center gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
               <div>
                 <p className="font-bold">Want to try a different system?</p>
-                <p className="text-sm text-muted-foreground">Adjust solar, battery size or your tariff and compare the results.</p>
+                <p className="text-sm text-muted-foreground">Adjust solar and battery size, or optimise for your goal, and compare the results.</p>
               </div>
               <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Adjust system capacity</Button>
             </div>
@@ -254,8 +254,10 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <Button variant="outline" onClick={() => setTab('live')}><ArrowLeft className="w-4 h-4 mr-2" />Back to my system</Button>
           </div>
           <div className={cn('grid md:grid-cols-2 gap-4 lg:gap-6', show('setup'))}>
-            <Section tone="chart-4" title="System size" note="Try different solar and battery sizes."><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></Section>
-            <Section tone="chart-1" title="Tariff"><TariffControls t={s.tariff} set={(tariff) => set({ tariff })} /></Section>
+            <Section tone="chart-5" title="Optimise" note="Pick a goal and we’ll find the best combination. You can then fine-tune it with the sliders."><OptimisePanel home={home} s={s} set={set} /></Section>
+            <Section tone="chart-4" title="System size" note="Try different solar and battery sizes.">
+              <div className="space-y-4"><ChargeIndicator steps={steps} cap={s.cap} /><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></div>
+            </Section>
           </div>
           <div className={cn('flex justify-end', show('setup'))}><Button variant="outline" onClick={onReset}>Reset to recommended</Button></div>
         </div>

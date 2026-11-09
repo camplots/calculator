@@ -20,7 +20,8 @@ export type Option = Year & Config & {
 export type PickKey = 'payback' | 'independence' | 'roi';
 /** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
-export type Recommendation = { best: Option; baseline: Year; picks: Pick[]; night: number };
+export type GoalKey = 'savings' | 'independence' | 'payback' | 'roi';
+export type Recommendation = { best: Option; baseline: Year; picks: Pick[]; night: number; goals?: Record<GoalKey, Option> };
 
 /** One way the better-plan version beats the visitor's current-plan one. */
 export type Win = { key: 'roi' | 'upfront' | 'payback'; label: string; pct: number };
