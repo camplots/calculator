@@ -38,62 +38,63 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
   );
 }
 
-export function CostCard({ t, billDaily, cl }: { t: Totals; billDaily: number; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
+export type BillParts = { energy: number; supply: number; controlled: number; credit: number };
+
+export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: number; bill: BillParts; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
   const net = netCost(t);
   const saved = billDaily - net;
   const savedPct = billDaily > 0 ? (saved / billDaily) * 100 : 0;
-  const annual = saved * 365;
-  const rows: [string, string][] = [
-    ['Energy bought from grid', money(t.importCost - t.gridChargeCost)],
-    ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', money(t.gridChargeCost)] as [string, string]] : []),
-    ['Daily supply charge', money(t.supplyCost)],
-    ...(cl === 'overnight' ? [['Controlled load (own tariff and supply)', money(t.clCost)] as [string, string]] : []),
-    ...(cl === 'timer' ? [['Controlled load (on a timer, in the energy above)', money(0)] as [string, string]] : []),
-    ['Export credit', money(-t.exportCredit)],
-    ['Net cost for the day', money(net)],
+  const hasCl = bill.controlled > 0.005 || !!cl;
+  const rows: [string, number, number][] = [
+    ['Energy bought from grid', bill.energy, t.importCost - t.gridChargeCost],
+    ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', 0, t.gridChargeCost] as [string, number, number]] : []),
+    ['Daily supply charge', bill.supply, t.supplyCost],
+    ...(hasCl ? [[cl === 'timer' ? 'Controlled load (now on a timer)' : 'Controlled load', bill.controlled, cl === 'overnight' ? t.clCost : 0] as [string, number, number]] : []),
+    ['Export credit', -bill.credit, -t.exportCredit],
   ];
+  const good = saved >= 0;
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-        <div className="rounded-xl bg-muted/60 px-2.5 py-2">
-          <p className="text-[11px] leading-tight text-muted-foreground">Your current bill per day</p>
-          <p className="font-serif text-lg sm:text-xl font-bold leading-tight tnum">{money(billDaily)}</p>
-          <p className="text-[10px] leading-tight text-muted-foreground">from the bill you entered</p>
-        </div>
-        <div className="rounded-xl bg-muted/60 px-2.5 py-2">
-          <p className="text-[11px] leading-tight text-muted-foreground">With this system per day</p>
-          <p className="font-serif text-lg sm:text-xl font-bold leading-tight tnum">{money(net)}</p>
-          <p className="text-[10px] leading-tight text-muted-foreground">estimated cost, including supply charges</p>
-        </div>
-        <div className={cn('rounded-xl px-2.5 py-2', saved >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
-          <p className="text-[11px] leading-tight text-muted-foreground">{saved > 0.005 ? 'Estimated daily savings' : saved < -0.005 ? 'Estimated extra cost per day' : 'Estimated daily difference'}</p>
-          <p className={cn('font-serif text-lg sm:text-xl font-bold leading-tight tnum', saved >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(saved))}</p>
-          <p className="text-[10px] leading-tight text-muted-foreground">{saved > 0.005 ? `${Math.round(savedPct)}% of your bill saved` : saved < -0.005 ? `${Math.round(Math.abs(savedPct))}% higher than your bill` : '0% of your bill saved'}</p>
-        </div>
-        <div className={cn('rounded-xl px-2.5 py-2', annual >= 0 ? 'bg-accent/10' : 'bg-amber-500/10')}>
-          <p className="text-[11px] leading-tight text-muted-foreground">{annual > 1.825 ? 'Estimated annual savings' : annual < -1.825 ? 'Estimated extra cost per year' : 'Estimated annual difference'}</p>
-          <p className={cn('font-serif text-lg sm:text-xl font-bold leading-tight tnum', annual >= 0 ? 'text-accent' : 'text-amber-700')}>{money(Math.abs(annual))}</p>
-          <p className="text-[10px] leading-tight text-muted-foreground">based on this day’s estimate</p>
-        </div>
-      </div>
-      <details className="group rounded-xl border border-border/60 px-2.5 py-1.5">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold">
-          <span>See the daily cost breakdown</span>
-          <span className="tnum text-muted-foreground group-open:hidden">Net {money(net)} ▾</span>
-        </summary>
-        <table className="mt-1 w-full text-xs tnum">
+    <div className="space-y-3">
+      <div className="overflow-hidden rounded-xl border-2 border-[#13204b]/15">
+        <table className="w-full text-xs sm:text-sm tnum">
+          <thead>
+            <tr className="bg-muted/60 text-[11px] sm:text-xs uppercase tracking-wide text-muted-foreground">
+              <th className="px-2 py-2 text-left font-bold">Per day</th>
+              <th className="px-2 py-2 text-right font-bold">Your bill now</th>
+              <th className="px-2 py-2 text-right font-bold text-[#13204b]">With this system</th>
+            </tr>
+          </thead>
           <tbody>
-            {rows.map(([k, v], i) => (
-              <tr key={k} className={i === rows.length - 1 ? 'border-t font-bold' : ''}>
-                <td className="py-0.5">{k}</td><td className="py-0.5 text-right">{v}</td>
+            {rows.map(([k, a, b]) => (
+              <tr key={k} className="border-t border-border/60">
+                <td className="px-2 py-1.5">{k}</td>
+                <td className="px-2 py-1.5 text-right text-muted-foreground">{money(a)}</td>
+                <td className="px-2 py-1.5 text-right font-semibold">{money(b)}</td>
               </tr>
             ))}
+            <tr className="border-t-2 border-[#13204b] bg-muted/40 font-extrabold">
+              <td className="px-2 py-2">Total per day</td>
+              <td className="px-2 py-2 text-right">{money(billDaily)}</td>
+              <td className="px-2 py-2 text-right">{money(net)}</td>
+            </tr>
           </tbody>
         </table>
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-          {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. Annual figures assume every day looked like this — the season matches your bill, so this compares like for like.
-        </p>
-      </details>
+      </div>
+      <div className={cn('grid grid-cols-3 gap-2 rounded-xl p-3 text-center', good ? 'bg-accent/10' : 'bg-amber-500/10')}>
+        {([
+          [good ? 'Saved per day' : 'Extra per day', money(Math.abs(saved))],
+          [good ? 'Saved per year' : 'Extra per year', money(Math.abs(saved) * 365)],
+          [good ? 'Of your bill saved' : 'Higher than now', `${Math.round(Math.abs(savedPct))}%`],
+        ] as [string, string][]).map(([l, v]) => (
+          <div key={l}>
+            <p className={cn('font-serif text-lg sm:text-2xl font-bold leading-tight', good ? 'text-accent' : 'text-amber-700')}>{v}</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{l}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] leading-snug text-muted-foreground">
+        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. Yearly figure assumes every day looked like this — the season matches your bill, so this compares like for like.
+      </p>
     </div>
   );
 }

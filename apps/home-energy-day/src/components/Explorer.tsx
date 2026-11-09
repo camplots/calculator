@@ -13,7 +13,7 @@ import EnergyTally from './EnergyTally';
 import { cn } from '@project/components/lib/utils';
 import SystemControls from './SystemControls';
 import TariffControls from './TariffControls';
-import { Timeline, CostCard, FitCard } from './Panels';
+import { Timeline, CostCard, FitCard, type BillParts } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
 import SolutionAlternatives from './SolutionAlternatives';
@@ -73,11 +73,13 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
   );
 }
 
-export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, billDaily, lead, uplift, onUnlock, onSchedule, recommendations, selectedPickKey, onSelectRecommendation }: {
+export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, uplift, onUnlock, onSchedule, recommendations, selectedPickKey, onSelectRecommendation }: {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
   billDaily: number;
+  /** The current bill's parts, per day */
+  billParts: BillParts;
   /** The visitor's saved details and Portal, once they have them */
   lead: Lead | null;
   /** How much better a battery-friendly plan looks (the next-step card mentions the size of the gap) */
@@ -221,7 +223,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             </div>
           )}
             <div className="grid md:grid-cols-2 gap-4 lg:gap-6">
-              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
+              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
               <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
             </div>
             <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} />

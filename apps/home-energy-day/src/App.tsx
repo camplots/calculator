@@ -256,7 +256,7 @@ export default function App() {
         )}
         {stage === 3 && sim && chosen && home && prices && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
-            billDaily={total / Math.max(1, solid.days)} onSchedule={() => scheduleChat()}
+            billDaily={total / Math.max(1, solid.days)} billParts={(() => { const L = billLines(solid), d = Math.max(1, solid.days); return { energy: L.energy / d, supply: L.supply / d, controlled: (L.controlled?.cost ?? 0) / d, credit: L.credit / d }; })()} onSchedule={() => scheduleChat()}
             recommendations={recommendations} selectedPickKey={selectedPickKey} onSelectRecommendation={selectRecommendation}
             lead={lead} uplift={uplift} onUnlock={openPortal} />
         )}
