@@ -208,7 +208,15 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const earning = all.filter((o) => o.tenYear > 0);
   const indepPool = (earning.length ? earning : all).filter((o) => o.cap >= minIndepCap);
   const topSelf = Math.max(...indepPool.map((o) => o.selfPct), 0);
-  const independence = indepPool.filter((o) => o.selfPct >= topSelf - 1).sort((a, b) => a.upfront - b.upfront || b.selfPct - a.selfPct)[0] ?? best;
+  let independence = indepPool.filter((o) => o.selfPct >= topSelf - 1).sort((a, b) => a.upfront - b.upfront || b.selfPct - a.selfPct)[0] ?? best;
+  // low-usage homes: the cheapest "tied" option often collapses onto the overall pick. Still show a separate energy-independence
+  // option when any system powers more of the home itself — the most self-powered one (cheapest among near-ties), even if it pays back slower.
+  if (sameSystem(independence, best)) {
+    const more = all.filter((o) => o.selfPct > best.selfPct + 0.5 && o.cap >= best.cap);
+    const maxSelf = Math.max(...more.map((o) => o.selfPct), 0);
+    const alt = more.filter((o) => o.selfPct >= maxSelf - 1).sort((a, b) => a.upfront - b.upfront)[0];
+    if (alt) independence = alt;
+  }
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
     { key: 'payback', label: 'Fastest payback', blurb: 'Smallest outlay for the quickest return of your money.', o: fastest },
     { key: 'independence', label: 'Greatest energy independence', blurb: 'Covers the most of your own use from sun and battery.', o: independence },
