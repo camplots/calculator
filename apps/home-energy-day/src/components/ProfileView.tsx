@@ -5,6 +5,9 @@ import { PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim'
 const dollarsC = (v: number) => `$${v.toFixed(2)}`;
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+/** The bill table always shows a day and a quarter, whatever period the bill covers. */
+const QUARTER_DAYS = 91;
+
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
 function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; cl: number }) {
@@ -79,9 +82,9 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
       </section>
       <div className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-lg font-bold">Your bill, broken down</h3>
-        <p className="text-xs text-muted-foreground mb-3">Each line shows its daily cost and the amount it contributes to your {b.days}-day bill. All amounts are in Australian dollars.</p>
+        <p className="text-xs text-muted-foreground mb-3">Each line shows what it costs a day and over a quarter (91 days), whatever period your bill covers. All amounts are in Australian dollars.</p>
         <table className="w-full text-sm tnum">
-          <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 font-medium text-left">Bill item</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Cost per day</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Cost for {b.days} days</th></tr></thead>
+          <thead className="text-xs text-muted-foreground"><tr><th className="pb-2 font-medium text-left">Bill item</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Per day</th><th className="pb-2 font-medium text-right whitespace-nowrap pl-3">Per quarter</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.label} className="border-t align-top">
@@ -90,10 +93,10 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
                   {r.detail && <span className={`block text-xs text-muted-foreground ${r.dot ? 'ml-[18px]' : ''}`}>{r.detail}</span>}
                 </td>
                 <td className="py-2.5 text-right whitespace-nowrap pl-3">{money(r.perDay)}</td>
-                <td className="py-2.5 text-right whitespace-nowrap pl-3">{money(r.perDay * b.days)}</td>
+                <td className="py-2.5 text-right whitespace-nowrap pl-3">{money(r.perDay * QUARTER_DAYS)}</td>
               </tr>
             ))}
-            <tr className="border-t-2 border-[#13204b] font-bold"><td className="py-2.5">Total</td><td className="py-2.5 text-right whitespace-nowrap pl-3">{money(totalPeriod / b.days)}</td><td className="py-2.5 text-right whitespace-nowrap pl-3">{money(totalPeriod)}</td></tr>
+            <tr className="border-t-2 border-[#13204b] font-bold"><td className="py-2.5">Total</td><td className="py-2.5 text-right whitespace-nowrap pl-3">{money(totalPeriod / b.days)}</td><td className="py-2.5 text-right whitespace-nowrap pl-3">{money((totalPeriod / b.days) * QUARTER_DAYS)}</td></tr>
           </tbody>
         </table>
         <p className={`mt-3 flex gap-2 text-xs rounded-lg p-2.5 ${note.ok ? 'bg-emerald-500/10 text-emerald-800' : 'bg-amber-500/10 text-amber-800'}`}>
