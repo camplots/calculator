@@ -93,7 +93,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
       </section>
 
       {/* what we need + manual entry */}
-      <section className="bg-[#ffd1e0] border-t-4 border-[#13204b]">
+      <section className="bg-[#13204b] border-t-4 border-white/20">
         <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16">
           <div className="nb-card bg-[#ffc93c] p-5 sm:p-7 sh-navy flex flex-col justify-center text-center md:text-left">
             <span className="nb-pill bg-white self-center md:self-start">No bill handy?</span>
