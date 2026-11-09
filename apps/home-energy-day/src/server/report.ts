@@ -187,7 +187,7 @@ function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const co2 = Math.max(0, (pc.gridHome * 365 - (day.gridHome + day.chargeGrid) * 365 + day.exportE * 365 - pc.exportE * 365) * 0.73) / 1000;
 
   return {
-    tag, s, o, baseline: R.baseline, steps, day, hrs: hourly(steps), ms: milestones(steps, s.cap, s.tariff), seasons, whatIf, sens, co2,
+    tag, s, o, baseline: R.baseline, steps, day, hrs: hourly(steps), ms: milestones(steps, s.cap, s.tariff, s.season), seasons, whatIf, sens, co2,
     dodPct: o.cap > 0 ? ((day.battSun + day.battOld + day.battGrid) / o.cap) * 100 : 0,
     totalPv: s.existingPv + s.newPv,
     bestS: seasons[qSaves.indexOf(Math.max(...qSaves))], worstS: seasons[qSaves.indexOf(Math.min(...qSaves))],

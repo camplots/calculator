@@ -1,5 +1,6 @@
 import { DT, STEPS, simulate, totalsUpTo } from '../lib/sim';
 import type { Settings } from '../lib/sim';
+import { productionHours } from '../lib/sunShape';
 
 /** The complete single-day dataset needed to replay the planner's energy-flow overview in the customer Portal. */
 export function buildPlannerReplay(settings: Settings) {
@@ -15,5 +16,7 @@ export function buildPlannerReplay(settings: Settings) {
     settings,
     steps,
     totals: totalsUpTo(chronological, STEPS - 1, settings.tariff),
+    /** When solar production starts and finishes on this season's typical day (hours from midnight, to the minute) */
+    production: productionHours(settings.season),
   };
 }

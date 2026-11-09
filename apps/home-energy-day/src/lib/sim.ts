@@ -1,4 +1,4 @@
-import { sunShare, ShapeKey } from './sunShape';
+import { sunShare, ShapeKey, productionHours } from './sunShape';
 
 export const STEPS = 48; // 30-minute steps
 export const DT = 24 / STEPS;
@@ -6,6 +6,11 @@ export const MAX_PV = 13.3; // largest total array (existing + new) when there i
 export const MAX_PV_BATT = 15; // largest total array when a battery is part of the system
 export const maxPv = (hasBattery: boolean) => (hasBattery ? MAX_PV_BATT : MAX_PV);
 export const EXPORT_LIMIT = 5;
+/**
+ * The most AC power the inverter can deliver to the home and grid (kW). Solar beyond it is lost on a system without a battery;
+ * with a battery the extra can go straight into the battery as DC while the inverter runs at its limit.
+ */
+export const INVERTER_AC_KW = 10;
 export const BATT_EFF = 0.92; // round-trip efficiency, applied when charging
 
 export type Period = 'peak' | 'shoulder' | 'offpeak';
@@ -137,6 +142,8 @@ export type Step = {
   hour: number; pv: number; load: number;
   sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number;
   exportKw: number; curtailed: number; chargeSun: number; chargeGrid: number;
+  /** Solar the inverter couldn't pass on and the battery couldn't take (kW), lost above the inverter's AC limit. `pv` excludes it. */
+  clipped: number;
   socOld: number; socSun: number; socGrid: number; price: number;
 };
 
@@ -190,20 +197,29 @@ function runDay(s: Settings, startOld: number) {
   let old = startOld, sun = 0, grid = 0;
   const out: Step[] = [];
   const rateE = s.inverter * DT;
+  const acCap = s.cap > 0 ? Math.max(INVERTER_AC_KW, s.inverter) : INVERTER_AC_KW;
   for (let i = 0; i < STEPS; i++) {
     const hour = i * DT;
-    const pv = solarAt(i, pvSize, sunHours, s.season);
+    const made = solarAt(i, pvSize, sunHours, s.season);
     const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour); // + the controlled load, when it's on a daytime timer
+    // the inverter passes at most acCap kW to the home and grid; anything above it can only go into a battery (as DC)
+    const ac = Math.min(made, acCap);
+    let dcExtra = made - ac;
     // solar always covers the home first, then fills the battery, then exports
-    const sunHome = Math.min(pv, load);
-    let surplus = pv - sunHome;
+    const sunHome = Math.min(ac, load);
+    let surplus = ac - sunHome;
     let deficit = load - sunHome;
 
     const room = () => Math.max(0, s.cap - (old + sun + grid));
     const inWindow = s.gridCharge && s.cap > 0 && inWindowHour(s.tariff, hour);
-    const cE = Math.max(0, Math.min(surplus * DT, room() / BATT_EFF, rateE));
-    sun += cE * BATT_EFF;
-    surplus -= cE / DT;
+    // the battery takes the DC extra first (it has nowhere else to go), then AC surplus, within its charge rate
+    const cDc = s.cap > 0 ? Math.max(0, Math.min(dcExtra * DT, room() / BATT_EFF, rateE)) : 0;
+    sun += cDc * BATT_EFF;
+    dcExtra -= cDc / DT;
+    const cAc = Math.max(0, Math.min(surplus * DT, room() / BATT_EFF, rateE - cDc));
+    sun += cAc * BATT_EFF;
+    surplus -= cAc / DT;
+    const cE = cDc + cAc;
     // grid only tops up whatever room solar leaves in the grid-charging window (no export while it's charging)
     let chargeGrid = 0;
     if (inWindow) {
@@ -223,9 +239,9 @@ function runDay(s: Settings, startOld: number) {
     }
     const exportKw = Math.min(surplus, s.exportLimit ?? EXPORT_LIMIT);
     out.push({
-      hour, pv, load, sunHome, battSun, battOld, battGrid,
+      hour, pv: made - dcExtra, load, sunHome, battSun, battOld, battGrid,
       gridHome: Math.max(0, deficit), exportKw, curtailed: Math.max(0, surplus - exportKw),
-      chargeSun: cE / DT, chargeGrid,
+      chargeSun: cE / DT, chargeGrid, clipped: dcExtra,
       socOld: old, socSun: sun, socGrid: grid, price: priceAt(s.tariff, hour),
     });
   }
@@ -293,7 +309,11 @@ export const netCost = (t: Totals) => t.importCost - t.exportCredit + t.supplyCo
 
 export type Milestone = { hour: number; label: string; tone: 'sun' | 'battery' | 'grid' | 'night' };
 
-export function milestones(steps: Step[], cap: number, t?: Tariff): Milestone[] {
+/**
+ * The day's key moments. With `season`, solar production starts and finishes at that season's typical times (to the minute),
+ * rather than at the edge of a half-hour step.
+ */
+export function milestones(steps: Step[], cap: number, t?: Tariff, season?: SeasonKey): Milestone[] {
   const m: Milestone[] = [];
   const timerWindow = t?.controlled?.timer ? clWindow(t) : null;
   if (timerWindow) {
@@ -303,7 +323,8 @@ export function milestones(steps: Step[], cap: number, t?: Tariff): Milestone[] 
   const soc = (s: Step) => s.socOld + s.socSun + s.socGrid;
   const first = steps.findIndex((s) => s.pv > 0.05);
   const lastIdx = steps.length - 1 - [...steps].reverse().findIndex((s) => s.pv > 0.05);
-  if (first >= 0) m.push({ hour: steps[first].hour, label: 'Solar production starts', tone: 'sun' });
+  const prod = first >= 0 ? productionHours(season) : null;
+  if (first >= 0) m.push({ hour: prod ? prod.start : steps[first].hour, label: 'Solar production starts', tone: 'sun' });
   const cover = steps.findIndex((s) => s.pv >= s.load && s.load > 0);
   if (cover >= 0) m.push({ hour: steps[cover].hour, label: 'Solar covers the whole home', tone: 'sun' });
   const exp = steps.findIndex((s) => s.exportKw > 0.05);
@@ -318,7 +339,7 @@ export function milestones(steps: Step[], cap: number, t?: Tariff): Milestone[] 
       ? { hour: steps[full].hour + DT, label: 'Battery reaches full charge', tone: 'battery' }
       : { hour: -1, label: 'Battery never reaches full today', tone: 'battery' });
   }
-  if (lastIdx >= 0 && first >= 0) m.push({ hour: steps[lastIdx].hour + DT, label: 'Solar production finishes', tone: 'sun' });
+  if (lastIdx >= 0 && first >= 0) m.push({ hour: prod ? prod.end : steps[lastIdx].hour + DT, label: 'Solar production finishes', tone: 'sun' });
   const startDis = steps.findIndex((s, i) => i > (first < 0 ? 0 : first) && s.battSun + s.battOld + s.battGrid > 0.05 && s.pv < s.load);
   if (startDis >= 0 && steps[startDis].hour > 12) m.push({ hour: steps[startDis].hour, label: 'Battery takes over the evening load', tone: 'battery' });
   if (cap > 0) {
@@ -331,9 +352,9 @@ export function milestones(steps: Step[], cap: number, t?: Tariff): Milestone[] 
 }
 
 export function fmtTime(hour: number) {
-  const hh = ((hour % 24) + 24) % 24;
-  const h = Math.floor(hh);
-  const m = Math.round((hh - h) * 60);
+  const mins = Math.round((((hour % 24) + 24) % 24) * 60) % (24 * 60);
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
