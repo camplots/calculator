@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { ReceiptText, SunMedium, CalendarDays, Clock, Info, FileUp, CheckCircle2, Flame, HelpCircle, MessageCircle } from 'lucide-react';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
@@ -154,6 +154,19 @@ function PeriodBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; 
     const d = startDate && endDate ? daysBetween(startDate, endDate) : null;
     up({ startDate, endDate, ...(d ? { days: d, season: seasonOfPeriod(startDate!, d) ?? b.season } : { days: NaN }) });
   };
+  // once the start date is picked, go straight on to the end date (opening its picker where the browser allows)
+  const endRef = useRef<HTMLInputElement>(null);
+  const toEnd = (start: string) => {
+    if (!start || b.endDate) return;
+    window.setTimeout(() => {
+      const el = endRef.current;
+      if (!el) return;
+      el.focus();
+      try { (el as HTMLInputElement & { showPicker?: () => void }).showPicker?.(); } catch { /* focus is enough */ }
+    }, 60);
+  };
+  // phones change the value as the wheels turn, so move on when the picker closes; mouse pickers close on the pick itself
+  const finePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches;
   const days = has(b.days) ? b.days : null;
   const season = SEASONS.find((s) => s.key === b.season)!.label;
   return (
@@ -162,9 +175,9 @@ function PeriodBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; 
         <div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block"><span className="text-sm font-semibold">From</span>
-              <Input type="date" value={b.startDate ?? ''} max={b.endDate ?? undefined} className="mt-1 h-11 text-base" onChange={(e) => setDates(e.target.value || null, b.endDate ?? null)} /></label>
+              <Input type="date" value={b.startDate ?? ''} max={b.endDate ?? undefined} className="mt-1 h-11 text-base" onChange={(e) => { setDates(e.target.value || null, b.endDate ?? null); if (finePointer) toEnd(e.target.value); }} onBlur={(e) => { if (!finePointer) toEnd(e.target.value); }} /></label>
             <label className="block"><span className="text-sm font-semibold">To</span>
-              <Input type="date" value={b.endDate ?? ''} min={b.startDate ?? undefined} className="mt-1 h-11 text-base" onChange={(e) => setDates(b.startDate ?? null, e.target.value || null)} /></label>
+              <Input ref={endRef} type="date" value={b.endDate ?? ''} min={b.startDate ?? undefined} className="mt-1 h-11 text-base" onChange={(e) => setDates(b.startDate ?? null, e.target.value || null)} /></label>
           </div>
           {b.startDate && b.endDate && !days && <p className="mt-2 text-xs font-semibold text-destructive">The end date needs to be after the start date.</p>}
           {days && b.startDate && <p className="mt-2 inline-flex rounded-full bg-[hsl(var(--chart-5)/0.15)] px-3 py-1 text-xs font-bold tnum">{days} days · mostly {season.toLowerCase()}</p>}
