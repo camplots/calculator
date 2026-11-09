@@ -170,16 +170,17 @@ function PeriodBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; 
     <Block icon={CalendarDays} tone="chart-5" title="Billing period" note="Copy these from your most recent bill. Use prices including GST.">
       {!byDays ? (
         <div>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className={cn('rounded-xl border-2 px-3 py-2', !b.startDate ? 'border-[#13204b] bg-[#fff7d1]' : 'border-border')}><span className="block text-xs font-semibold text-muted-foreground">From</span><b className="tnum">{b.startDate ? parse(b.startDate)!.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Tap a date'}</b></div>
-            <div className={cn('rounded-xl border-2 px-3 py-2', b.startDate && !b.endDate ? 'border-[#13204b] bg-[#fff7d1]' : 'border-border')}><span className="block text-xs font-semibold text-muted-foreground">To</span><b className="tnum">{b.endDate ? parse(b.endDate)!.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : b.startDate ? 'Now tap the end date' : '—'}</b></div>
+          <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 text-center text-sm">
+            <div className={cn('min-h-[3.5rem] rounded-xl border-2 px-2 py-2', !b.startDate ? 'border-[#13204b] bg-[#fff7d1]' : 'border-border')}><span className="block text-xs font-semibold text-muted-foreground">From</span><b className="tnum">{b.startDate ? parse(b.startDate)!.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Tap a date'}</b></div>
+            <span aria-hidden className="text-lg font-bold text-[#13204b]/50">→</span>
+            <div className={cn('min-h-[3.5rem] rounded-xl border-2 px-2 py-2', b.startDate && !b.endDate ? 'border-[#13204b] bg-[#fff7d1]' : 'border-border')}><span className="block text-xs font-semibold text-muted-foreground">To</span><b className="tnum">{b.endDate ? parse(b.endDate)!.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : b.startDate ? 'Tap end date' : '—'}</b></div>
           </div>
-          <div className="mt-2 flex justify-center rounded-xl border bg-white">
+          <div className="mx-auto mt-3 flex max-w-md justify-center rounded-xl border bg-white">
             <Calendar mode="range" weekStartsOn={1} defaultMonth={parse(b.startDate) ?? new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1)}
               selected={{ from: parse(b.startDate), to: parse(b.endDate) }} onDayClick={pick} />
           </div>
           {b.startDate && b.endDate && !days && <p className="mt-2 text-xs font-semibold text-destructive">The end date needs to be after the start date.</p>}
-          {days && b.startDate && <p className="mt-2 inline-flex rounded-full bg-[hsl(var(--chart-5)/0.15)] px-3 py-1 text-xs font-bold tnum">{days} days · mostly {season.toLowerCase()}</p>}
+          {days && b.startDate && <p className="mx-auto mt-2 flex w-fit rounded-full bg-[hsl(var(--chart-5)/0.15)] px-3 py-1 text-xs font-bold tnum">{days} days · mostly {season.toLowerCase()}</p>}
           <button type="button" className="mt-2 block text-xs font-semibold underline text-muted-foreground" onClick={() => setByDays(true)}>I don’t have the dates: enter the number of days instead</button>
         </div>
       ) : (
@@ -195,8 +196,8 @@ function PeriodBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; 
         </div>
       )}
       <WhereToFind line="period" />
-      <div className="mt-4">
-        <Rate boxes label="Daily supply charge" unit="c/day" value={b.tariff.supply} onChange={(supply) => upT({ supply })} />
+      <div className="mt-4 rounded-xl border-2 border-[#13204b]/15 bg-[hsl(var(--chart-5)/0.08)] p-3">
+        <Rate boxes label="Daily supply charge (cents per day)" unit="c/day" value={b.tariff.supply} onChange={(supply) => upT({ supply })} />
         <WhereToFind line="supply" />
       </div>
     </Block>

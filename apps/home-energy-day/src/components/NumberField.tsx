@@ -52,7 +52,7 @@ export function StepperField({ label, value, onChange, unit, step, min = 0, max,
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-semibold text-foreground leading-tight">{label}</label>
-      <div className="flex items-center gap-2 max-w-sm">
+      <div className="flex items-center gap-1.5 w-full max-w-[13.5rem]">
         <button type="button" className={btn} aria-label={`Less ${label.toLowerCase()}`} onClick={() => nudge(-step)} disabled={Number.isFinite(value) && value <= min}><Minus className="w-4 h-4" /></button>
         <NumberBox id={id} value={value} unit={unit} max={max} blank placeholder={placeholder} onChange={onChange} className="flex-1 w-auto" />
         <button type="button" className={btn} aria-label={`More ${label.toLowerCase()}`} onClick={() => nudge(step)} disabled={max !== undefined && Number.isFinite(value) && value >= max}><Plus className="w-4 h-4" /></button>
