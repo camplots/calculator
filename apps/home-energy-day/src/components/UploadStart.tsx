@@ -8,7 +8,8 @@ import ConfirmFigures from './ConfirmFigures';
 
 export function Marquee() {
   // enough repeats that one run is wider than any screen, so the loop never shows a gap
-  const items = Array.from({ length: 10 }, () => 'Watts Better');
+  const steps = ['Upload bill', 'Replicate energy profile', 'Explore solutions', 'Overlay best plan', 'Compare batteries', 'Schedule chat'];
+  const items = [...steps, ...steps];
   const run = (k: string) => (
     <div key={k} className="flex items-center shrink-0" aria-hidden={k === 'b' ? true : undefined}>
       {items.map((t, i) => (
