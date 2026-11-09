@@ -174,7 +174,8 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             </div>
           )}
           {!flow && <>
-          <div className={`relative max-w-[280px] w-full mx-auto lg:max-w-[420px] ${show('live')}`}>
+          <div className={`flex items-stretch gap-2 sm:gap-3 max-w-[560px] w-full mx-auto ${show('live')}`}>
+          <div className="relative flex-1 min-w-0 self-start">
             <Scene step={step} cap={s.cap} existingPv={s.existingPv} newPv={s.newPv} selected={part} onSelect={setPart} />
             <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur pl-1 pr-3 py-1 shadow">
               <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
@@ -189,7 +190,9 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               </div>
             )}
           </div>
-          <div className={show('live')}><LiveStats step={step} t={sofar} cap={s.cap} /></div>
+          <div className="w-[36%] max-w-[170px] shrink-0"><LiveStats step={step} t={sofar} cap={s.cap} vertical /></div>
+          </div>
+
           <div className={show('live')}><DetailCard part={part} s={step} t={sofar} cap={s.cap} /></div>
           </>}
         </div>

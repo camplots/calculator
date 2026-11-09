@@ -1,8 +1,8 @@
 import { Step, Totals, kw, netCost } from '../lib/sim';
 
-type Props = { step: Step; t: Totals; cap: number };
+type Props = { step: Step; t: Totals; cap: number; vertical?: boolean };
 
-export default function LiveStats({ step, t, cap }: Props) {
+export default function LiveStats({ step, t, cap, vertical }: Props) {
   const soc = step.socOld + step.socSun + step.socGrid;
   const gridNet = step.exportKw - step.gridHome - step.chargeGrid;
   const net = netCost(t);
@@ -17,11 +17,11 @@ export default function LiveStats({ step, t, cap }: Props) {
     ['Self-powered', `${selfPct}%`, 'chart-3'],
   ];
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+    <div className={vertical ? 'grid h-full grid-rows-6 gap-1.5' : 'grid grid-cols-2 sm:grid-cols-3 gap-1.5'}>
       {items.map(([label, value, tone]) => (
-        <div key={label} className="rounded-xl border-[3px] border-[#13204b] px-2 py-2 text-center min-w-0 flex flex-col justify-center min-h-[62px] shadow-[3px_3px_0_#13204b]" style={{ background: `hsl(var(--${tone}) / 0.7)` }}>
+        <div key={label} className={`rounded-xl border-[2px] border-[#13204b] px-1.5 py-1 text-center min-w-0 flex flex-col justify-center shadow-[2px_2px_0_#13204b] ${vertical ? '' : 'min-h-[62px] py-2'}`} style={{ background: `hsl(var(--${tone}) / 0.7)` }}>
           <div className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-[#13204b]/75 leading-tight">{label}</div>
-          <div className="font-display text-xl tabular-nums whitespace-nowrap mt-0.5 text-[#13204b]">{value}</div>
+          <div className="font-display text-base sm:text-xl leading-tight tabular-nums whitespace-nowrap mt-0.5 text-[#13204b]">{value}</div>
         </div>
       ))}
     </div>
