@@ -68,7 +68,6 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
         <p>The savings calculation above uses your current plan, but with a battery in place there are a number of electricity plans far more advantageous that typically can not be accessed without a battery.</p>
         <p>Wholesale plans can allow you to take advantage of opportunities to sell energy to the grid, on occasion achieving very high prices for export. There is also the option to choose a plan which allows “bi-directional” charging, effectively allowing your battery to charge from the grid during the 3-hour window of free electricity, or when cost is minimal on a wholesale plan.</p>
         <p>Factoring the most suitable plan into calculations can not only improve savings and ROI but can also impact the recommended capacity of any solar forming part of the solution, as charging the battery from the grid alleviates the requirement for production to cover all facets.</p>
-        <p className="font-bold">Schedule a 15-min chat to discuss this aspect, and unlock greater resolution and accuracy with respect to the solution recommendation.</p>
       </div>
     </div>
   );
