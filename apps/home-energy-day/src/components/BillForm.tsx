@@ -232,29 +232,31 @@ function UsageBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; u
           <p className="text-[11px] text-muted-foreground mt-2">A single-rate bill doesn’t show when power is used, so we build a gentle, conservative daily pattern from your answer.</p>
         </div>
       )}
-      <div className="space-y-2">
-        {useKeys(b.tariff).map((k) => {
-          const usageMax = k === 'flat' ? R.flat : R.tou;
-          const perDay = days && has(b.use[k]) ? b.use[k] / days : NaN;
-          return (
-            <div key={k} className="rounded-xl border bg-muted/35 p-3 sm:p-4">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-foreground">
-                <span className={cn('h-3 w-3 shrink-0 rounded-full', PERIOD_META[k].cls)} />{PERIOD_META[k].label}
-                <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Bill total</span>
+      <div className="rounded-xl border bg-muted/35 p-2.5 sm:p-3">
+        <div className="grid grid-cols-[4.5rem_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr] gap-2 px-0.5 pb-1.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <span />
+          <span className="text-center">Usage (kWh)</span>
+          <span className="text-center">Price (c/kWh)</span>
+        </div>
+        <div className="divide-y">
+          {useKeys(b.tariff).map((k) => {
+            const usageMax = k === 'flat' ? R.flat : R.tou;
+            const perDay = days && has(b.use[k]) ? b.use[k] / days : NaN;
+            return (
+              <div key={k} className="grid grid-cols-[4.5rem_1fr_1fr] sm:grid-cols-[7rem_1fr_1fr] items-center gap-2 py-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-sm font-extrabold text-foreground leading-tight">
+                    <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', PERIOD_META[k].cls)} /><span className="truncate">{PERIOD_META[k].label}</span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] tabular-nums text-muted-foreground leading-tight">{has(perDay) ? <>{perDay.toFixed(1)} kWh/day{has(b.tariff[k]) && <><br />${(perDay * b.tariff[k] / 100).toFixed(2)}/day</>}</> : ' '}</p>
+                </div>
+                <NumberBox blank placeholder="kWh" value={b.use[k]} unit="kWh" max={usageMax} className="w-full" onChange={(v) => up({ use: { ...b.use, [k]: has(v) ? Math.min(v, usageMax) : v } })} />
+                <NumberBox blank placeholder="Price" value={b.tariff[k]} unit="c/kWh" max={PRICE_MAX * 4} className="w-full" onChange={(v) => upT({ [k]: v } as Partial<Tariff>)} />
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <label className="flex min-w-0 flex-col gap-1"><span className="text-xs font-semibold text-muted-foreground">Usage on bill</span>
-                  <NumberBox blank placeholder="kWh used" value={b.use[k]} unit="kWh" max={usageMax} className="w-full" onChange={(v) => up({ use: { ...b.use, [k]: has(v) ? Math.min(v, usageMax) : v } })} /></label>
-                <label className="flex min-w-0 flex-col gap-1"><span className="text-xs font-semibold text-muted-foreground">Price on bill</span>
-                  <NumberBox blank placeholder="Price" value={b.tariff[k]} unit="c/kWh" max={PRICE_MAX * 4} className="w-full" onChange={(v) => upT({ [k]: v } as Partial<Tariff>)} /></label>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-background px-3 py-2 text-xs">
-                <span className="font-bold uppercase tracking-wide text-muted-foreground">Daily equivalent</span>
-                <span className="font-semibold tabular-nums text-foreground">{has(perDay) ? <>{perDay.toFixed(1)} kWh{has(b.tariff[k]) && <><span className="text-muted-foreground"> · </span>${(perDay * b.tariff[k] / 100).toFixed(2)}</>}</> : '—'}</span>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        <p className="mt-1 px-0.5 text-[10px] text-muted-foreground">Enter the totals shown on your bill; we work out the daily figures.</p>
       </div>
       <WhereToFind line="usage" />
     </Block>
