@@ -84,7 +84,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
                   )}
                 </div>
               )}
-              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">PDF or photos · add every page · or drag and drop here</p>
+              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">Upload a PDF, take photos of your bill, upload images of your bill, or enter figures using the section below</p>
               <input ref={ref} type="file" accept="application/pdf,image/*" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
               <ConfirmFigures pending={pending} onConfirm={confirm} onSkip={skip} />
             </div>
