@@ -246,11 +246,11 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
                 <p className="font-bold">Want to try a different system?</p>
                 <p className="text-sm text-muted-foreground">Adjust solar, battery size or your tariff and compare the results.</p>
               </div>
-              <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Tweak this system</Button>
+              <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Adjust system capacity</Button>
             </div>
           </>}
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>
-            <div><h2 className="font-serif text-xl font-bold">Tweak your system</h2><p className="text-sm text-muted-foreground">Make changes, then go back to see the results.</p></div>
+            <div><h2 className="font-serif text-xl font-bold">Adjust system capacity</h2><p className="text-sm text-muted-foreground">Make changes, then go back to see the results.</p></div>
             <Button variant="outline" onClick={() => setTab('live')}><ArrowLeft className="w-4 h-4 mr-2" />Back to my system</Button>
           </div>
           <div className={cn('grid md:grid-cols-2 gap-4 lg:gap-6', show('setup'))}>
