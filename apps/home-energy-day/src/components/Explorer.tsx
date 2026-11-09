@@ -43,25 +43,31 @@ function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () 
 
 function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'flow' | 'house') => void }) {
   return (
-    <div className="w-full">
-      <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b] mb-1.5">Choose your view</p>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="Choose how to show your day">
-        {([['flow', 'Energy flow', 'Every kWh, moving between solar, home, grid and battery', Workflow], ['house', 'House view', 'Your home, animated hour by hour', HouseIcon]] as const).map(([k, label, sub, Icon]) => {
-          const on = view === k;
-          return (
-            <button key={k} type="button" onClick={() => setView(k)} aria-pressed={on}
-              className={cn('relative flex items-start gap-2.5 rounded-2xl border-[3px] border-[#13204b] p-2.5 sm:p-3 text-left transition-all',
-                on ? 'bg-[hsl(var(--explorer-results))] text-[#13204b] shadow-[3px_3px_0_#13204b]' : 'bg-transparent text-[#13204b]/80 shadow-none hover:bg-[#13204b]/5')}>
-              <Icon className="w-5 h-5 shrink-0 mt-0.5" />
-              <span className="min-w-0">
-                <span className="block text-sm sm:text-base font-extrabold leading-tight">{label}</span>
-                <span className="block text-[10px] sm:text-xs leading-snug mt-0.5 text-[#13204b]/70">{sub}</span>
-              </span>
-              <span className={cn('absolute top-2 right-2 w-3.5 h-3.5 rounded-full border-2', on ? 'border-[#13204b] bg-white' : 'border-[#13204b]/40 bg-transparent')} aria-hidden />
-            </button>
-          );
-        })}
+    <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-0.5 shadow-[3px_3px_0_#13204b]" role="group" aria-label="Choose how to show your day">
+        {([['house', 'House view', HouseIcon], ['flow', 'Energy flow', Workflow]] as const).map(([k, label, Icon]) => (
+          <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
+            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#ffc93c] text-[#13204b]' : 'text-[#13204b]/70 hover:text-[#13204b]')}>
+            <Icon className="h-4 w-4" />{label}
+          </button>
+        ))}
       </div>
+      <span className="text-[11px] font-semibold text-[#13204b]/70">{view === 'flow' ? 'One dot for every kWh that moves' : 'Your home, half-hour by half-hour'}</span>
+    </div>
+  );
+}
+
+/** Why the electricity plan matters: battery-friendly and wholesale plans, unlocked in the Portal. */
+function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lead | null; onUnlock: () => void }) {
+  const gain = uplift?.better && uplift.figures.planSaving > 20 ? Math.round(uplift.figures.planSaving / 10) * 10 : null;
+  return (
+    <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] p-4 sm:p-5 shadow-[4px_4px_0_#13204b] space-y-2">
+      <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
+      <h3 className="font-serif text-2xl leading-tight">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
+      <p className="text-sm leading-snug">These figures use your current plan. Some retailers have plans built for batteries: wholesale-price plans, and plans that pay well when your battery sends power back to the grid (bi-directional). On the right one, the same system can save noticeably more.</p>
+      {lead?.portalUrl
+        ? <Button asChild className="btn-go"><a href={`${lead.portalUrl}#plans`} target="_blank" rel="noopener noreferrer">Compare plans in my Portal</a></Button>
+        : <Button className="btn-go" onClick={onUnlock}>Unlock the plan comparison in your Portal</Button>}
     </div>
   );
 }
@@ -91,7 +97,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const [played, setPlayed] = useState(0); // steps advanced in this run
   const ended = !playing && played >= STEPS;
   const [part, setPart] = useState<Part>('home');
-  const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live');
+  const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live'); // 'live' shows the day and the results on one page
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
   const [view, setView] = useState<'flow' | 'house'>('house');
   const flow = view === 'flow';
@@ -149,19 +155,6 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
 
   return (
     <>
-      <nav className="grid grid-cols-2 gap-2 mb-4" aria-label="Day explorer sections">
-        {([
-          ['live', 'Your Solution', HouseIcon, 'Watch your home and explore the energy charts'],
-          ['results', 'Results', FileBarChart, 'Compare costs and system fit'],
-        ] as const).map(([key, label, Icon, help]) => (
-          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
-            className={cn('flex items-center justify-center gap-2 rounded-xl border-2 border-[#13204b]/35 px-2.5 py-3 text-sm font-extrabold transition sm:gap-2.5 sm:py-3.5',
-              tab === key ? 'bg-[hsl(var(--explorer-results))] text-[#13204b] shadow-[3px_3px_0_#13204b]' : 'bg-transparent text-[#13204b]/80 shadow-none hover:bg-[#13204b]/5')}>
-            <Icon className="h-5 w-5 shrink-0" />
-            <span className="text-left leading-tight"><span className="block">{label}</span><span className="mt-0.5 block text-[10px] font-medium leading-snug text-[#13204b]/70 sm:text-xs">{help}</span></span>
-          </button>
-        ))}
-      </nav>
       <div className={cn('grid gap-3 lg:gap-6 items-start pb-6 lg:pb-24 [&>*]:min-w-0', tab === 'live' && !flow && 'lg:grid-cols-[minmax(0,440px)_1fr]')}>
         <div className={cn('contents lg:space-y-4', tab === 'live' && 'lg:block', tab !== 'live' && 'hidden', !flow && 'lg:sticky lg:top-24')}>
           {!flow && <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>}
@@ -201,30 +194,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
         </div>
 
         <div className="space-y-4 lg:space-y-6">
-          {tab === 'results' && <>
-            {tweaked && (
-            <div className="flex items-center gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-3">
-              <FileBarChart className="w-5 h-5 text-accent shrink-0" />
-              <p className="text-sm flex-1 leading-snug">You’ve changed the system. See how savings and ROI compare.</p>
-              <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
-            </div>
-          )}
-            <div className="grid md:grid-cols-2 gap-4 lg:gap-6">
-              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
-              <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
-            </div>
-            <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} />
-            <NextStep lead={lead} onUnlock={onUnlock} />
-            <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
-              <div>
-                <p className="font-bold">Want to try a different system?</p>
-                <p className="text-sm text-muted-foreground">Adjust solar, battery size or your tariff and compare the results.</p>
-              </div>
-              <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Tweak this system</Button>
-            </div>
-          </>}
-          {s.tariff.controlled && (tab === 'results' || tab === 'setup') && (
+          {s.tariff.controlled && (tab === 'live' || tab === 'setup') && (
             <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
           )}
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
@@ -238,9 +208,33 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               }} compact={compactChart} startHour={START * DT} />
             <EnergyTally steps={rotated} elapsed={elapsed} hasBattery={s.cap > 0} />
           </div>
+          {tab === 'live' && <>
+            {tweaked && (
+            <div className="flex items-center gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-3">
+              <FileBarChart className="w-5 h-5 text-accent shrink-0" />
+              <p className="text-sm flex-1 leading-snug">You’ve changed the system. See how savings and ROI compare.</p>
+              <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
+            </div>
+          )}
+            <div className="grid md:grid-cols-2 gap-4 lg:gap-6">
+              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
+              <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
+            </div>
+            <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} />
+            <PlanCard uplift={uplift} lead={lead} onUnlock={onUnlock} />
+            <NextStep lead={lead} onUnlock={onUnlock} />
+            <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
+              <div>
+                <p className="font-bold">Want to try a different system?</p>
+                <p className="text-sm text-muted-foreground">Adjust solar, battery size or your tariff and compare the results.</p>
+              </div>
+              <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Tweak this system</Button>
+            </div>
+          </>}
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>
-            <div><h2 className="font-serif text-xl font-bold">Tweak your system</h2><p className="text-sm text-muted-foreground">Make changes, then return to Results to compare.</p></div>
-            <Button variant="outline" onClick={() => setTab('results')}><ArrowLeft className="w-4 h-4 mr-2" />Back to Results</Button>
+            <div><h2 className="font-serif text-xl font-bold">Tweak your system</h2><p className="text-sm text-muted-foreground">Make changes, then go back to see the results.</p></div>
+            <Button variant="outline" onClick={() => setTab('live')}><ArrowLeft className="w-4 h-4 mr-2" />Back to my system</Button>
           </div>
           <div className={cn('grid md:grid-cols-2 gap-4 lg:gap-6', show('setup'))}>
             <Section tone="chart-4" title="System size" note="Try different solar and battery sizes."><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></Section>
