@@ -43,8 +43,8 @@ export default function NextStep({ lead, onUnlock }: {
         ) : lead ? (
           <p className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#13204b]">Your Portal is being set up — we’ll email you when it’s ready.</p>
         ) : (
-          <Button className="btn-go w-full whitespace-normal py-3 text-center leading-snug sm:w-auto" onClick={onUnlock}>
-            Generate your full report to unlock<ArrowRight className="ml-1.5 h-4 w-4" />
+          <Button className="btn-go h-auto w-full animate-pulse whitespace-normal rounded-full border-[3px] border-white px-8 py-5 text-center text-lg font-extrabold leading-snug shadow-[0_0_0_6px_rgba(255,201,60,0.45),5px_5px_0_#ffc93c] hover:animate-none sm:w-auto sm:text-xl" onClick={onUnlock}>
+            Generate your full report to unlock<ArrowRight className="ml-2 h-6 w-6" strokeWidth={3} />
           </Button>
         )}
       </div>

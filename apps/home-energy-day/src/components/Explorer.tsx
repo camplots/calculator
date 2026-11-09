@@ -65,9 +65,6 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
       <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
       <h3 className="font-serif text-2xl leading-tight">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
       <p className="text-sm leading-snug">These figures use your current plan. Some retailers have plans built for batteries: wholesale-price plans, and plans that pay well when your battery sends power back to the grid (bi-directional). On the right one, the same system can save noticeably more.</p>
-      {lead?.portalUrl
-        ? <Button asChild className="btn-go"><a href={`${lead.portalUrl}#plans`} target="_blank" rel="noopener noreferrer">Compare plans in my Portal</a></Button>
-        : <Button className="btn-go" onClick={onUnlock}>Unlock the plan comparison in your Portal</Button>}
     </div>
   );
 }
