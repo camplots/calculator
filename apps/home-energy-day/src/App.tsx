@@ -209,7 +209,7 @@ export default function App() {
     usage: { title: 'Your usage', note: 'The kWh and price for each time bracket on your bill.' },
     controlled: { title: 'Controlled load', note: 'Only if your bill lists one, usually hot water on its own circuit.' },
     system: { title: 'Your solar system', note: 'Your exports, feed-in rate and the size of your system.' },
-    check: { title: 'Check your total', note: 'Compare our total with the one on your bill before we build your energy profile.' },
+    check: { title: 'Check your total', note: 'Compare our total with the one on your bill before building your energy profile.' },
   };
   const cur = uploading
     ? { ...STAGES[0], title: 'Start with your electricity bill', note: 'Upload a recent bill and we’ll read the figures for you. Prefer to type them in? You can do that instead.' }
