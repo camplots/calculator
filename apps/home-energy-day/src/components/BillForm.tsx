@@ -56,7 +56,7 @@ const SAMPLE: { key: BillLine; label: string; qty: string; rate: string; amount:
 const WHERE_TEXT: Record<BillLine, string> = {
   period: 'The dates are near the top of the bill, usually as “Billing period” or “Supply period”.',
   supply: 'Use the price per day, not the total for the period.',
-  usage: 'Each time bracket has its own line: copy the kWh and the price. A single-rate bill has one usage line. Prices are usually shown with GST; if yours shows them without, add 10%.',
+  usage: 'Each time bracket has its own line: copy the kWh and the price. A single-rate bill has one usage line.',
   controlled: 'Often labelled “Controlled load”, “Off-peak 2”, CL1/CL2 or Tariff 31/33, with its own daily supply charge.',
   feedin: 'Shown as a credit: copy the kWh (exported) and the rate.',
 };
@@ -167,7 +167,7 @@ function PeriodBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; 
   const days = has(b.days) ? b.days : null;
   const season = SEASONS.find((s) => s.key === b.season)!.label;
   return (
-    <Block icon={CalendarDays} tone="chart-5" title="Billing period" note="Copy these from your most recent bill. Use prices including GST.">
+    <Block icon={CalendarDays} tone="chart-5" title="Billing period" note="Copy these from your most recent bill.">
       {!byDays ? (
         <div>
           <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2 text-center text-sm">
@@ -429,6 +429,23 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
       {Number.isFinite(total) && b.invoiceTotal !== null && b.invoiceTotal > 0 && (() => {
         const d = total - b.invoiceTotal; const pct = Math.abs(d) / b.invoiceTotal;
         if (pct < 0.03) return <p className="text-xs rounded-lg px-2.5 py-2 bg-emerald-500/20">✓ Consistent with your bill total (within 3%).</p>;
+        // about 10% short: the bill most likely adds GST as a separate line, so the prices entered are before GST
+        const ratio = b.invoiceTotal / total;
+        if (ratio > 1.07 && ratio < 1.13) {
+          const g = 1.1, t = b.tariff;
+          const addGst = () => up({
+            invoiceChoice: 'replicated',
+            tariff: { ...t, flat: t.flat * g, peak: t.peak * g, shoulder: t.shoulder * g, offpeak: t.offpeak * g, supply: t.supply * g },
+            ...(b.controlled ? { controlled: { ...b.controlled, rate: b.controlled.rate * g, supply: b.controlled.supply * g } } : {}),
+          });
+          return (
+            <div className="text-xs rounded-lg px-2.5 py-2 bg-amber-500/25 space-y-2">
+              <p>Your figures add up to ${total.toFixed(2)}, about 10% less than your bill total of ${b.invoiceTotal.toFixed(2)}. That usually means your bill adds GST as a separate line, so the prices you copied are before GST.</p>
+              <Button size="sm" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={addGst}>Add 10% GST to my prices</Button>
+              <p className="opacity-80">Usage and supply prices go up by 10%. Feed-in credits don’t attract GST, so they stay as entered.</p>
+            </div>
+          );
+        }
         const useInvoice = () => {
           const energy = b.invoiceTotal! - sum.supply - (sum.controlled?.cost ?? 0) + sum.credit;
           const f = sum.energy > 0 ? Math.max(0, energy) / sum.energy : 1;
