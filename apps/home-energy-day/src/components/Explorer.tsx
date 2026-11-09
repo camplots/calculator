@@ -13,7 +13,7 @@ import EnergyTally from './EnergyTally';
 import { cn } from '@project/components/lib/utils';
 import SystemControls from './SystemControls';
 import TariffControls from './TariffControls';
-import { Timeline, CostCard, FitCard, type BillParts } from './Panels';
+import { Timeline, CostCard, type BillParts } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
 import SolutionAlternatives from './SolutionAlternatives';
@@ -222,9 +222,8 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
-            <div className="grid md:grid-cols-2 gap-4 lg:gap-6">
+            <div>
               <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
-              <Section tone="chart-3" title="System fit" note="Some headroom gives better year-round coverage and less battery strain."><FitCard t={day} s={s} /></Section>
             </div>
             <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} />
             <PlanCard uplift={uplift} lead={lead} onUnlock={onUnlock} />
