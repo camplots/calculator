@@ -50,7 +50,7 @@ export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Ste
       <div className="mt-3 space-y-3">
         {rows.map((row) => (
           <div key={row.key} className="grid sm:grid-cols-[190px_1fr] gap-x-3 gap-y-1 items-start">
-            <p className="text-sm font-bold flex items-baseline justify-between sm:block"><span>{row.label}</span><span className="sm:block text-xs font-semibold tnum text-[#13204b]/70">{row.now.toFixed(1)} of {row.total.toFixed(1)} kWh</span></p>
+            <p className="text-sm font-bold flex items-baseline justify-between sm:block"><span>{row.label}</span><span className="sm:block text-xs font-semibold tnum text-[#13204b]/70">{row.total.toFixed(1)} kWh</span></p>
             <div className="min-h-[18px]"><Dots n={row.now} color={row.color} /></div>
           </div>
         ))}
