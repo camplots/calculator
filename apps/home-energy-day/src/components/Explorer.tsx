@@ -174,7 +174,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             </div>
           )}
           {!flow && <>
-          <div className={`relative max-w-[260px] w-full mx-auto lg:max-w-none ${show('live')}`}>
+          <div className={`relative max-w-[280px] w-full mx-auto lg:max-w-[420px] ${show('live')}`}>
             <Scene step={step} cap={s.cap} existingPv={s.existingPv} newPv={s.newPv} selected={part} onSelect={setPart} />
             <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur pl-1 pr-3 py-1 shadow">
               <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />

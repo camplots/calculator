@@ -100,7 +100,7 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
   const sunUp = h > 5.3 && h < 18.3;
   const p = (h - 5.3) / 13;
   const sunX = 30 + p * 300;
-  const sunY = 150 - Math.sin(Math.PI * p) * 120;
+  const sunY = 195 - Math.sin(Math.PI * p) * 90;
   const soc = step.socOld + step.socSun + step.socGrid;
   const pct = cap > 0 ? soc / cap : 0;
   const battOut = step.battSun + step.battOld + step.battGrid;
@@ -115,7 +115,7 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
   const [rx, ry, rw, rh] = ring[selected];
 
   return (
-    <svg viewBox="0 0 360 480" className="w-full h-auto rounded-2xl overflow-hidden select-none border-[3px] border-[#13204b] shadow-[5px_5px_0_#6fe0b0]" role="group" aria-label="Animated house with solar, battery and grid">
+    <svg viewBox="0 92 360 388" className="w-full h-auto rounded-2xl overflow-hidden select-none border-[3px] border-[#13204b] shadow-[5px_5px_0_#6fe0b0]" role="group" aria-label="Animated house with solar, battery and grid">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={top} style={{ transition: 'stop-color .6s' }} />
@@ -135,9 +135,9 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
       {night > 0.5 && (
         <g fill="white">
           {[[40, 40], [110, 70], [180, 30], [250, 60], [320, 35], [290, 110], [70, 120]].map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={1.3} opacity={0.8} />
+            <circle key={i} cx={x} cy={y + 75} r={1.3} opacity={0.8} />
           ))}
-          <circle cx={300} cy={70} r={13} fill="#f3efcf" />
+          <circle cx={300} cy={135} r={13} fill="#f3efcf" />
         </g>
       )}
       {/* distant hills */}
