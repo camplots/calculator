@@ -204,7 +204,7 @@ export default function App() {
   }, [entry]);
   // on a phone each part of the bill form gets its own heading, so the intro isn't repeated on every screen
   const PART_HEADINGS: Record<typeof screen, { title: string; note: string }> = {
-    solar: { title: 'Start with your current bill', note: 'First, tell us whether you have solar panels. Then we’ll go through your bill one part at a time.' },
+    solar: { title: 'Let’s start with an electricity bill', note: 'But first, do you have existing solar?' },
     period: { title: 'Your billing period', note: 'The dates your bill covers and its daily supply charge.' },
     usage: { title: 'Your usage', note: 'The kWh and price for each time bracket on your bill.' },
     controlled: { title: 'Controlled load', note: 'Only if your bill lists one, usually hot water on its own circuit.' },
