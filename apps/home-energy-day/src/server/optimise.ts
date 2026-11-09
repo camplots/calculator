@@ -1,4 +1,4 @@
-import { maxPv, SUN_HOURS, SEASONS, Settings, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from '../lib/sim';
+import { maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from '../lib/sim';
 import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
@@ -36,10 +36,15 @@ export function annual(s: Settings): Year {
   const w = 1 / SEASONS.length;
   for (const season of SEASONS) {
     const day = { ...s, sunHours: season.sun, season: season.key };
-    let steps = runDay(day, s.cap * 0.5);
-    for (let pass = 0; pass < 2; pass++) {
+    let start = s.cap * 0.3;
+    let steps: Step[] = [];
+    // Settle the overnight battery level for this season so results don't depend on an arbitrary starting charge.
+    for (let pass = 0; pass < 20; pass++) {
+      steps = runDay(day, start);
       const last = steps[STEPS - 1];
-      steps = runDay(day, last.socOld + last.socSun + last.socGrid);
+      const next = last.socOld + last.socSun + last.socGrid;
+      if (Math.abs(next - start) < 0.01) break;
+      start = next;
     }
     const t = totalsUpTo(steps, STEPS - 1, s.tariff);
     const self = t.load > 0 ? (t.load - t.gridHome - t.battGrid) / t.load : 0;
@@ -57,8 +62,8 @@ export function annual(s: Settings): Year {
 
 type Baselines = { y1: Year; y10: Year };
 
-const baseSettings = (h: Home, tariff: Tariff): Settings =>
-  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, gridCharge: false, inverter: 5, loadScale: h.loadScale, tariff });
+const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
+  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, tariff });
 
 /** Year-10 household: usage has grown, panels have worn, and batteries have faded. */
 function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Settings {
@@ -71,9 +76,10 @@ function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Set
   };
 }
 
-export function baselines(h: Home, prices: Prices, tariff = h.tariff): Baselines {
+export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false): Baselines {
   // today's arrangement: any controlled load stays on its own tariff, so that moving it to a timer counts as part of the saving
-  const b = baseSettings(h, withTimer(tariff, false));
+  // Keep the existing system's export limit aligned with the home's phase configuration.
+  const b = baseSettings(h, withTimer(tariff, false), threePhase);
   return { y1: annual(b), y10: annual(year10(h, prices, b, 1)) };
 }
 
@@ -134,7 +140,7 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
 /** `baseTariff`: the plan the savings are measured against (default: the same plan). Pass today's plan when the system runs on a
  *  different one, so the saving includes the switch. */
 export function evaluate(h: Home, prices: Prices, c: Config, tariff: Tariff, baseTariff: Tariff = tariff) {
-  const base = baselines(h, prices, baseTariff);
+  const base = baselines(h, prices, baseTariff, c.threePhase);
   const s: Settings = { ...baseSettings(h, tariff), ...c };
   return { o: project(h, prices, base, s, annual(s), costOf(h, prices, c)), baseline: base.y1 };
 }
@@ -151,7 +157,7 @@ const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
   const base = { ...baseSettings(h, h.tariff), exportLimit: threePhase ? 15 : 5, threePhase };
-  const bl = baselines(h, prices);
+  const bl = baselines(h, prices, h.tariff, threePhase);
   const night = nightUse(h);
   const exporting = h.existingPv > 0 && simulate({ ...base, cap: h.existingBatt }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
   // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
@@ -161,8 +167,9 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // a battery can't be installed without solar: with no existing solar, every battery comes with at least the minimum new system
   const pvNoBatt = [0, ...pvSizes(h.existingPv, prices, false)];
   const pvWithBatt = [...(h.existingPv > 0 ? [0] : []), ...pvSizes(h.existingPv, prices, true)];
-  // pass 1: year-one savings for every combination
-  const quick: { s: Settings; r: Year; upfront: number; score: number }[] = [];
+  // Evaluate every valid combination through the same full projection used to show its savings.
+  // A short-list based on year-one estimates can miss a system that wins after usage growth, price rises, wear and battery fade.
+  const all: Option[] = [];
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
     for (const newPv of cap > 0 ? pvWithBatt : pvNoBatt) {
@@ -170,19 +177,10 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       // already exporting: extra panels alone would mostly export at the low feed-in rate — only offer them with a battery
       if (exporting && newPv > 0 && cap === h.existingBatt) continue;
       const s = { ...base, newPv, cap, inverter, gridCharge };
-      const r = annual(s);
-      const upfront = costOf(h, prices, s);
-      quick.push({ s, r, upfront, score: (bl.y1.cost - r.cost) * 9.5 - upfront });
+      const r1 = annual(s);
+      all.push(project(h, prices, bl, s, r1, costOf(h, prices, s)));
     }
   }
-  // pass 2: full 10-year projection for the strongest candidates
-  quick.sort((a, b) => b.score - a.score);
-  const pick = [
-    ...quick.slice(0, 24),
-    ...[...quick].sort((a, b) => a.upfront / Math.max(1, bl.y1.cost - a.r.cost) - b.upfront / Math.max(1, bl.y1.cost - b.r.cost)).slice(0, 5),
-    ...[...quick].sort((a, b) => b.r.selfPct - a.r.selfPct || a.upfront - b.upfront).slice(0, 6),
-  ];
-  const all = [...new Set(pick)].map((q) => project(h, prices, bl, q.s, q.r, q.upfront));
   all.sort((a, b) => b.tenYear - a.tenYear || a.upfront - b.upfront);
   const top = all[0];
   // best overall: strongest 10-year return; among near-ties (within 2%) take the one with the smallest outlay

@@ -120,7 +120,7 @@ export default createEndpoint({
     const caps = [...new Set([0, ...bases.map(s => s.batteryKwh), ...(input.capacities ?? [])].map(r2))]
       .filter(k => k >= 0 && k <= 60).sort((x, y) => x - y);
 
-    const blCur = baselines(home, prices, tariff);
+    const blCur = baselines(home, prices, tariff, tp);
     const rowsFor = (newPv: number, plan: 'current' | 'tou') => caps
       // a battery needs solar: with no existing panels and no new ones there is nothing to fill it
       .filter(k => k === 0 || newPv > 0 || home.existingPv > 0)
