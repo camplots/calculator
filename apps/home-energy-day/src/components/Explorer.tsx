@@ -193,7 +193,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
               </div>
             )}
           </div>
-          <LiveStats step={step} t={sofar} cap={s.cap} part="self" />
+          <LiveStats step={step} t={sofar} cap={s.cap} part="self" tariff={s.tariff} />
           </div>
           <div className="w-[36%] max-w-[170px] shrink-0"><LiveStats step={step} t={sofar} cap={s.cap} vertical part="rest" /></div>
           </div>
