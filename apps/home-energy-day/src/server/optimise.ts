@@ -152,6 +152,11 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
   return { yearly: on.yearlySaving - off.yearlySaving, ten: on.tenYear - off.tenYear };
 }
 
+/** "Best overall" steps up to a bigger battery while it stays within this share of the best 10-year return… */
+export const BIGGER_BATTERY_MARGIN = 0.02;
+/** …and at least this share of the added capacity is cycled on an average day. */
+export const BIGGER_BATTERY_USE = 0.3;
+
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
@@ -183,8 +188,18 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   }
   all.sort((a, b) => b.tenYear - a.tenYear || a.upfront - b.upfront);
   const top = all[0];
-  // best overall: strongest 10-year return; among near-ties (within 2%) take the one with the smallest outlay
-  const best = all.filter((o) => o.tenYear >= top.tenYear - Math.abs(top.tenYear) * 0.02).sort((a, b) => a.upfront - b.upfront)[0];
+  // best overall: the strongest 10-year return. Then, because the battery rebate only comes around once, a battery that cycles less
+  // lasts longer, and extra capacity means more independence, step up to a bigger battery (same solar) while it stays within 2% of
+  // that return AND its extra capacity is really used (at least 30% of the added kWh cycled on an average day), so no capacity sits empty.
+  let best = top;
+  if (top.cap > h.existingBatt + 1e-6) {
+    const floor = top.tenYear - Math.abs(top.tenYear) * BIGGER_BATTERY_MARGIN;
+    const bigger = all.filter((o) => Math.abs(o.newPv - top.newPv) < 1e-6 && o.cap > top.cap + 1e-6 && o.gridCharge === top.gridCharge).sort((a, b) => a.cap - b.cap);
+    for (const o of bigger) {
+      if (o.tenYear < floor || o.battKwh - best.battKwh < BIGGER_BATTERY_USE * (o.cap - best.cap)) break;
+      best = o;
+    }
+  }
   const paying = all.filter((o) => o.yearlySaving > 0);
   const fastest = [...paying].sort((a, b) => a.payback - b.payback || a.upfront - b.upfront)[0] ?? best;
   // independence: the most self-powered option that still pays for itself within ten years (if any does), never with a smaller
