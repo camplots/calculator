@@ -2,27 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useUpload } from 'zitejs/upload';
 import { parseBill, ParseBillOutputType } from 'zitejs/api';
-import { Bill, DEFAULT_CONTROLLED } from '../lib/bill';
-import { SeasonKey } from '../lib/sim';
+import { Bill, DEFAULT_CONTROLLED, endFrom, seasonOfPeriod } from '../lib/bill';
 import { BillCheck, FigureKey, withFigure } from '../lib/billScan';
 
 type Fields = NonNullable<ParseBillOutputType['fields']>;
 
-const seasonOf = (iso?: string): SeasonKey | undefined => {
-  if (!iso) return;
-  const m = new Date(iso).getMonth();
-  if (isNaN(m)) return;
-  return m === 11 || m <= 1 ? 'summer' : m <= 4 ? 'autumn' : m <= 7 ? 'winter' : 'spring';
-};
-
 /** Fill the bill with whatever the bill-reading service found; anything it didn't find keeps its current value. */
 export function apply(b: Bill, f: Fields): Bill {
   const r = f.rates ?? {};
+  const days = f.days ?? b.days;
+  const startDate = f.startDate ?? null;
+  // solar exports on the bill answer "Do you have solar?" (only the system size is left to ask); none means we check with the visitor
+  const solar: Partial<Bill> = f.hasSolarExport === true ? { hasSolar: true, solarFromBill: 'found' }
+    : f.hasSolarExport === false ? { hasSolar: null, solarFromBill: 'none', exported: 0 } : {};
   return {
     ...b,
-    days: f.days ?? b.days,
-    season: seasonOf(f.startDate) ?? b.season,
+    days,
+    ...(startDate ? { startDate, endDate: endFrom(startDate, days) } : {}),
+    season: (startDate ? seasonOfPeriod(startDate, days) : undefined) ?? b.season,
     exported: f.exported ?? b.exported,
+    ...solar,
     invoiceTotal: f.invoiceTotal ?? b.invoiceTotal,
     use: { ...b.use, ...f.use },
     // a controlled load the bill has: whatever we read, with typical figures for anything we couldn't (the visitor is told to check); one it hasn't: cleared

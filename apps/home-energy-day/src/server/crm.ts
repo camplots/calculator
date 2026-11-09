@@ -134,7 +134,7 @@ export function buildLeadNotes(p: { bill: Bill; calib: Calibration; home: Home; 
       `- Controlled load: ${Math.round(bill.controlled.kWh)} kWh (${n1(bill.controlled.kWh / days)} kWh/day) @ ${bill.controlled.rate}c, plus ${bill.controlled.supply}c/day supply`,
       `- Controlled load choice in the planner: ${cur.tariff.controlled?.timer ? 'moved to a daytime timer to use solar (rate and supply charge stop; installer to confirm it is possible)' : 'left overnight on its own tariff'}`,
     ] : []),
-    bill.existingPv > 0 ? `- Existing solar ${n1(bill.existingPv)} kW · exported ${Math.round(bill.exported)} kWh @ ${t.feedIn}c/kWh` : '- No existing solar',
+    bill.existingPv > 0 ? `- Existing solar ${n1(bill.existingPv)} kW${bill.pvSizeEstimated ? ' (ESTIMATED: the visitor didn’t know their system size, so it was set to the smallest common size that could make their exports; confirm in the chat)' : ''} · exported ${Math.round(bill.exported)} kWh @ ${t.feedIn}c/kWh` : '- No existing solar',
     '',
     'ENERGY PROFILE (typical day, replicated from the bill)',
     `- Home uses ${n1(pc.load + clKwhDay)} kWh/day${clKwhDay > 0 ? ` (${n1(pc.load)} main meter + ${n1(clKwhDay)} controlled load)` : ''}: ${n1(pc.gridHome + clKwhDay)} from the grid${clKwhDay > 0 ? ' (including the controlled load)' : ''}, ${n1(pc.sunHome)} from existing solar; exports ${n1(pc.exportE)} kWh/day`,

@@ -4,14 +4,15 @@ import { toast } from 'sonner';
 import { Toaster } from '@project/components/ui/sonner';
 import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
-import BillForm from './components/BillForm';
+import BillForm, { SCREEN_TITLES, billScreens } from './components/BillForm';
+import { useIsMobile } from '@project/components/hooks/use-mobile';
 import UploadStart, { Marquee } from './components/UploadStart';
 import { UploadResult } from './components/BillUpload';
 import ProfileView from './components/ProfileView';
 import Recommend from './components/Recommend';
 import Explorer from './components/Explorer';
 import { PortalDialog, Lead } from './components/PortalPanel';
-import { Bill, Calibration, DEFAULT_BILL, billErrors, billLines, tariffOf } from './lib/bill';
+import { Bill, Calibration, START_BILL, billErrors, billErrorsBy, billLines, solidBill, tariffOf } from './lib/bill';
 import { useDebounce } from 'use-debounce';
 import { Loader2 } from 'lucide-react';
 import { Settings, Tariff, withTimer } from './lib/sim';
@@ -46,7 +47,9 @@ function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go:
 }
 
 export default function App() {
-  const [bill, setBill] = useState<Bill>(DEFAULT_BILL);
+  // `bill` is what the form shows (blank until entered); `solid` is the same bill with blanks as 0, for the sums and the server
+  const [bill, setBill] = useState<Bill>(START_BILL);
+  const solid = useMemo(() => solidBill(bill), [bill]);
   const [entry, setEntry] = useState<'upload' | 'manual'>('upload'); // how the bill figures are captured: upload first, typing them in only if chosen
   const [source, setSource] = useState<UploadResult | null>(null);
   const [visitedForm, setVisitedForm] = useState(false);
@@ -71,12 +74,12 @@ export default function App() {
     setCalib(null); setCalibFailed(false);
     if (billErrors(settledBill).length) return;
     let live = true;
-    calibrateBill({ bill: settledBill }).then((r) => { if (live) setCalib(r.calib); }).catch(() => { if (live) setCalibFailed(true); });
+    calibrateBill({ bill: solidBill(settledBill) }).then((r) => { if (live) setCalib(r.calib); }).catch(() => { if (live) setCalibFailed(true); });
     return () => { live = false; };
   }, [settledBill]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
-  const home = useMemo(() => calib && { existingPv: bill.existingPv, existingBatt: bill.existingBatt, loadScale: calib.loadScale, tariff: tariffOf(bill, clTimer) }, [calib, bill, clTimer]);
-  const total = billLines(bill).total;
+  const home = useMemo(() => calib && { existingPv: solid.existingPv, existingBatt: solid.existingBatt, loadScale: calib.loadScale, tariff: tariffOf(solid, clTimer) }, [calib, solid, clTimer]);
+  const total = billLines(solid).total;
   /** Move the controlled load to a daytime timer (or back): the systems being looked at follow the choice. */
   const setTimer = (on: boolean) => {
     setClTimer(on);
@@ -94,7 +97,7 @@ export default function App() {
     return () => cancelAnimationFrame(id);
   }, [stage]);
   // a system as the day explorer and the report want it: on the visitor's own plan, battery filled from their own panels
-  const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: bill.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
+  const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: solid.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
   const selectRecommendation = (pick: RecommendedPick) => {
     if (!home || !sim) return;
     const st = settingsFor(pick.o, sim.tariff);
@@ -102,7 +105,7 @@ export default function App() {
     toast.success('System loaded into the day explorer');
   };
   // everything saved with the visitor's Portal
-  const leadPayload = () => fetchLeadPayload({ bill, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
+  const leadPayload = () => fetchLeadPayload({ bill: solid, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
     setPrices(p);
     if (!chosen) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
@@ -121,22 +124,42 @@ export default function App() {
     setIntent('chat');
     setUnlockOpen(true);
   };
-  /** Forward button: if something still needs an answer, take the visitor to it and shake it, rather than sitting there greyed out. */
-  const next = () => {
-    if (errors.length > 0) {
-      const el = document.querySelector<HTMLElement>('[data-needs-answer]');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge');
-        window.setTimeout(() => el.classList.remove('nudge'), 700);
-      }
-      toast(errors[0]);
-      return;
+  /** Take the visitor to what still needs an answer and shake it, rather than sitting there greyed out. */
+  const nudge = (message: string) => {
+    const el = document.querySelector<HTMLElement>('[data-needs-answer]');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge');
+      window.setTimeout(() => el.classList.remove('nudge'), 700);
     }
+    toast(message);
+  };
+  /** Forward button: on to the next step once the bill is complete. */
+  const next = () => {
+    if (errors.length > 0) { nudge(errors[0]); return; }
     go(stage + 1);
   };
   const uploading = stage === 0 && entry === 'upload';
-  const toForm = (r: UploadResult | null) => { setSource(r); setEntry('manual'); setVisitedForm(true); };
+  // On a phone the bill form is one part per screen. The footer's Back / Next move between the parts, then on to the energy profile.
+  const isPhone = useIsMobile();
+  const screens = billScreens(bill);
+  const [screenIdx, setScreenIdx] = useState(0);
+  const wizard = isPhone && stage === 0 && !uploading;
+  const si = Math.min(screenIdx, screens.length - 1);
+  const screen = screens[si];
+  const screenErrors = screen === 'check' ? errors : billErrorsBy(bill)[screen];
+  const lastScreen = si === screens.length - 1;
+  const nextScreen = () => {
+    if (screenErrors.length > 0) { nudge(screenErrors[0]); return; }
+    setScreenIdx(si + 1);
+  };
+  useEffect(() => {
+    if (!wizard) return;
+    window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(id);
+  }, [si]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toForm = (r: UploadResult | null) => { setSource(r); setEntry('manual'); setVisitedForm(true); setScreenIdx(0); };
   useEffect(() => {
     window.scrollTo(0, 0);
     const id = requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -148,7 +171,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen relative isolate">
-      <Toaster />
+      <Toaster position="top-center" />
       <header className={cn('sticky top-0 z-30', uploading ? 'bg-[#ffc93c]' : 'bg-[#13204b] border-b-4 border-[#13204b] text-white')}>
         {uploading ? <Marquee /> : (
           <div className="max-w-6xl mx-auto px-4 py-2">
@@ -166,8 +189,14 @@ export default function App() {
           {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
         </div>
 
-        {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} />}
-        {stage === 1 && (calib ? <ProfileView b={bill} c={calib} />
+        {stage === 0 && wizard && (
+          <div className="mb-4" aria-label={`Part ${si + 1} of ${screens.length}: ${SCREEN_TITLES[screen]}`}>
+            <div className="flex gap-1">{screens.map((s, i) => <span key={s} className={cn('h-1.5 flex-1 rounded-full', i <= si ? 'bg-[#13204b]' : 'bg-[#13204b]/15')} />)}</div>
+            <p className="mt-1.5 text-xs font-bold uppercase tracking-wide text-[#13204b]/70">{si + 1} of {screens.length} · {SCREEN_TITLES[screen]}</p>
+          </div>
+        )}
+        {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} screen={wizard ? screen : undefined} />}
+        {stage === 1 && (calib ? <ProfileView b={solid} c={calib} />
           : calibFailed ? <p className="text-sm text-destructive py-10">Couldn’t replicate your energy profile. Please go back, check your figures and try again.</p>
           : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
         {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
@@ -180,7 +209,7 @@ export default function App() {
         )}
         {stage === 3 && sim && chosen && home && prices && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
-            billDaily={total / Math.max(1, bill.days)} onSchedule={() => scheduleChat()}
+            billDaily={total / Math.max(1, solid.days)} onSchedule={() => scheduleChat()}
             recommendations={recommendations} selectedPickKey={selectedPickKey} onSelectRecommendation={selectRecommendation}
             lead={lead} uplift={uplift} onUnlock={openPortal} />
         )}
@@ -190,11 +219,13 @@ export default function App() {
         {stage < 3 && (
           <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t-4 border-[#13204b] sm:border-0 bg-[#c9e8ff] sm:bg-transparent px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">
             <div className="flex items-center justify-between gap-3">
-              <Button variant="ghost" size="sm" className="sm:h-10 sm:px-4" onClick={() => go(stage - 1)} disabled={stage === 0}><ArrowLeft className="w-4 h-4 mr-1" />Back</Button>
-              {stage === 0 && (errors.length > 0
-                ? <p className="text-xs sm:text-sm font-bold text-[#b42318] text-right flex-1 line-clamp-2"><span className="uppercase tracking-wide">Still needed: </span>{errors[0]}</p>
-                : <p className="sm:hidden text-xs text-muted-foreground text-center flex-1 tnum">Bill <b className="text-foreground">${total.toFixed(2)}</b></p>)}
-              {stage < 2 && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
+              <Button variant="ghost" size="sm" className="sm:h-10 sm:px-4" onClick={() => (wizard && si > 0 ? setScreenIdx(si - 1) : go(stage - 1))} disabled={stage === 0 && !(wizard && si > 0)}><ArrowLeft className="w-4 h-4 mr-1" />Back</Button>
+              {stage === 0 && !wizard && errors.length > 0 && <p className="text-xs sm:text-sm font-bold text-[#b42318] text-right flex-1 line-clamp-2"><span className="uppercase tracking-wide">Still needed: </span>{errors[0]}</p>}
+              {stage === 0 && wizard && lastScreen && errors.length === 0 && <p className="text-xs text-muted-foreground text-center flex-1 tnum">Bill <b className="text-foreground">${total.toFixed(2)}</b></p>}
+              {stage === 0 && wizard && !lastScreen && (
+                <Button className={cn('btn-go', screenErrors.length > 0 && 'btn-wait')} aria-disabled={screenErrors.length > 0} onClick={nextScreen}>Next: {SCREEN_TITLES[screens[si + 1]]}<ArrowRight className="w-4 h-4 ml-1" /></Button>
+              )}
+              {stage < 2 && !(stage === 0 && wizard && !lastScreen) && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
             </div>
           </div>
         )}

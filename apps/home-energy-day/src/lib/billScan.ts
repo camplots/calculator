@@ -53,6 +53,8 @@ export const fieldsSchema = z.object({
   use: periodRate.optional(), // kWh
   exported: z.number().optional(),
   invoiceTotal: z.number().optional(),
+  /** Whether the bill shows solar exports (a feed-in line or credit) */
+  hasSolarExport: z.boolean().optional(),
   /** The controlled load: an object when the bill has one (any figure we couldn't find is left out), null when the bill has none. */
   controlled: z.object({ kWh: z.number(), rate: z.number(), supply: z.number() }).partial().nullable().optional(),
 });
@@ -298,6 +300,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
     ? { ...(num(value('use_cl')) !== undefined ? { kWh: num(value('use_cl'))! } : {}), ...(num(value('rate_cl')) !== undefined ? { rate: num(value('rate_cl'))! } : {}), ...(num(value('supply_cl')) !== undefined ? { supply: num(value('supply_cl'))! } : {}) }
     : m.has_controlled_load === false ? null : undefined;
   const fields: BillFields = {
+    hasSolarExport: m.has_solar_export === true,
     ...(controlled !== undefined ? { controlled } : {}),
     ...(days !== null && days > 0 ? { days: Math.round(days) } : {}),
     ...(startDate ? { startDate } : {}),
