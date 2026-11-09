@@ -7,6 +7,7 @@ import type { default as _CalibrateBillEp } from '../src/api/calibrateBill';
 import type { default as _ChatSlotsEp } from '../src/api/chatSlots';
 import type { default as _CheckEmailVerifiedEp } from '../src/api/checkEmailVerified';
 import type { default as _CompareSystemsEp } from '../src/api/compareSystems';
+import type { default as _CompleteStagedPortalEp } from '../src/api/completeStagedPortal';
 import type { default as _CreateLeadEp } from '../src/api/createLead';
 import type { default as _LeadPayloadEp } from '../src/api/leadPayload';
 import type { default as _ParseBillEp } from '../src/api/parseBill';
@@ -16,6 +17,7 @@ import type { default as _PortalReportEp } from '../src/api/portalReport';
 import type { default as _RecommendEp } from '../src/api/recommend';
 import type { default as _RefreshPortalInputsEp } from '../src/api/refreshPortalInputs';
 import type { default as _SendEmailCodeEp } from '../src/api/sendEmailCode';
+import type { default as _StagePortalEp } from '../src/api/stagePortal';
 import type { default as _TimerWorthEp } from '../src/api/timerWorth';
 import type { default as _VerifyEmailCodeEp } from '../src/api/verifyEmailCode';
 
@@ -43,6 +45,11 @@ type _CompareSystemsCfg = typeof _CompareSystemsEp;
 export type CompareSystemsInputType = NonNullable<_CompareSystemsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CompareSystemsCfg['execute']>[0]['input'];
 export type CompareSystemsOutputType = Awaited<ReturnType<_CompareSystemsCfg['execute']>>;
 export const compareSystems = createCaller<CompareSystemsInputType, CompareSystemsOutputType>('compareSystems');
+
+type _CompleteStagedPortalCfg = typeof _CompleteStagedPortalEp;
+export type CompleteStagedPortalInputType = NonNullable<_CompleteStagedPortalCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CompleteStagedPortalCfg['execute']>[0]['input'];
+export type CompleteStagedPortalOutputType = Awaited<ReturnType<_CompleteStagedPortalCfg['execute']>>;
+export const completeStagedPortal = createCaller<CompleteStagedPortalInputType, CompleteStagedPortalOutputType>('completeStagedPortal');
 
 type _CreateLeadCfg = typeof _CreateLeadEp;
 export type CreateLeadInputType = NonNullable<_CreateLeadCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CreateLeadCfg['execute']>[0]['input'];
@@ -89,6 +96,11 @@ export type SendEmailCodeInputType = NonNullable<_SendEmailCodeCfg['inputSchema'
 export type SendEmailCodeOutputType = Awaited<ReturnType<_SendEmailCodeCfg['execute']>>;
 export const sendEmailCode = createCaller<SendEmailCodeInputType, SendEmailCodeOutputType>('sendEmailCode');
 
+type _StagePortalCfg = typeof _StagePortalEp;
+export type StagePortalInputType = NonNullable<_StagePortalCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_StagePortalCfg['execute']>[0]['input'];
+export type StagePortalOutputType = Awaited<ReturnType<_StagePortalCfg['execute']>>;
+export const stagePortal = createCaller<StagePortalInputType, StagePortalOutputType>('stagePortal');
+
 type _TimerWorthCfg = typeof _TimerWorthEp;
 export type TimerWorthInputType = NonNullable<_TimerWorthCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_TimerWorthCfg['execute']>[0]['input'];
 export type TimerWorthOutputType = Awaited<ReturnType<_TimerWorthCfg['execute']>>;
@@ -106,6 +118,7 @@ export const api = {
   chatSlots,
   checkEmailVerified,
   compareSystems,
+  completeStagedPortal,
   createLead,
   leadPayload,
   parseBill,
@@ -115,6 +128,7 @@ export const api = {
   recommend,
   refreshPortalInputs,
   sendEmailCode,
+  stagePortal,
   timerWorth,
   verifyEmailCode,
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { CalendarPlus, Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
@@ -7,7 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Textarea } from '@project/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { bookChat, createLead, checkEmailVerified, CreateLeadInputType } from 'zitejs/api';
+import { bookChat, createLead, checkEmailVerified, completeStagedPortal, stagePortal, CreateLeadInputType, StagePortalInputType } from 'zitejs/api';
 import EmailVerify from './EmailVerify';
 import ChatTimePicker, { slotDay, slotShort, slotTime } from './ChatTimePicker';
 
@@ -40,7 +40,7 @@ type Step = 'time' | 'form' | 'verify' | 'saving' | 'booking';
  *    one go the lead and Portal are created and the chat is booked against that Portal. The last screen confirms the time and opens the Portal.
  *    A visitor who already has a Portal skips the details: pick a time, confirm, booked.
  */
-export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, intent = 'portal' }: {
+export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, plannerInputs, intent = 'portal' }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** What the visitor tapped to get here: unlock the Portal, or schedule a chat (which sets the Portal up as it books). */
@@ -49,6 +49,8 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
   lead: Lead | null;
   onLead: (l: Lead) => void;
   getPayload: () => Promise<{ notes: string; reportHtml: string; energy: CreateLeadInputType['energy']; solution: CreateLeadInputType['solution']; replayData: CreateLeadInputType['replayData'] }>;
+  /** The planner's own inputs, saved with the details while the email is checked so the button in the email can finish the Portal. */
+  plannerInputs: () => StagePortalInputType['planner'];
 }) {
   const [f, setF] = useState({ name: '', email: '', phone: '', address: '' });
   const [questions, setQuestions] = useState('');
@@ -140,9 +142,45 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
     setStep('verify');
   };
 
+  /** The proofs whose details were saved on the server for the button in the email to finish. */
+  const staged = useRef(new Set<string>());
+  const onProof = (proof: string) => {
+    if (lead) return; // the Portal already exists: nothing to stage
+    void stagePortal({
+      proof,
+      details: {
+        name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), address: f.address.trim() || undefined, consentText: CONSENT_TEXT,
+        ...(mode === 'chat' ? { scheduledChat: true, chatQuestions: questions.trim() || undefined, slot: slot ?? undefined } : {}),
+      },
+      planner: plannerInputs(),
+    }).then((r) => { if (r.ok) staged.current.add(proof); }).catch(() => { /* the tab can still save the Portal itself */ });
+  };
+
+  /** Finishes the staged Portal (or picks up the one the email button already finished). Falls back to saving it from here. */
+  const finishStaged = async (proof: string) => {
+    setStep('saving');
+    const started = Date.now();
+    for (;;) {
+      let r: Awaited<ReturnType<typeof completeStagedPortal>> | null = null;
+      try { r = await completeStagedPortal({ proof }); } catch { /* fall back below */ }
+      if (r?.status === 'done' && r.lead) {
+        const saved: Lead = { ...r.lead, name: f.name.trim(), email: f.email.trim(), ...(r.chatAt ? { chatAt: r.chatAt } : {}) };
+        onLead(saved);
+        if (!saved.replaySaved) toast.warning('Your Portal is ready, but we couldn’t save the Energy Day replay. Please contact us if it doesn’t appear.');
+        if (r.chatFailed) { setSlot(null); setSlotErr('Your Portal is ready, but that time couldn’t be booked, it may have just been taken. Please pick another.'); setStep('time'); }
+        else setStep(mode === 'chat' ? 'time' : 'form');
+        return;
+      }
+      if (r?.status === 'pending' && Date.now() - started < 90_000) { await new Promise((res) => setTimeout(res, 2000)); continue; }
+      break;
+    }
+    void save(proof);
+  };
+
   const onVerified = (proof: string) => {
     setVerified({ email: lead?.email ?? f.email.trim(), proof });
     if (lead) { if (slot) void doBook(lead, proof, slot); else setStep('time'); }
+    else if (staged.current.has(proof)) void finishStaged(proof);
     else void save(proof);
   };
 
@@ -215,7 +253,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
               <DialogTitle className="font-serif">One quick check</DialogTitle>
               <DialogDescription>We email you a 6-digit code and a button, so we know this address is really yours. Use whichever is easier.</DialogDescription>
             </DialogHeader>
-            <EmailVerify key={(lead?.email ?? f.email).trim().toLowerCase()} email={(lead?.email ?? f.email).trim()} onVerified={onVerified} onChangeEmail={() => setStep(resume())} />
+            <EmailVerify key={(lead?.email ?? f.email).trim().toLowerCase()} email={(lead?.email ?? f.email).trim()} onVerified={onVerified} onProof={onProof} onChangeEmail={() => setStep(resume())} />
           </>
         )}
 
@@ -263,9 +301,12 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, int
               </div>
               <Field id="le" label="Email" err={errs.email}><Input id="le" type="email" autoComplete="email" value={f.email} onChange={(e) => up({ email: e.target.value })} /></Field>
               {mode === 'chat' && <Field id="lq" label="Anything you’d like to cover? (optional)"><Textarea id="lq" rows={3} value={questions} onChange={(e) => setQuestions(e.target.value)} /></Field>}
-              <label className="flex gap-2.5 items-start text-xs text-muted-foreground leading-snug cursor-pointer">
-                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-                <span>{CONSENT_TEXT}</span>
+              <label className={`flex gap-3 items-start rounded-xl border-[3px] p-3 cursor-pointer select-none transition-colors ${agree ? 'border-[#13204b] bg-[#d9f5e1]' : touched ? 'border-destructive bg-white' : 'border-[#13204b]/40 bg-white hover:border-[#13204b]'}`}>
+                <input type="checkbox" className="peer sr-only" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+                <span aria-hidden className={`grid place-items-center w-8 h-8 shrink-0 rounded-lg border-[3px] border-[#13204b] peer-focus-visible:ring-2 peer-focus-visible:ring-[#13204b] peer-focus-visible:ring-offset-2 ${agree ? 'bg-emerald-500 text-white' : 'bg-white'}`}>
+                  {agree && <Check className="w-5 h-5" strokeWidth={3.5} />}
+                </span>
+                <span className="text-xs text-foreground/80 leading-snug"><b className="block text-sm text-foreground mb-0.5">{agree ? 'Thanks, you’ve agreed' : 'Tap to agree'}</b>{CONSENT_TEXT}</span>
               </label>
               {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
               <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Save my Report & open my Portal'}</Button>

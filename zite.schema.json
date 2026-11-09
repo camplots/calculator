@@ -154,6 +154,120 @@
           }
         }
       ]
+    },
+    {
+      "id": "t3ZzPxLgnAw",
+      "sdkName": "stagedPortals",
+      "name": "Staged Portals",
+      "primaryFieldId": "fp223PUKhwQ",
+      "fields": [
+        {
+          "id": "fp223PUKhwQ",
+          "sdkName": "proofHash",
+          "definition": {
+            "name": "Proof Hash",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f787hysm6im",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1tGNS7dnLU",
+          "sdkName": "proof",
+          "definition": {
+            "name": "Proof",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7J9LMeLYaY",
+          "sdkName": "payload",
+          "definition": {
+            "name": "Payload",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5ZTmkWSJ7o",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6s5M",
+                  "label": "Staged",
+                  "color": "purple"
+                },
+                {
+                  "value": "4jTq",
+                  "label": "Claimed",
+                  "color": "orange"
+                },
+                {
+                  "value": "vH9q",
+                  "label": "Done",
+                  "color": "blue"
+                },
+                {
+                  "value": "fCit",
+                  "label": "Failed",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f99YRSWtXS4",
+          "sdkName": "claimedAt",
+          "definition": {
+            "name": "Claimed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fsnGJPiL6WS",
+          "sdkName": "result",
+          "definition": {
+            "name": "Result",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9pfL155tt5",
+          "sdkName": "created",
+          "definition": {
+            "name": "Created",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
     }
   ]
 }

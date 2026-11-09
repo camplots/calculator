@@ -114,6 +114,33 @@ export type ChatRequestsRecordInput = {
   status: "New" | "Contacted" | "Booked" | "Closed" | string | null;
 };
 
+/** A record in the "Staged Portals" table, as it is read back. */
+export type StagedPortalsRecordType = {
+  id: string;
+  /** Primary field. "Proof Hash" */
+  proofHash?: string;
+  email?: string;
+  proof?: string;
+  payload?: string;
+  status?: "Staged" | "Claimed" | "Done" | "Failed" | string;
+  /** "Claimed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  claimedAt?: string;
+  result?: string;
+  /** Read-only. "Created". Auto-set when record was created (ISO 8601) */
+  created?: string;
+};
+
+/** What you may write when creating or updating a record in the "Staged Portals" table. */
+export type StagedPortalsRecordInput = {
+  proofHash: string | null;
+  email: string | null;
+  proof: string | null;
+  payload: string | null;
+  status: "Staged" | "Claimed" | "Done" | "Failed" | string | null;
+  claimedAt: string | Date | null;
+  result: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -125,6 +152,7 @@ export interface ZiteAuthUser {
 
 export const zite = {
   chatRequests: createTableClient<ChatRequestsRecordType, ChatRequestsRecordInput>('ChatRequests'), // "Chat Requests"
+  stagedPortals: createTableClient<StagedPortalsRecordType, StagedPortalsRecordInput>('StagedPortals'), // "Staged Portals"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

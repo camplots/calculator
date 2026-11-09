@@ -10,9 +10,11 @@ const POLL_MS = 3000;
  * the visitor can type the code here OR tap the button in the email (on any device), and this panel notices either one.
  * Calls onVerified with the proof the server then checks again before saving anything.
  */
-export default function EmailVerify({ email, onVerified, onChangeEmail }: {
+export default function EmailVerify({ email, onVerified, onChangeEmail, onProof }: {
   email: string;
   onVerified: (proof: string) => void;
+  /** Called once the email has gone out, with the proof it was sent under (so the details can be saved for the button in the email). */
+  onProof?: (proof: string) => void;
   onChangeEmail: () => void;
 }) {
   const [proof, setProof] = useState<string | null>(null);
@@ -25,6 +27,8 @@ export default function EmailVerify({ email, onVerified, onChangeEmail }: {
   const finished = useRef(false);
   const started = useRef(false);
 
+  const onProofRef = useRef(onProof);
+  onProofRef.current = onProof;
   const latest = useRef(onVerified);
   latest.current = onVerified;
   const finish = (p: string) => { if (finished.current) return; finished.current = true; latest.current(p); };
@@ -35,6 +39,7 @@ export default function EmailVerify({ email, onVerified, onChangeEmail }: {
     try {
       const r = await sendEmailCode({ email, proof: proofRef.current ?? undefined });
       if (r.ok && r.proof) {
+        if (proofRef.current !== r.proof) onProofRef.current?.(r.proof);
         proofRef.current = r.proof; setProof(r.proof); setPhase('waiting'); setCode('');
         setCool(r.retryInSeconds ?? 30);
       } else {

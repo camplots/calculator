@@ -105,7 +105,8 @@ export default function App() {
     toast.success('System loaded into the day explorer');
   };
   // everything saved with the visitor's Portal
-  const leadPayload = () => fetchLeadPayload({ bill: solid, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
+  const plannerInputs = () => ({ bill: solid, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
+  const leadPayload = () => fetchLeadPayload(plannerInputs());
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
     setPrices(p);
     if (!chosen) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
@@ -260,7 +261,7 @@ export default function App() {
             lead={lead} uplift={uplift} onUnlock={openPortal} />
         )}
 
-        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} lead={lead} onLead={setLead} getPayload={leadPayload} />}
+        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} lead={lead} onLead={setLead} getPayload={leadPayload} plannerInputs={plannerInputs} />}
 
         {stage < 3 && (
           <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t-4 border-[#13204b] sm:border-0 bg-[#c9e8ff] sm:bg-transparent px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">
