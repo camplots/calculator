@@ -30,14 +30,14 @@ const STAGES = [
 
 function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go: (i: number) => void }) {
   return (
-    <nav className="flex justify-center gap-1 sm:gap-2 overflow-x-auto py-1">
+    <nav className="flex justify-center gap-1 sm:gap-2 overflow-x-auto">
       {STAGES.map((s, i) => {
         const Icon = i < stage ? Check : s.icon;
         return (
           <button key={s.label} disabled={i > maxStage} onClick={() => go(i)}
-            className={cn('flex items-center gap-2 rounded-full border-2 pl-1 pr-3 py-1 text-xs sm:text-sm font-extrabold whitespace-nowrap transition disabled:opacity-40',
+            className={cn('flex items-center gap-2 rounded-full border-2 pl-0.5 pr-2.5 py-0.5 text-xs sm:text-sm font-extrabold whitespace-nowrap transition disabled:opacity-40',
               i === stage ? 'bg-[#ffc93c] text-[#13204b] border-[#ffc93c]' : 'border-white/25 text-white/80 hover:bg-white/10')}>
-            <span className={cn('grid place-items-center w-6 h-6 rounded-full border-2 border-[#13204b]', i === stage ? 'bg-white text-[#13204b]' : i < stage ? 'bg-[#6fe0b0] text-[#13204b]' : 'bg-white/90 text-[#13204b]')}><Icon className="w-3.5 h-3.5" /></span>
+            <span className={cn('grid place-items-center w-5 h-5 rounded-full border-2 border-[#13204b]', i === stage ? 'bg-white text-[#13204b]' : i < stage ? 'bg-[#6fe0b0] text-[#13204b]' : 'bg-white/90 text-[#13204b]')}><Icon className="w-3 h-3" /></span>
             <span className={i === stage ? '' : 'hidden sm:inline'}>{s.label}</span>
           </button>
         );
@@ -219,9 +219,9 @@ export default function App() {
   return (
     <div className="min-h-screen relative isolate">
       <Toaster position="top-center" />
-      <header className={cn('sticky top-0 z-30', uploading ? 'bg-[#ffc93c]' : 'bg-[#13204b] border-b-4 border-[#13204b] text-white')}>
+      <header className={cn('sticky top-0 z-30', uploading ? 'bg-[#ffc93c]' : 'bg-[#13204b] text-white')}>
         {uploading ? <Marquee /> : (
-          <div className="max-w-6xl mx-auto px-4 py-2">
+          <div className="max-w-6xl mx-auto px-4 py-1.5">
             <Stepper stage={stage} maxStage={errors.length ? Math.min(maxStage, 0) : maxStage} go={go} />
           </div>
         )}
@@ -230,10 +230,10 @@ export default function App() {
       {uploading && <UploadStart b={bill} set={setBill} onResult={(r) => toForm(r)} onManual={() => toForm(null)} onBack={visitedForm ? () => setEntry('manual') : undefined} />}
 
       {!uploading && <main className={cn('max-w-6xl mx-auto px-4', stage < 3 && 'pb-24 sm:pb-0')}>
-        <div className="pt-5 pb-4 sm:pt-8 sm:pb-6 lg:pt-12 lg:pb-8">
-          <span className="nb-pill bg-[#ffc93c]">Step {stage + 1} of {STAGES.length} · Brisbane solar + battery</span>
-          <h1 className="font-serif h-3d text-3xl md:text-6xl mt-3 text-[#13204b]">{cur.title}</h1>
-          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-2.5 sm:mt-3', !showNote && !wizard && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
+        <div className="pt-3 pb-3 sm:pt-6 sm:pb-5 lg:pt-8 lg:pb-6">
+          <span className="nb-pill bg-[#ffc93c] text-[11px] sm:text-xs">Step {stage + 1} of {STAGES.length} · Brisbane solar + battery</span>
+          <h1 className="font-serif h-3d text-2xl sm:text-4xl md:text-5xl mt-2 text-[#13204b]">{cur.title}</h1>
+          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-1.5 sm:mt-2', !showNote && !wizard && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
         </div>
 
         {stage === 0 && wizard && (
