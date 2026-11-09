@@ -1,7 +1,7 @@
 import { Tabs, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Tariff, windowOf } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
-import SliderField, { StepperField } from './NumberField';
+import SliderField, { StepperField, NumberBox } from './NumberField';
 import RateClock, { hoursText } from './RateClock';
 
 const RANGES: Record<string, [number, number]> = { 'c/kWh': [80, 0.5], 'c/day': [300, 1], '$/kW': [3000, 50], '$/kWh': [2000, 25], '%/yr': [10, 0.5], W: [700, 5] };
@@ -9,7 +9,14 @@ const RANGES: Record<string, [number, number]> = { 'c/kWh': [80, 0.5], 'c/day': 
 export function Rate({ label, value, onChange, unit = 'c/kWh', min, max, step, hint, boxes }: { label: string; value: number; onChange: (v: number) => void; unit?: string; min?: number; max?: number; step?: number; hint?: React.ReactNode; boxes?: boolean }) {
   const [m, s] = RANGES[unit] ?? [100, 1];
   // boxes: a typed figure with − / + (the bill form), rather than a slider
-  if (boxes) return <StepperField label={label} value={value} onChange={onChange} unit={unit} min={0} max={max ?? m * 2} step={step ?? (unit === 'c/kWh' ? 1 : s)} help={hint} placeholder={unit === 'c/day' ? '' : undefined} />;
+  if (boxes && unit === 'c/day') return (
+    <div className="space-y-1.5">
+      <label htmlFor="rate-supply" className="block text-sm font-semibold text-foreground leading-tight">{label}</label>
+      <div className="flex w-full max-w-[9rem]"><NumberBox id="rate-supply" value={value} unit={unit} max={max ?? m * 2} blank placeholder="" onChange={onChange} className="flex-1 w-auto" /></div>
+      {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+    </div>
+  );
+  if (boxes) return <StepperField label={label} value={value} onChange={onChange} unit={unit} min={0} max={max ?? m * 2} step={step ?? (unit === 'c/kWh' ? 1 : s)} help={hint} />;
   return <SliderField label={label} value={value} onChange={onChange} unit={unit} min={min} max={max ?? m} step={step ?? s} hint={hint} />;
 }
 
