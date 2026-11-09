@@ -64,7 +64,12 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
     <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] p-4 sm:p-5 shadow-[4px_4px_0_#13204b] space-y-2 text-center flex flex-col items-center">
       <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
       <h3 className="font-serif text-2xl leading-tight">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
-      <p className="text-sm leading-snug">These figures use your current plan. Some retailers have plans built for batteries: wholesale-price plans, and plans that pay well when your battery sends power back to the grid (bi-directional). On the right one, the same system can save noticeably more.</p>
+      <div className="space-y-2 text-sm leading-snug max-w-2xl">
+        <p>The savings calculation above uses your current plan, but with a battery in place there are a number of electricity plans far more advantageous that typically can not be accessed without a battery.</p>
+        <p>Wholesale plans can allow you to take advantage of opportunities to sell energy to the grid, on occasion achieving very high prices for export. There is also the option to choose a plan which allows “bi-directional” charging, effectively allowing your battery to charge from the grid during the 3-hour window of free electricity, or when cost is minimal on a wholesale plan.</p>
+        <p>Factoring the most suitable plan into calculations can not only improve savings and ROI but can also impact the recommended capacity of any solar forming part of the solution, as charging the battery from the grid alleviates the requirement for production to cover all facets.</p>
+        <p className="font-bold">Schedule a 15-min chat to discuss this aspect, and unlock greater resolution and accuracy with respect to the solution recommendation.</p>
+      </div>
     </div>
   );
 }
