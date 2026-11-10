@@ -47,9 +47,7 @@ export const THREE_PHASE_CAP = 24;
 /** Inverter for a battery size: 10 kW on single-phase; 3-phase steps up to 20 kW above 24 kWh. */
 export const inverterFor = (cap: number, threePhase: boolean) => (cap <= 0 ? 5 : threePhase && cap > THREE_PHASE_CAP + 1e-6 ? 20 : 10);
 /** Panel size in kW. */
-/** Panels are always 475 W, whatever a caller passes in. */
-export const PANEL_W = 475;
-export const panelKw = (_p?: { panelW?: number }) => PANEL_W / 1000;
+export const panelKw = (p: { panelW: number }) => Math.max(0.1, p.panelW / 1000);
 /** Typical warranty: at least 70% of capacity after 10 years. */
 export const WARRANTY_HEALTH = 0.7;
 export const fmtKw = (v: number) => `${+v.toFixed(2)}`;
