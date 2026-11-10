@@ -1,4 +1,4 @@
-import { maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, STEPS, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from '../lib/sim';
+import { maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from '../lib/sim';
 import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
@@ -48,12 +48,12 @@ export function annual(s: Settings): Year {
     // Settle the overnight battery level for this season so results don't depend on an arbitrary starting charge.
     for (let pass = 0; pass < 20; pass++) {
       steps = runDay(day, start);
-      const last = steps[STEPS - 1];
+      const last = steps[steps.length - 1];
       const next = last.socOld + last.socSun + last.socGrid;
       if (Math.abs(next - start) < 0.01) break;
       start = next;
     }
-    const t = totalsUpTo(steps, STEPS - 1, s.tariff);
+    const t = totalsUpTo(steps, steps.length - 1, s.tariff);
     const self = t.load > 0 ? (t.load - t.gridHome - t.battGrid) / t.load : 0;
     y.cost += netCost(t) * 365 * w;
     y.selfPct += self * 100 * w;
@@ -184,7 +184,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       if (newPv === 0 && cap === h.existingBatt) continue;
       // already exporting: extra panels alone would mostly export at the low feed-in rate — only offer them with a battery
       if (exporting && newPv > 0 && cap === h.existingBatt) continue;
-      const s = { ...base, newPv, cap, inverter, gridCharge };
+      // quick first pass in 30-minute blocks to rank every combination; the systems picked are re-run in 3-minute blocks below
+      const s = { ...base, newPv, cap, inverter, gridCharge, coarse: true };
       const r1 = annual(s);
       all.push(project(h, prices, bl, s, r1, costOf(h, prices, s)));
     }
@@ -237,8 +238,20 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.blurb = 'One system leads on more than one measure.';
     } else picks.push({ ...p, keys: [p.key] });
   }
-  const savings = [...all].sort((a, b) => b.yearlySaving - a.yearlySaving || a.upfront - b.upfront)[0] ?? best;
-  return { best, baseline: bl.y1, picks, night, goals: { savings, independence, payback: fastest, roi: best } };
+  const savingsQuick = [...all].sort((a, b) => b.yearlySaving - a.yearlySaving || a.upfront - b.upfront)[0] ?? best;
+  // re-run every system we show at full 3-minute resolution, so all displayed figures come from the detailed model
+  const refined = new Map<Option, Option>();
+  const fine = (o: Option) => {
+    let r = refined.get(o);
+    if (!r) {
+      const s: Settings = { ...base, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge };
+      r = project(h, prices, bl, s, annual(s), o.upfront);
+      refined.set(o, r);
+    }
+    return r;
+  };
+  for (const p of picks) p.o = fine(p.o);
+  return { best: fine(best), baseline: bl.y1, picks, night, goals: { savings: fine(savingsQuick), independence: fine(independence), payback: fine(fastest), roi: fine(best) } };
 }
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */

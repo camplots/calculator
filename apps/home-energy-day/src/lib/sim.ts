@@ -1,6 +1,7 @@
 import { sunShare, ShapeKey, productionHours } from './sunShape';
 
 export const STEPS = 480; // 3-minute steps
+const FULL_STEPS = STEPS;
 export const DT = 24 / STEPS;
 export const MAX_PV = 13.3; // largest total array (existing + new) when there is no battery
 export const MAX_PV_BATT = 15; // largest total array when a battery is part of the system
@@ -68,13 +69,13 @@ export function clWindow(t: Tariff): { from: number; to: number; kw: number } | 
   return { from: CL_CENTRE - hours / 2, to: CL_CENTRE + hours / 2, kw: c.kWhPerDay / hours };
 }
 
-/** Average kW the controlled load draws on the main supply in the 30-minute step starting at `hour`: zero unless it is on a daytime timer. */
-export function clKwAt(t: Tariff, hour: number) {
+/** Average kW the controlled load draws on the main supply in the step starting at `hour`: zero unless it is on a daytime timer. */
+export function clKwAt(t: Tariff, hour: number, dt = DT) {
   if (!t.controlled?.timer) return 0;
   const w = clWindow(t);
   if (!w) return 0;
-  const overlap = Math.min(hour + DT, w.to) - Math.max(hour, w.from);
-  return overlap > 0 ? (w.kw * overlap) / DT : 0;
+  const overlap = Math.min(hour + dt, w.to) - Math.max(hour, w.from);
+  return overlap > 0 ? (w.kw * overlap) / dt : 0;
 }
 
 export const DEFAULT_WINDOW = { start: 11, end: 14 };
@@ -114,6 +115,8 @@ export type Settings = {
   season?: SeasonKey; // which season's day shape to use (when the solar arrives); omitted = an average day of the year
   tariff: Tariff;
   exportLimit?: number; // kW — 5 kW on single-phase homes
+  /** Internal: run in 30-minute blocks instead of 3-minute ones (only for the optimiser's quick first ranking pass). */
+  coarse?: boolean;
   threePhase?: boolean; // 3-phase supply: batteries over 24 kWh step up to a 20 kW inverter, and the export limit is higher
 };
 
@@ -168,7 +171,7 @@ function importCents(t: Tariff, hour: number, kWh: number, acc: { used: number }
 }
 
 /** Solar output (kW) in step `i`: the array's kWh for the day (size × kWh per kW) spread by the season's day shape. */
-function solarAt(i: number, pv: number, sunHours: number, season?: SeasonKey) {
+function solarAt(i: number, pv: number, sunHours: number, season: SeasonKey | undefined, DT: number) {
   return (pv * sunHours * sunShare(season as ShapeKey | undefined, i * DT, (i + 1) * DT)) / DT;
 }
 
@@ -192,6 +195,8 @@ export function scaleAt(sc: number[] | undefined, h: number) {
 const loadFor = (s: Settings, h: number) => loadAt(h) * scaleAt(s.loadScale, h);
 
 function runDay(s: Settings, startOld: number) {
+  const STEPS = s.coarse ? 48 : FULL_STEPS;
+  const DT = 24 / STEPS;
   const pvSize = s.existingPv + s.newPv;
   const sunHours = s.sunHours ?? SUN_HOURS;
   let old = startOld, sun = 0, grid = 0;
@@ -200,8 +205,8 @@ function runDay(s: Settings, startOld: number) {
   const acCap = s.cap > 0 ? Math.max(INVERTER_AC_KW, s.inverter) : INVERTER_AC_KW;
   for (let i = 0; i < STEPS; i++) {
     const hour = (i * 24) / STEPS;
-    const made = solarAt(i, pvSize, sunHours, s.season);
-    const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour); // + the controlled load, when it's on a daytime timer
+    const made = solarAt(i, pvSize, sunHours, s.season, DT);
+    const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour, DT); // + the controlled load, when it's on a daytime timer
     // the inverter passes at most acCap kW to the home and grid; anything above it can only go into a battery (as DC)
     const ac = Math.min(made, acCap);
     let dcExtra = made - ac;
@@ -253,7 +258,8 @@ export function simulate(s: Settings): Step[] {
   // warm up until the overnight battery level settles, so a bigger battery isn't credited/penalised by its starting charge
   let start = s.cap * 0.3;
   for (let i = 0; i < 4; i++) {
-    const last = runDay(s, start)[STEPS - 1];
+    const day = runDay(s, start);
+    const last = day[day.length - 1];
     const next = last.socOld + last.socSun + last.socGrid;
     if (Math.abs(next - start) < 0.01) break;
     start = next;
@@ -276,6 +282,7 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
     chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0, clCost: 0,
     byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
   };
+  const DT = 24 / steps.length; // 3-minute blocks, or 30-minute ones from the optimiser's quick pass
   const n = Math.min(idx + 1, steps.length);
   const bought = { used: 0 }, noSolar = { used: 0 }; // window imports share a daily cap (home + battery top-ups)
   for (let i = 0; i < n; i++) {
