@@ -499,9 +499,10 @@ export const SCREEN_TITLES: Record<BillScreen, string> = { solar: 'Solar', perio
  * The bill form. On a phone (`screen` set) it shows one part at a time; on larger screens every part, with the running total beside them.
  * Solar comes first, because the answer decides whether the export and system questions are needed at all.
  */
-export default function BillForm({ b, set, source, onUploadAgain, screen }: { b: Bill; set: (b: Bill) => void; source: UploadResult | null; onUploadAgain: () => void; screen?: BillScreen }) {
-  const up = (p: Partial<Bill>) => set({ ...b, ...p });
-  const upT = (p: Partial<Tariff>) => up({ tariff: { ...b.tariff, ...p } });
+export default function BillForm({ b, set, source, onUploadAgain, screen }: { b: Bill; set: React.Dispatch<React.SetStateAction<Bill>>; source: UploadResult | null; onUploadAgain: () => void; screen?: BillScreen }) {
+  // functional updates so a late change from one field never overwrites an answer given since (e.g. the solar question)
+  const up = (p: Partial<Bill>) => set((prev) => ({ ...prev, ...p }));
+  const upT = (p: Partial<Tariff>) => set((prev) => ({ ...prev, tariff: { ...prev.tariff, ...p } }));
   const show = (s: BillScreen) => !screen || screen === s;
   const parts = (
     <div className="space-y-4">
