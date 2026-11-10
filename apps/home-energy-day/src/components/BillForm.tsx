@@ -413,13 +413,14 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
         <div className="text-center">
           <p className="text-[10px] uppercase tracking-wide opacity-70">Total for {days} days</p>
           <p className="font-bold text-4xl tnum">{money(total)}</p>
+          <p className="text-sm opacity-90 tnum mt-1">{Math.round(sum.kWh + (sum.controlled?.kWh ?? 0)).toLocaleString()} kWh used{sum.credit > 0 && has(b.exported) ? ` · ${Math.round(b.exported).toLocaleString()} kWh exported` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-center tnum">
           {([['Per quarter', (total / days) * 91.25], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
             <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] uppercase tracking-wide opacity-70">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
           ))}
         </div>
-        <p className="font-semibold text-center pt-1">Does this look correct?</p>
+        <p className="font-semibold text-center pt-1">Does this match your bill?</p>
         <div className="grid grid-cols-2 gap-2">
           <Button size="sm" variant={answer === 'yes' ? 'secondary' : 'outline'} className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'yes'} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}>Yes, looks right</Button>
           <Button size="sm" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'no'} onClick={() => setAnswer('no')}>No, let me check</Button>
