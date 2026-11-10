@@ -29,7 +29,7 @@ export default function SolutionAlternatives({ picks, selectedKey, onSelect }: {
         <p className="text-sm text-muted-foreground">The system running above is shown below. Pick another to see its day and savings instead.</p>
       </div>
       <Select value={current ? selectedKey : undefined} onValueChange={(k) => { const p = picks.find((x) => keyOf(x) === k); if (p) onSelect(p); }}>
-        <SelectTrigger className="h-auto min-h-14 border-2 border-[#13204b] py-2 text-left">
+        <SelectTrigger className="h-auto min-h-14 border-2 border-[#13204b] py-2 text-center [&>span]:flex-1 [&>span]:text-center [&>span]:justify-center">
           <SelectValue placeholder="Your own tweaked system — choose a recommended one" />
         </SelectTrigger>
         <SelectContent>

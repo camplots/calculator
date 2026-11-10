@@ -221,7 +221,11 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             {momentsOpen && <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />}
             {momentsOpen ? (
-              <button type="button" onClick={() => setMomentsOpen(false)} className="mt-1 text-xs font-semibold text-muted-foreground hover:underline">Hide moments ▴</button>
+              <button type="button" onClick={() => setMomentsOpen(false)} aria-expanded
+                className="mt-2 w-full flex items-center justify-between gap-3 rounded-xl border-[3px] border-[#13204b] bg-[#ffc93c] shadow-[4px_4px_0_#13204b] px-4 py-2.5 text-left text-base font-extrabold text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#13204b] transition-transform">
+                <span>Hide moments</span>
+                <span className="grid place-items-center w-8 h-8 rounded-full bg-white border-2 border-[#13204b] text-lg leading-none">▴</span>
+              </button>
             ) : (
               <button type="button" onClick={() => setMomentsOpen(true)} aria-expanded={false}
                 className="mt-1 w-full flex items-center justify-between gap-3 rounded-xl border-[3px] border-[#13204b] bg-[#ffc93c] shadow-[4px_4px_0_#13204b] px-4 py-3 text-left text-base font-extrabold text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#13204b] transition-transform">
