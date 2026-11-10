@@ -20,7 +20,7 @@ export default function UnlockReport({ onUnlock, portalUrl }: { onUnlock: () => 
         ) : (
           <Button className="btn-go w-full sm:w-auto" onClick={onUnlock}>Unlock Full Report<ArrowRight className="ml-1.5 h-4 w-4" /></Button>
         )}
-        <Button variant="outline" className="w-full border-2 border-[#13204b] bg-white sm:w-auto" onClick={() => setOpen(true)}>
+        <Button variant="outline" className="w-full border-2 border-[#13204b] bg-white sm:w-auto" onClick={() => { if (window.innerWidth < 768) window.open(SAMPLE_URL, '_blank', 'noopener'); else setOpen(true); }}>
           <FileText className="mr-1.5 h-4 w-4" />See example report
         </Button>
       </div>
