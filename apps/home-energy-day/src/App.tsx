@@ -24,7 +24,7 @@ document.title = 'Watts Better — solar & battery planner';
 const STAGES = [
   { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Tell us whether you have solar, then copy the figures from your bill. We add them up so you can check them against your bill.' },
   { icon: LineChart, label: 'Your Energy Profile', title: 'Your Energy Profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
-  { icon: Sparkles, label: 'Best upgrade', title: 'Your top performing solutions', note: '' },
+  { icon: Sparkles, label: 'Explore solutions', title: 'Your top performing solutions', note: '' },
   { icon: Sun, label: 'Explore a day', title: 'Your Proposed System' },
 ];
 
@@ -276,7 +276,7 @@ export default function App() {
               {stage === 0 && wizard && !lastScreen && (
                 <Button className={cn('btn-go', screenErrors.length > 0 && 'btn-wait')} aria-disabled={screenErrors.length > 0} onClick={nextScreen}>Next: {SCREEN_TITLES[screens[si + 1]]}<ArrowRight className="w-4 h-4 ml-1" /></Button>
               )}
-              {stage < 2 && !(stage === 0 && wizard && !lastScreen) && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Best upgrade'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Find my best upgrade'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
+              {stage < 2 && !(stage === 0 && wizard && !lastScreen) && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Explore solutions'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Explore solutions'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
             </div>
           </div>
         )}
