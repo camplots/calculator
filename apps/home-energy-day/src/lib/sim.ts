@@ -1,6 +1,6 @@
 import { sunShare, ShapeKey, productionHours } from './sunShape';
 
-export const STEPS = 48; // 30-minute steps
+export const STEPS = 480; // 3-minute steps
 export const DT = 24 / STEPS;
 export const MAX_PV = 13.3; // largest total array (existing + new) when there is no battery
 export const MAX_PV_BATT = 15; // largest total array when a battery is part of the system
@@ -199,7 +199,7 @@ function runDay(s: Settings, startOld: number) {
   const rateE = s.inverter * DT;
   const acCap = s.cap > 0 ? Math.max(INVERTER_AC_KW, s.inverter) : INVERTER_AC_KW;
   for (let i = 0; i < STEPS; i++) {
-    const hour = i * DT;
+    const hour = (i * 24) / STEPS;
     const made = solarAt(i, pvSize, sunHours, s.season);
     const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour); // + the controlled load, when it's on a daytime timer
     // the inverter passes at most acCap kW to the home and grid; anything above it can only go into a battery (as DC)
@@ -311,7 +311,7 @@ export type Milestone = { hour: number; label: string; tone: 'sun' | 'battery' |
 
 /**
  * The day's key moments. With `season`, solar production starts and finishes at that season's typical times (to the minute),
- * rather than at the edge of a half-hour step.
+ * rather than at the edge of a 3-minute step.
  */
 export function milestones(steps: Step[], cap: number, t?: Tariff, season?: SeasonKey): Milestone[] {
   const m: Milestone[] = [];
@@ -321,45 +321,31 @@ export function milestones(steps: Step[], cap: number, t?: Tariff, season?: Seas
     m.push({ hour: timerWindow.to, label: 'Controlled load timer finishes', tone: 'sun' });
   }
   const soc = (s: Step) => s.socOld + s.socSun + s.socGrid;
-  const wrap = (h: number) => ((h % 24) + 24) % 24;
-  /** Steps are half-hour averages: place a crossing at the minute it happens, between the two steps' midpoints, not at the step edge. */
-  const cross = (i: number, f: (s: Step) => number, thr: number) => {
-    if (i <= 0) return steps[i].hour;
-    const a = f(steps[i - 1]), b = f(steps[i]);
-    const frac = b === a ? 1 : Math.min(1, Math.max(0, (thr - a) / (b - a)));
-    return wrap(steps[i - 1].hour + DT / 2 + frac * DT);
-  };
-  /** Battery level is the level at a step's end: interpolate within the step itself. */
-  const levelAt = (i: number, thr: number) => {
-    const a = i > 0 ? soc(steps[i - 1]) : soc(steps[i]), b = soc(steps[i]);
-    const frac = b === a ? 1 : Math.min(1, Math.max(0, (thr - a) / (b - a)));
-    return wrap(steps[i].hour + frac * DT);
-  };
   const first = steps.findIndex((s) => s.pv > 0.05);
   const lastIdx = steps.length - 1 - [...steps].reverse().findIndex((s) => s.pv > 0.05);
   const prod = first >= 0 ? productionHours(season) : null;
   if (first >= 0) m.push({ hour: prod ? prod.start : steps[first].hour, label: 'Solar production starts', tone: 'sun' });
   const cover = steps.findIndex((s) => s.pv >= s.load && s.load > 0);
-  if (cover >= 0) m.push({ hour: cross(cover, (x) => x.pv - x.load, 0), label: 'Solar covers the whole home', tone: 'sun' });
+  if (cover >= 0) m.push({ hour: steps[cover].hour, label: 'Solar covers the whole home', tone: 'sun' });
   const exp = steps.findIndex((s) => s.exportKw > 0.05);
-  if (exp >= 0) m.push({ hour: cross(exp, (x) => x.exportKw, 0.05), label: 'Exporting to the grid begins', tone: 'grid' });
+  if (exp >= 0) m.push({ hour: steps[exp].hour, label: 'Exporting to the grid begins', tone: 'grid' });
   const cl = steps.findIndex((s) => s.curtailed > 0.05);
-  if (cl >= 0) m.push({ hour: cross(cl, (x) => x.curtailed, 0.05), label: 'Export limit hit — extra solar is spilled', tone: 'grid' });
+  if (cl >= 0) m.push({ hour: steps[cl].hour, label: 'Export limit hit — extra solar is spilled', tone: 'grid' });
   const gc = steps.findIndex((s) => s.chargeGrid > 0.05);
-  if (gc >= 0) m.push({ hour: cross(gc, (x) => x.chargeGrid, 0.05), label: 'Battery starts charging from the grid', tone: 'grid' });
+  if (gc >= 0) m.push({ hour: steps[gc].hour, label: 'Battery starts charging from the grid', tone: 'grid' });
   if (cap > 0) {
     const full = steps.findIndex((s) => soc(s) >= cap * 0.995);
     m.push(full >= 0
-      ? { hour: levelAt(full, cap * 0.995), label: 'Battery reaches full charge', tone: 'battery' }
+      ? { hour: steps[full].hour + DT, label: 'Battery reaches full charge', tone: 'battery' }
       : { hour: -1, label: 'Battery never reaches full today', tone: 'battery' });
   }
   if (lastIdx >= 0 && first >= 0) m.push({ hour: prod ? prod.end : steps[lastIdx].hour + DT, label: 'Solar production finishes', tone: 'sun' });
   const startDis = steps.findIndex((s, i) => i > (first < 0 ? 0 : first) && s.battSun + s.battOld + s.battGrid > 0.05 && s.pv < s.load);
-  if (startDis >= 0 && steps[startDis].hour > 12) m.push({ hour: cross(startDis, (x) => x.load - x.pv, 0), label: 'Battery takes over the evening load', tone: 'battery' });
+  if (startDis >= 0 && steps[startDis].hour > 12) m.push({ hour: steps[startDis].hour, label: 'Battery takes over the evening load', tone: 'battery' });
   if (cap > 0) {
     const empty = steps.findIndex((s, i) => i > 0 && soc(s) < 0.05 && soc(steps[i - 1]) >= 0.05);
     m.push(empty >= 0
-      ? { hour: levelAt(empty, 0.05), label: 'Battery fully depleted — grid takes over', tone: 'night' }
+      ? { hour: steps[empty].hour + DT, label: 'Battery fully depleted — grid takes over', tone: 'night' }
       : null as unknown as Milestone);
     if (empty < 0) {
       // the reading just before the day restarts at 7am: the battery's lowest point of the night

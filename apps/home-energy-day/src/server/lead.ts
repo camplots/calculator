@@ -59,7 +59,7 @@ export const leadInputSchema = z.object({
     chatQuestions: z.string().trim().max(1000).optional(),
     energy: energySchema.optional(),
     solution: solutionSchema.optional(),
-    /** The planner's 48 half-hour simulation steps and matching settings for the Portal's animated Energy Day replay. */
+    /** The planner's 480 three-minute simulation steps and matching settings for the Portal's animated Energy Day replay. */
     replayData: z.record(z.unknown()).optional(),
     reportHtml: z.string().max(400_000).optional(),
   });

@@ -412,7 +412,7 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
   const accent = (S: Sys) => (S.tag === 'B' ? C.blue : C.orange);
   const pk = panelKw(prices);
   const bands = t.mode === 'tou' ? t.hours : undefined;
-  const stepTicks = (s: { hour: number }) => (s.hour % 6 === 0 ? clock(s.hour) : '');
+  const stepTicks = (s: { hour: number }) => (Math.abs(s.hour - Math.round(s.hour)) < 1e-6 && Math.round(s.hour) % 6 === 0 ? clock(Math.round(s.hour)) : '');
 
   // ---------- building blocks ----------
   const cols = (l: string, r: string) => `<table class="cols"><tr><td class="l" style="width:50%">${l}</td><td class="r" style="width:50%">${r}</td></tr></table>`;

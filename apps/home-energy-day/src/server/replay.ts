@@ -12,7 +12,7 @@ export function buildPlannerReplay(settings: Settings) {
     version: 1,
     startHour: 7,
     durationHours: 24,
-    stepMinutes: 30,
+    stepMinutes: (24 * 60) / STEPS,
     settings,
     steps,
     totals: totalsUpTo(chronological, STEPS - 1, settings.tariff),

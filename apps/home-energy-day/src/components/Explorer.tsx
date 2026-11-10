@@ -104,7 +104,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
 }) {
   const [report, setReport] = useState(false);
   const tweaked = isTweaked(rec, s);
-  const START = 14; // 7:00 am
+  const START = Math.round(7 / DT); // 7:00 am
   const [idx, setIdx] = useState(START);
   const [playing, setPlaying] = useState(true);
   const [played, setPlayed] = useState(0); // steps advanced in this run
@@ -160,7 +160,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
     const id = setTimeout(() => {
       if (played < STEPS - 1) setIdx((i) => (i + 1) % STEPS);
       setPlayed((n) => n + 1);
-    }, 450);
+    }, (450 * 48) / STEPS); // the whole day still plays in about 22 seconds
     return () => clearTimeout(id);
   }, [playing, played, flow]);
 
