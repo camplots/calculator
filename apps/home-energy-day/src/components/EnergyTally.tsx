@@ -31,7 +31,7 @@ export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Ste
     const now = boundedElapsed >= 24 ? total : cumulative(boundedElapsed);
     const loss = (c: Record<LinkKey, number>) => (c.solarBatt + c.gridBatt) * (1 - BATT_EFF);
     const rows = [
-      ...LINKS.filter((link) => total[link.key] >= 0.5).map((link) => ({ key: link.key, label: link.label, color: link.color, now: now[link.key], total: total[link.key] })),
+      ...LINKS.filter((link) => link.key === 'gridHome' || total[link.key] >= 0.5).map((link) => ({ key: link.key, label: link.label, color: link.color, now: now[link.key], total: total[link.key] })),
       ...(hasBattery && loss(total) >= 0.5 ? [{ key: 'loss', label: 'Efficiency loss', color: '#cbd5e1', now: loss(now), total: loss(total) }] : []),
     ];
     return { rows };
