@@ -210,7 +210,7 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, onSeek, 
  * "24 hours in 90 seconds": the home as a hub with solar, grid (and battery) around it, one token for every kWh that moves,
  * a rate clock hand, the kW curves, and a running tally. Driven entirely by the modelled day (`steps`).
  */
-export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false, cap = 0, initialHour = 0, autoPlay = true, startHour = 0, jumpTo, onStep }: {
+export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false, cap = 0, initialHour = 0, autoPlay = true, startHour = 0, jumpTo, onStep, onPlayingChange }: {
   steps: Step[]; tariff: Tariff; hasSolar: boolean; hasBattery?: boolean; cap?: number; initialHour?: number; autoPlay?: boolean;
   /** Clock hour the first step starts at (the explorer's day runs 7am → 7am, so `steps` are passed rotated and this is 7). */
   startHour?: number;
@@ -218,6 +218,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   jumpTo?: { h: number; k: number };
   /** Called whenever the playhead moves into a different half-hour step. */
   onStep?: (i: number) => void;
+  onPlayingChange?: (playing: boolean, ended: boolean) => void;
 }) {
   // cumulative kWh along each flow at every half-hour boundary, so a token is born exactly when another whole kWh has moved
   const cum = useMemo(() => {
@@ -238,6 +239,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
 
   const reduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [playing, setPlaying] = useState(autoPlay && !reduced);
+  useEffect(() => { onPlayingChange?.(playing, !playing && sim.current.t >= 24); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [playing]);
   const [speed, setSpeed] = useState(1);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
