@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft } from 'lucide-react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, CalendarClock } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
@@ -254,6 +254,14 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
             <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} system={{ newPv: s.newPv, cap: s.cap }} />
             <PlanCard uplift={uplift} lead={lead} onUnlock={onUnlock} />
             <NextStep lead={lead} onUnlock={onUnlock} />
+            {!lead && (
+              <section className="rounded-2xl border-[3px] border-[#13204b] bg-white p-4 text-center shadow-[4px_4px_0_#ffc93c] sm:p-5">
+                <CalendarClock className="mx-auto h-7 w-7 text-[#13204b]" strokeWidth={2.5} />
+                <h2 className="mt-1 font-serif text-2xl font-bold text-[#13204b]">Schedule a 15-min chat</h2>
+                <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Pick a time that suits you. We’ll help you choose a battery brand, give you installer prices and answer your questions.</p>
+                <Button className="btn-go mt-3 w-full sm:w-auto" onClick={onSchedule}>Schedule 15-min Chat</Button>
+              </section>
+            )}
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
             <div className="flex flex-col items-center text-center gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
               <div>
