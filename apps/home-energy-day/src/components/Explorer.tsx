@@ -66,7 +66,7 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
       <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
       <details className="group w-full flex flex-col items-center">
         <summary className="list-none cursor-pointer flex flex-col items-center gap-2 [&::-webkit-details-marker]:hidden">
-          <h3 className="font-serif h-3d text-3xl sm:text-4xl leading-tight text-[#13204b]">{gain ? `The right plan could add about $${gain.toLocaleString()} a year` : 'The right plan matters as much as the battery'}</h3>
+          <h3 className="font-serif h-3d text-3xl sm:text-4xl leading-tight text-[#13204b]">{gain ? `The right plan could save an additional $${gain.toLocaleString()} per year` : 'The right plan matters as much as the battery'}</h3>
           <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-white px-3 py-1 text-xs font-extrabold text-[#13204b] shadow-[2px_2px_0_#13204b]">
             <span className="group-open:hidden">Find out why</span><span className="hidden group-open:inline">Hide</span>
             <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
