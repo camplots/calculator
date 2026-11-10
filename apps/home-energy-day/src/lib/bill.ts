@@ -74,7 +74,7 @@ export function solidBill(b: Bill): Bill {
     days: given(b.days) ? b.days : 91,
     exported: z(b.exported), existingPv: z(b.existingPv), existingBatt: z(b.existingBatt),
     use: { flat: z(b.use.flat), peak: z(b.use.peak), shoulder: z(b.use.shoulder), offpeak: z(b.use.offpeak) },
-    tariff: { ...b.tariff, flat: z(b.tariff.flat), peak: z(b.tariff.peak), shoulder: z(b.tariff.shoulder), offpeak: z(b.tariff.offpeak), feedIn: given(b.tariff.feedIn) ? b.tariff.feedIn : DEFAULT_FEED_IN, supply: z(b.tariff.supply) },
+    tariff: { ...b.tariff, flat: z(b.tariff.flat), peak: z(b.tariff.peak), shoulder: z(b.tariff.shoulder), offpeak: z(b.tariff.offpeak), feedIn: given(b.tariff.feedIn) && (b.tariff.feedIn > 0 || z(b.existingPv) > 0) ? b.tariff.feedIn : DEFAULT_FEED_IN, supply: z(b.tariff.supply) },
   };
 }
 

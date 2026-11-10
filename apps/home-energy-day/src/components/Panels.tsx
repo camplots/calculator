@@ -50,7 +50,7 @@ export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: num
     ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', 0, t.gridChargeCost] as [string, number, number]] : []),
     ['Daily supply charge', bill.supply, t.supplyCost],
     ...(hasCl ? [[cl === 'timer' ? 'Controlled load (now on a timer)' : 'Controlled load', bill.controlled, cl === 'overnight' ? t.clCost : 0] as [string, number, number]] : []),
-    ['Export credit', -bill.credit, -t.exportCredit],
+    [`Export credit (${kwh(t.exportE)} sent to grid)`, -bill.credit, -t.exportCredit],
   ];
   const good = saved >= 0;
   return (
