@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { CalendarPlus, Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
+import { Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -225,13 +225,11 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
           <>
             <DialogHeader>
               <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is ready, {first}</DialogTitle>
-              <DialogDescription>Your energy profile, figures and report are saved there. Next, choose your electricity plan and book a 15-min chat to choose a battery brand and get installer prices.{lead.emailSent ? ' We’ve also emailed you the link.' : ''}</DialogDescription>
+              <DialogDescription className="sr-only">Your Portal link</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {portalButton(true)}
-              {lead.chatAt
-                ? <p className="text-sm text-center"><b>Your 15-min Chat is booked</b> for {slotShort(lead.chatAt)}.</p>
-                : <Button type="button" variant="outline" onClick={() => { setMode('chat'); setStep('time'); }} className="w-full h-auto min-h-10 py-2.5 whitespace-normal rounded-full border-[3px] border-[#13204b] bg-white text-[#13204b] font-extrabold shadow-[3px_3px_0_#13204b] hover:bg-[#ffc93c] hover:text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"><CalendarPlus className="w-4 h-4 mr-1.5 shrink-0" />Prefer to chat sooner? Schedule a 15-min chat</Button>}
+              {lead.emailSent && <p className="text-sm text-center text-muted-foreground">(We’ve emailed you a link as well)</p>}
               <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </>
