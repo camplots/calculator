@@ -9,7 +9,7 @@ export function buildPlannerReplay(settings: Settings) {
   const steps = [...chronological.slice(startIndex), ...chronological.slice(0, startIndex)];
 
   return {
-    version: 1,
+    version: 2, // v2: 3-minute blocks (480 steps); v1 was 30-minute blocks (48 steps)
     startHour: 7,
     durationHours: 24,
     stepMinutes: (24 * 60) / STEPS,
