@@ -422,7 +422,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
         </div>
         <p className="font-semibold text-center pt-1">Does this match your bill?</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button size="sm" variant={answer === 'yes' ? 'secondary' : 'outline'} className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'yes'} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}>Yes, looks right</Button>
+          <Button size="sm" className={cn('border-2 border-[#13204b] bg-[#ff8a3d] text-[#13204b] font-extrabold hover:bg-[#ff8a3d] hover:brightness-105', answer === 'yes' && 'ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary')} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}>{answer === 'yes' ? '✓ ' : ''}Yes, looks right</Button>
           <Button size="sm" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'no'} onClick={() => setAnswer('no')}>No, let me check</Button>
         </div>
         {answer === 'yes' && <p className="text-xs text-center opacity-80">✓ Great — continue to build your energy profile.</p>}
