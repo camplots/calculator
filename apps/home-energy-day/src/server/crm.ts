@@ -25,7 +25,7 @@ function systemBlock(title: string, s: Settings, home: Home, prices: Prices) {
   const panels = Math.round(o.newPv / panelKw(prices));
   return [
     `${title}`,
-    `- ${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar (${panels} × ${prices.panelW} W panels)` : 'No new solar'}, ${o.cap > 0 ? `${fmtKw(o.cap)} kWh battery, ${o.inverter} kW inverter` : 'no battery'}${s.threePhase ? ', 3-phase' : ''}`,
+    `- ${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar (${panels} × 475 W panels)` : 'No new solar'}, ${o.cap > 0 ? `${fmtKw(o.cap)} kWh battery, ${o.inverter} kW inverter` : 'no battery'}${s.threePhase ? ', 3-phase' : ''}`,
     `- Electricity plan: ${o.gridCharge ? `modelled with grid charging ${windowLabel(s.tariff)} at ${chargeRate(s.tariff)}c/kWh${s.tariff.freeCapKwh ? `, first ${s.tariff.freeCapKwh} kWh/day` : ''}` : 'modelled on the visitor’s current plan, battery filled from their own panels (a different plan is still to be chosen)'}`,
     `- Upfront ${dollars(o.upfront)} after rebates · saves ${dollars(o.yearlySaving)} in year 1 · payback ${o.payback < 50 ? `${o.payback.toFixed(1)} yrs` : '10+ yrs'} · 10-year net ${dollars(o.tenYear)} (ROI ${Math.round(o.roi)}%)`,
   ].join('\n');
