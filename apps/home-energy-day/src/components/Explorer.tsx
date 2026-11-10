@@ -192,10 +192,6 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           <div className="flex-1 min-w-0 flex flex-col gap-1.5">
           <div className="relative">
             <Scene step={step} cap={s.cap} existingPv={s.existingPv} newPv={s.newPv} selected={part} onSelect={setPart} />
-            <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full bg-background/90 backdrop-blur pl-1 pr-3 py-1 shadow">
-              <PlayBtn playing={playing} toggle={toggle} className="h-9 w-9" />
-              <span className="text-sm font-semibold tabular-nums">{fmtTime(clockHour)}</span>
-            </div>
             {ended && (
               <div className="absolute inset-0 grid place-items-center bg-background/40 backdrop-blur-[2px] rounded-2xl">
                 <div className="text-center space-y-2">
