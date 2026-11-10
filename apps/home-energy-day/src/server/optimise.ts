@@ -3,7 +3,7 @@ import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
-export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 12500 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
+export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 12000 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
@@ -84,15 +84,15 @@ export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase
 }
 
 /**
- * Installed battery price after rebates sits on one straight line through two points: $12,500 at 9 kWh and $25,000 at 48 kWh
- * (about $320.51 for every extra kWh). Any capacity reads its price straight off that line, at full resolution — the line
+ * Installed battery price after rebates sits on one straight line through two points: $12,000 at 9 kWh and $27,000 at 48 kWh
+ * (about $384.62 for every extra kWh; the smallest battery offered is 9.6 kWh). Any capacity reads its price straight off that line, at full resolution — the line
  * continues the same way below 9 kWh and above 48 kWh. `prices.battPerKwh` is the per-kWh rate at 9 kWh; a real battery quote
  * scales the whole line proportionally.
  */
 export const BATT_SCALE_MIN_KWH = 9;
 export const BATT_SCALE_MAX_KWH = 48;
-export const BATT_PRICE_MIN = 12500;
-export const BATT_PRICE_MAX = 25000;
+export const BATT_PRICE_MIN = 12000;
+export const BATT_PRICE_MAX = 27000;
 export const BATT_RATE_MIN = BATT_PRICE_MIN / BATT_SCALE_MIN_KWH;
 const BATT_SLOPE = (BATT_PRICE_MAX - BATT_PRICE_MIN) / (BATT_SCALE_MAX_KWH - BATT_SCALE_MIN_KWH);
 /** Total price on the line for a battery of this size, before any quote scaling. */
