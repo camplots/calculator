@@ -5,7 +5,7 @@ import type { Tariff } from './sim';
  * The pricing, recommendation engine, 10-year projections, plan comparison and report/CRM building live in `src/server/`
  * and only run in backend endpoints.
  */
-export type Prices = { solarPerKw: number; battPerKwh: number; inverterPerKw: number; escalation: number; usageGrowth: number; panelW: number };
+export type Prices = { solarPerKw: number; battPerKwh: number; escalation: number; usageGrowth: number; panelW: number };
 export type Home = { existingPv: number; existingBatt: number; loadScale: number[]; tariff: Tariff };
 
 export type Year = {

@@ -19,7 +19,7 @@ const batterySchema = z.object({ name: z.string().max(200), kwh: z.number().min(
 const savedSchema = z.object({
   bill: z.unknown(),
   home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), tariff: z.unknown() }),
-  prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), inverterPerKw: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
+  prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
   rec: z.object({ existingPv: z.number(), newPv: z.number(), cap: z.number(), inverter: z.number(), gridCharge: z.boolean(), exportLimit: z.number().optional(), threePhase: z.boolean().optional(), tariff: z.unknown() }),
 });
 

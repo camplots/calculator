@@ -31,7 +31,7 @@ const systemInputSchema = z.object({
 });
 const inputsSchema = z.object({
   home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), tariff: tariffSchema }),
-  prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), inverterPerKw: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
+  prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
   rec: systemInputSchema,
   /** The system the visitor ended with in the planner (saved since tweaks were carried over; older results only have rec) */
   cur: systemInputSchema.optional(),
