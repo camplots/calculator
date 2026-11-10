@@ -8,7 +8,9 @@ import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
 const yrs = (p: number) => (p < 50 ? `${p.toFixed(1)} yrs` : '10+ yrs');
-const sysLine = (o: Option) => `+${fmtKw(o.newPv)} kW solar · ${fmtKw(o.cap)} kWh battery${o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}`;
+// "+" only when the panels are added to an existing system (set per report in buildReport)
+let addsToExisting = false;
+const sysLine = (o: Option) => `${addsToExisting ? '+' : ''}${fmtKw(o.newPv)} kW solar · ${fmtKw(o.cap)} kWh battery${o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}`;
 const cfg = (s: Settings) => ({ newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase });
 const clock = (h: number) => (h === 0 || h === 24 ? '12am' : h === 12 ? '12pm' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
@@ -384,6 +386,7 @@ export type PortalPart = {
 export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; prices: Prices; rec: Settings; cur: Settings; chatUrl?: string; portalUrl?: string; progress?: { portal?: boolean; batteries?: boolean; plans?: boolean; chat?: boolean; fullReport?: boolean; intro?: boolean; photos?: boolean; introduced?: boolean }; portal?: PortalPart; baseTariff?: Tariff }, mode: 'pdf' | 'web' = 'pdf') {
   const { bill, calib, home, prices, rec, cur } = p;
   const P = p.portal;
+  addsToExisting = home.existingPv > 0;
   // where the report's "Schedule 15-min Chat" button goes: the visitor's own pre-filled link once they have a lead, otherwise the plain booking page
   const chatUrl = p.chatUrl ?? chatBookingUrl();
   const prog0 = p.progress ?? {};
@@ -557,7 +560,7 @@ ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td
 <div class="cover">
   <div class="tag">${P ? 'Your Watts Better report' : 'Solar &amp; battery planner'}</div>
   <div>${logo(34, C.orange, C.navy)}<span class="wm">Watts <b>Better</b></span></div>
-  <div class="sub">${P ? `Prepared for ${P.name ? P.name.replace(/[<>&]/g, '') : 'you'}` : 'Your solar &amp; battery report · Brisbane household'} · ${date}</div>
+  <div class="sub">${P ? `Prepared for ${P.name ? P.name.replace(/[<>&]/g, '') : 'Your home'}` : 'Your solar &amp; battery report · Brisbane household'} · ${date}</div>
   ${headline}
   ${systems.map((S) => `<div class="chip${S.tag === 'B' ? ' b' : ''}"><b>${both ? `Option ${S.tag}` : 'Recommended'}</b>${both ? (S.tag === 'A' ? 'Recommended system: ' : 'Your system: ') : ''}${sysLine(S.o)}</div>`).join('')}
 </div>
@@ -601,7 +604,7 @@ ${P.favourite ? `<p class="small muted">Battery priced for your favourite, ${esc
 ${cols(`<h3 style="margin-top:0">When each rate applies</h3>${touBar(t)}`, `<h3 style="margin-top:0">Where the money goes</h3>
 ${hbars([...b.lines.map((l) => ({ label: PERIOD_META[l.key].label, sub: `${Math.round(l.kWh)} kWh at ${l.rate}c`, v: l.cost, color: PERIOD_META[l.key].color, text: `$${l.cost.toFixed(0)}` })), { label: 'Daily supply charge', sub: `${days} days at ${t.supply}c`, v: b.supply, color: C.violet, text: `$${b.supply.toFixed(0)}` }, ...(b.controlled ? [{ label: 'Controlled load', sub: `${Math.round(b.controlled.kWh)} kWh at ${b.controlled.rate}c, plus ${bill.controlled!.supply}c a day supply`, v: b.controlled.cost, color: C.orange, text: `$${b.controlled.cost.toFixed(0)}` }] : [])], Math.max(b.supply, b.controlled?.cost ?? 0, ...b.lines.map((l) => l.cost)))}
 ${b.credit > 0 ? `<div class="small muted">Less ${dollars(b.credit)} solar feed-in credit (${Math.round(bill.exported)} kWh at ${t.feedIn}c).</div>` : ''}
-${t.mode === 'tou' ? `<div class="small" style="margin-top:6px">Peak power costs <b>${n1(t.peak / Math.max(0.1, t.feedIn))}×</b> what you earn exporting. A battery exploits that gap.</div>` : ''}`)}
+${t.mode === 'tou' ? `<div class="small" style="margin-top:6px">Peak power costs <b>${n1(t.peak / Math.max(0.1, t.feedIn))}×</b> what you earn exporting (${t.feedIn}c/kWh feed-in). A battery exploits that gap.</div>` : ''}`)}
 <h3>A typical day at home</h3>
 ${lineChart([{ values: calib.steps.map((s) => s.load), color: C.ink, label: 'Home use', fill: true }, ...(bill.existingPv > 0 ? [{ values: calib.steps.map((s) => s.pv), color: C.sun, label: 'Your existing solar', fill: true }] : [])], calib.steps.map(stepTicks), 'kW', bands)}
 ${tiles([
@@ -708,10 +711,13 @@ ${meter('Self-powered', o.selfPct, 100, null, pct(o.selfPct), 'The share of your
     out.push(section(`${h2(pt('When you’re in front'), accent(S))}
 <p class="lead">Your running total after the upfront cost of ${dollars(o.upfront)}. Savings grow each year as prices rise ${prices.escalation}%/yr, less panel wear and battery fade.</p>
 <div class="keep">${payChart([{ o, color: accent(S), label: shortName(S) }])}
-${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green), hero('10-year net', dollars(o.tenYear), C.violet, `${pct(o.roi)} return`), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>`));
+${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green), hero('10-year net', dollars(o.tenYear), C.violet, `${pct(o.roi)} return`), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>
+<p class="small muted">CO<sub>2</sub> avoided includes the emissions displaced by the solar you export.</p>`));
 
     // a day with the system
-    const moments = S.ms.filter((m) => m.hour >= 0 || m.label.startsWith('Battery'));
+    // in time order through the replayed day: 7am first, 6:59am the next morning last ("All night" cards at the end)
+    const dayPos = (h: number) => (h < 0 ? 99 : (h - 7 + 24) % 24);
+    const moments = S.ms.filter((m) => m.hour >= 0 || m.label.startsWith('Battery')).sort((a, b) => dayPos(a.hour) - dayPos(b.hour));
     const toneC: Record<string, string> = { sun: C.sun, battery: C.green, grid: C.slate, night: C.rose };
     out.push(section(`${h2(pt('A day with the system'), C.green)}
 <p class="lead">On a typical day solar feeds the home first, the battery stores the surplus, then takes over in the evening.</p>
@@ -813,7 +819,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Year by year`, a
 ${S.o.years.map((v, i) => { const c = cum(S.o)[i]; return `<tr><td>Year ${i + 1}</td><td class="num">${dollars(v)}</td><td class="num ${c >= 0 ? 'good' : 'bad'}">${dollars(c)}</td></tr>`; }).join('')}
 </tbody></table>`).join('')}
 ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}What-if and sensitivity`, accent(S))}
-<table class="wide"><thead><tr><th>Option</th><th class="num">Upfront</th><th class="num">Saves yr 1</th><th class="num">Payback</th><th class="num">10-yr net</th><th class="num">ROI</th></tr></thead><tbody>
+<table class="wide keep"><thead><tr><th>Option</th><th class="num">Upfront</th><th class="num">Saves yr 1</th><th class="num">Payback</th><th class="num">10-yr net</th><th class="num">ROI</th></tr></thead><tbody>
 <tr class="hl"><td>${both ? shortName(S) : 'This system'}<div class="small muted">${sysLine(S.o)}</div></td><td class="num">${dollars(S.o.upfront)}</td><td class="num">${dollars(S.o.yearlySaving)}</td><td class="num">${yrs(S.o.payback)}</td><td class="num">${dollars(S.o.tenYear)}</td><td class="num">${pct(S.o.roi)}</td></tr>
 ${S.whatIf.map((w) => `<tr><td>${w.label}</td><td class="num">${dollars(w.o.upfront)}</td><td class="num">${dollars(w.o.yearlySaving)}</td><td class="num">${yrs(w.o.payback)}</td><td class="num ${w.o.tenYear >= S.o.tenYear ? 'good' : 'bad'}">${dollars(w.o.tenYear)}</td><td class="num">${pct(w.o.roi)}</td></tr>`).join('')}
 ${S.sens.map((x) => `<tr><td>${x.label}</td><td class="num">${dollars(x.o.upfront)}</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${yrs(x.o.payback)}</td><td class="num ${x.o.tenYear >= 0 ? 'good' : 'bad'}">${dollars(x.o.tenYear)}</td><td class="num">${pct(x.o.roi)}</td></tr>`).join('')}
@@ -823,7 +829,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal
 ${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${pct(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `$${prices.solarPerKw}/kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `about $${prices.solarPerKw}/kW on average; larger systems cost less per kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>
@@ -835,8 +841,9 @@ ${cols(`<ul>
 <li><b>Cycle</b> — one full charge and discharge of the battery.</li>
 <li><b>Usable capacity</b> — energy the battery can actually deliver.</li>
 <li><b>Feed-in tariff</b> — what you’re paid for exported solar.</li></ul>`)}
-${h2('Hour by hour (kWh)', C.slate)}
+<div class="newpage">${h2('Hour by hour (kWh)', C.slate)}
 ${B ? `<p class="small muted">A typical day for each system. Battery = state of charge at the end of the hour.</p>${cols(`<h3 style="margin-top:0;color:${C.orange}">Option A</h3>${hourCompact(A)}`, `<h3 style="margin-top:0;color:${C.blue}">Option B</h3>${hourCompact(B)}`)}` : `<p class="small muted">A typical day with the system installed.</p>${hourTable(A)}`}
+</div>
 <div class="foot"><b>Watts Better</b> · Estimates only. Results use an average day in each Brisbane season, with an energy profile rebuilt from the electricity bill figures you entered. CO<sub>2</sub> uses a Queensland grid factor of 0.73 kg/kWh. Actual results depend on roof orientation, shading, equipment, installation quality, tariff changes and how you use energy. Get several quotes and confirm rebates before buying.</div>
 </section>`);
 

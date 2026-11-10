@@ -30,6 +30,14 @@ const PLAN_TITLES = {
   wholesale: { title: 'Wholesale-price plan', note: 'Prices follow the market every half hour; a battery buys low and avoids the spikes.' },
 } as const;
 
+// A real name only: yes/no form answers and blanks fall back to "Your home" on the cover
+const NOT_A_NAME = /^(yes|no|y|n|true|false|null|undefined|n\/a|-)$/i;
+const customerName = (first?: string, last?: string, name?: string) => {
+  const full = [first, last].map((x) => (x ?? '').trim()).filter((x) => x && !NOT_A_NAME.test(x)).join(' ');
+  if (full) return full;
+  const n = (name ?? '').trim();
+  return n && !NOT_A_NAME.test(n) ? n : undefined;
+};
 const money = (v: number) => `$${Math.round(v).toLocaleString('en-AU')}`;
 // no brand price entered yet (price 0): no price is shown for the specific battery
 const priceText = (b: z.infer<typeof batterySchema>) => (b.price <= 0 ? 'In your chat' : b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
@@ -49,6 +57,9 @@ export default createEndpoint({
       others: z.array(batterySchema).max(4),
     }),
     name: z.string().max(200).optional(),
+    /** The customer's first and last name (preferred over `name`) */
+    firstName: z.string().max(100).optional(),
+    lastName: z.string().max(100).optional(),
     chatTime: z.string().nullable().optional(),
     portalUrl: z.string().max(500).optional(),
     bookingUrl: z.string().max(1000).optional(),
@@ -117,17 +128,20 @@ export default createEndpoint({
     const bestTen = Math.max(...plans.map(x => x.o?.tenYear ?? -Infinity));
     for (const x of plans) x.best = !!x.o && Math.abs(x.o.tenYear - bestTen) < 0.5;
 
+    const mineO = ev(mine);
     const picks = optimise({ ...home, tariff }, prices, runTou, tp).picks;
     const seen: { newPv: number; cap: number }[] = [];
     const systems = picks.flatMap(pk => {
       if (seen.some(x => Math.abs(x.newPv - pk.o.newPv) < 1e-6 && Math.abs(x.cap - pk.o.cap) < 1e-6)) return [];
       seen.push({ newPv: pk.o.newPv, cap: pk.o.cap });
       const s = sys(pk.o.newPv, Math.max(0, pk.o.cap - home.existingBatt));
-      return [{ label: pk.label, blurb: pk.blurb, o: ev(s), chosen: Math.abs(s.newPv - mine.newPv) < 1e-6 && Math.abs(s.cap - mine.cap) < 1e-6 }];
+      // the customer's own system reuses the exact same calculation as every other page (no separately rounded copy)
+      const isMine = Math.abs(s.newPv - mine.newPv) < 0.05 && Math.abs(s.cap - mine.cap) < 0.05;
+      return [{ label: pk.label, blurb: pk.blurb, o: isMine ? mineO : ev(s), chosen: isMine }];
     });
 
     const portal: PortalPart = {
-      name: input.name,
+      name: customerName(input.firstName, input.lastName, input.name),
       confirmed: choice.confirmed,
       planTitle: PLAN_TITLES[choice.plan].title,
       planModelled: modelled,
