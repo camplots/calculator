@@ -67,11 +67,11 @@ export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: num
             </tr>
           </thead>
           <tbody>
-            {rows.map(([k, a, b, ka, kb]) => (
+            {rows.map(([k, a, b]) => (
               <tr key={k} className="border-t border-border/60">
                 <td className="px-2 py-1.5">{k}</td>
-                <td className="px-2 py-1.5 text-center text-muted-foreground">{money(a)}{ka !== undefined && <span className="block text-[10px] sm:text-[11px] font-normal">{kwh(ka)}</span>}</td>
-                <td className="px-2 py-1.5 text-center font-semibold">{money(b)}{kb !== undefined && <span className="block text-[10px] sm:text-[11px] font-normal text-muted-foreground">{kwh(kb)}</span>}</td>
+                <td className="px-2 py-1.5 text-center text-muted-foreground">{money(a)}</td>
+                <td className="px-2 py-1.5 text-center font-semibold">{money(b)}</td>
               </tr>
             ))}
             <tr className="border-t-2 border-[#13204b] bg-muted/40 font-extrabold">
