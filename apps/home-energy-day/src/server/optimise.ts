@@ -3,7 +3,13 @@ import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
-export const DEFAULT_PRICES: Prices = { solarPerKw: 1000, battPerKwh: 12000 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
+/**
+ * Solar is priced per kW by system size, the whole system at one rate: $950/kW up to 8 kW, $920/kW from 8.1 to 10.5 kW,
+ * $900/kW above 10.5 kW. `prices.solarPerKw` is the base (up to 8 kW) rate; the bigger tiers keep the same proportions.
+ */
+export const solarRate = (prices: Prices, kw: number) =>
+  prices.solarPerKw * (kw > 10.5 + 1e-6 ? 900 / 950 : kw > 8 + 1e-6 ? 920 / 950 : 1);
+export const DEFAULT_PRICES: Prices = { solarPerKw: 950, battPerKwh: 12000 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
@@ -103,7 +109,7 @@ export const battRate = (prices: Prices, kWh: number) => prices.battPerKwh * bat
 /** Installed cost after rebates: solar plus battery. The battery price includes its inverter, whatever its size. */
 export function costOf(h: Home, prices: Prices, c: Config) {
   const newCap = Math.max(0, c.cap - h.existingBatt);
-  return c.newPv * prices.solarPerKw + newCap * prices.battPerKwh * battDiscount(newCap);
+  return c.newPv * solarRate(prices, c.newPv) + newCap * prices.battPerKwh * battDiscount(newCap);
 }
 
 function paybackFrom(years: number[], upfront: number) {

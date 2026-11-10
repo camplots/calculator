@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { DEFAULT_PRICES, Home, Prices, annual, baselines, costOf, inverterFor, optimise, panelKw, project } from '../server/optimise';
+import { DEFAULT_PRICES, Home, Prices, annual, baselines, costOf, inverterFor, optimise, panelKw, project, solarRate } from '../server/optimise';
 import { Settings, Tariff } from '../lib/sim';
 import { PREVIEW_PLAN, previewTariff } from '../server/plans';
 
@@ -137,7 +137,7 @@ export default createEndpoint({
         const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
         // measured against today's plan, so on the battery-friendly plan the switch itself is part of the saving
         const o = project(home, prices, blCur, s, annual(s), costOf(home, prices, cfg));
-        const solarCost = newPv * prices.solarPerKw;
+        const solarCost = newPv * solarRate(prices, newPv);
         return {
           kwh: k,
           upfrontModel: Math.round(o.upfront),
