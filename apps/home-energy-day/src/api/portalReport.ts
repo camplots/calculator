@@ -30,9 +30,9 @@ const PLAN_TITLES = {
   wholesale: { title: 'Wholesale-price plan', note: 'Prices follow the market every half hour; a battery buys low and avoids the spikes.' },
 } as const;
 
-// The customer's name for the cover; a blank name falls back to "Your home"
-const customerName = (first?: string, last?: string, name?: string) =>
-  [first, last].map((x) => (x ?? '').trim()).filter(Boolean).join(' ') || (name ?? '').trim() || undefined;
+// The report greets the customer by first name only (from firstName, else the first word of name); blank falls back to "Your home"
+const customerName = (first?: string, _last?: string, name?: string) =>
+  (first ?? '').trim().split(/\s+/)[0] || (name ?? '').trim().split(/\s+/)[0] || undefined;
 const money = (v: number) => `$${Math.round(v).toLocaleString('en-AU')}`;
 // no brand price entered yet (price 0): no price is shown for the specific battery
 const priceText = (b: z.infer<typeof batterySchema>) => (b.price <= 0 ? 'In your chat' : b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
