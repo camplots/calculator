@@ -16,7 +16,8 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 export function pvSizes(existingPv: number, p: Prices, hasBattery: boolean): number[] {
   const pk = panelKw(p);
   const out: number[] = [];
-  for (let n = Math.ceil(MIN_NEW_PV / pk - 1e-9); n <= Math.floor((maxPv(hasBattery) - existingPv) / pk + 1e-9); n++) out.push(r3(n * pk));
+  // solar on its own (no battery) starts 3 panels above the minimum system
+  for (let n = Math.ceil(MIN_NEW_PV / pk - 1e-9) + (hasBattery ? 0 : 3); n <= Math.floor((maxPv(hasBattery) - existingPv) / pk + 1e-9); n++) out.push(r3(n * pk));
   return out;
 }
 /** Next size down / up from a battery size (0 = no battery). */

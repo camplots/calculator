@@ -25,7 +25,9 @@ export default function SystemControls({ s, set, panelKw, existingBatt = 0 }: Pr
   const total = s.existingPv + s.newPv;
   const limit = maxPv(s.cap > 0);
   const maxN = Math.max(0, Math.floor((limit - s.existingPv) / panelKw + 1e-9));
-  const minN = Math.ceil(MIN_NEW_PV / panelKw - 1e-9);
+  const baseMinN = Math.ceil(MIN_NEW_PV / panelKw - 1e-9);
+  // solar on its own (no battery) starts 3 panels above the minimum system
+  const minN = baseMinN + (s.cap > 0 ? 0 : 3);
   const n = Math.min(maxN, Math.round(s.newPv / panelKw));
   // a battery can't be installed without solar: with no existing system, a chosen battery keeps at least the minimum new array
   const needsSolar = s.cap > 0 && s.existingPv <= 0;
@@ -42,7 +44,7 @@ export default function SystemControls({ s, set, panelKw, existingBatt = 0 }: Pr
     const cap = sizes[i];
     const patch: Partial<Settings> = { cap, inverter: inverterFor(cap, tp) };
     // choosing a battery with no solar at all adds the minimum system
-    if (cap > 0 && s.existingPv <= 0 && s.newPv < minN * panelKw - 1e-6) patch.newPv = r3(minN * panelKw);
+    if (cap > 0 && s.existingPv <= 0 && s.newPv < baseMinN * panelKw - 1e-6) patch.newPv = r3(baseMinN * panelKw);
     // without a battery the whole array is limited to 13.3 kW
     if (cap <= 0 && total > MAX_PV + 1e-6) {
       const keep = Math.floor((MAX_PV - s.existingPv) / panelKw + 1e-9);
