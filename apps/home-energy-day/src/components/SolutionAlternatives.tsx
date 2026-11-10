@@ -5,9 +5,11 @@ import { fmtKw } from '../lib/types';
 import { dollars } from '../lib/sim';
 
 function titleOf(pick: Pick) {
-  if (pick.keys.includes('roi')) return 'Best Overall';
-  if (pick.keys.includes('payback')) return 'Fastest Payback';
-  return 'Most Energy Independent';
+  const names: string[] = [];
+  if (pick.keys.includes('roi')) names.push('Best Overall');
+  if (pick.keys.includes('payback')) names.push('Fastest Payback');
+  if (pick.keys.includes('independence')) names.push('Most Energy Independent');
+  return names.join(' & ');
 }
 
 const sizeOf = (pick: Pick) => `${pick.o.newPv > 0 ? `+${fmtKw(pick.o.newPv)} kW solar` : 'No new solar'} · ${fmtKw(pick.o.cap)} kWh battery`;

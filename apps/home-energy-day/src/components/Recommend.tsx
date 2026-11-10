@@ -54,9 +54,11 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
  * Each recommendation type has its own soft pastel background.
  */
 function pickHeading(p: Rec) {
-  if (p.keys.includes('roi')) return 'Best Overall';
-  if (p.keys.includes('payback')) return 'Fastest Payback';
-  return 'Most Energy Independent';
+  const names: string[] = [];
+  if (p.keys.includes('roi')) names.push('Best Overall');
+  if (p.keys.includes('payback')) names.push('Fastest Payback');
+  if (p.keys.includes('independence')) names.push('Most Energy Independent');
+  return names.join(' & ');
 }
 
 function pickTone(p: Rec) {
