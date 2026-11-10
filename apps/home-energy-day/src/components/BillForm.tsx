@@ -196,10 +196,6 @@ function PeriodBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; 
         </div>
       )}
       <WhereToFind line="period" />
-      <div className="mt-4 rounded-xl border-2 border-[#13204b]/15 bg-[hsl(var(--chart-5)/0.08)] p-3 text-center [&_div.flex]:mx-auto [&_summary]:justify-center">
-        <Rate boxes label="Daily supply charge (cents per day)" unit="c/day" value={b.tariff.supply} onChange={(supply) => upT({ supply })} />
-        <WhereToFind line="supply" />
-      </div>
     </Block>
   );
 }
@@ -267,6 +263,10 @@ function UsageBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; u
         <p className="mt-1 px-0.5 text-[10px] text-muted-foreground">Enter the totals shown on your bill; we work out the daily figures.</p>
       </div>
       <WhereToFind line="usage" />
+      <div className="mt-4 rounded-xl border-2 border-[#13204b]/15 bg-[hsl(var(--chart-5)/0.08)] p-3 text-center [&_div.flex]:mx-auto [&_summary]:justify-center">
+        <Rate boxes label="Daily supply charge (cents per day)" unit="c/day" value={b.tariff.supply} onChange={(supply) => upT({ supply })} />
+        <WhereToFind line="supply" />
+      </div>
     </Block>
   );
 }

@@ -159,8 +159,8 @@ export function billErrorsBy(b: Bill): Record<BillSection, string[]> {
 
   if (!given(b.days)) out.period.push('Enter the dates your bill covers.');
   else if (!(b.days >= 1 && b.days <= 400)) out.period.push('Billing period should be 1–400 days.');
-  if (!given(t.supply)) out.period.push('Enter the daily supply charge.');
-  else if (!(t.supply > 0 && t.supply < 500)) out.period.push('Daily supply charge should be between 0 and 500 c/day.');
+  if (!given(t.supply)) out.usage.push('Enter the daily supply charge.');
+  else if (!(t.supply > 0 && t.supply < 500)) out.usage.push('Daily supply charge should be between 0 and 500 c/day.');
 
   const keys = useKeys(t);
   if (keys.some((k) => !given(t[k]))) out.usage.push('Enter the price for each time bracket.');
