@@ -56,26 +56,26 @@ export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: num
   return (
     <div className="space-y-3">
       <div className="overflow-hidden rounded-xl border-2 border-[#13204b]/15">
-        <table className="w-full text-xs sm:text-sm tnum">
+        <table className="w-full table-fixed text-xs sm:text-sm tnum">
           <thead>
             <tr className="bg-muted/60 text-[11px] sm:text-xs uppercase tracking-wide text-muted-foreground">
-              <th className="px-2 py-2 text-left font-bold">Per day</th>
-              <th className="px-2 py-2 text-right font-bold">Your bill now</th>
-              <th className="px-2 py-2 text-right font-bold text-[#13204b]">With this system</th>
+              <th className="px-2 py-2 text-left align-middle font-bold">Per day</th>
+              <th className="w-[28%] px-2 py-2 text-center align-middle font-bold leading-tight">Your bill now</th>
+              <th className="w-[28%] px-2 py-2 text-center align-middle font-bold leading-tight text-[#13204b]">With this system</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(([k, a, b]) => (
               <tr key={k} className="border-t border-border/60">
                 <td className="px-2 py-1.5">{k}</td>
-                <td className="px-2 py-1.5 text-right text-muted-foreground">{money(a)}</td>
-                <td className="px-2 py-1.5 text-right font-semibold">{money(b)}</td>
+                <td className="px-2 py-1.5 text-center text-muted-foreground">{money(a)}</td>
+                <td className="px-2 py-1.5 text-center font-semibold">{money(b)}</td>
               </tr>
             ))}
             <tr className="border-t-2 border-[#13204b] bg-muted/40 font-extrabold">
               <td className="px-2 py-2">Total per day</td>
-              <td className="px-2 py-2 text-right">{money(billDaily)}</td>
-              <td className="px-2 py-2 text-right">{money(net)}</td>
+              <td className="px-2 py-2 text-center">{money(billDaily)}</td>
+              <td className="px-2 py-2 text-center">{money(net)}</td>
             </tr>
           </tbody>
         </table>
