@@ -30,14 +30,9 @@ const PLAN_TITLES = {
   wholesale: { title: 'Wholesale-price plan', note: 'Prices follow the market every half hour; a battery buys low and avoids the spikes.' },
 } as const;
 
-// A real name only: yes/no form answers and blanks fall back to "Your home" on the cover
-const NOT_A_NAME = /^(yes|no|y|n|true|false|null|undefined|n\/a|-)$/i;
-const customerName = (first?: string, last?: string, name?: string) => {
-  const full = [first, last].map((x) => (x ?? '').trim()).filter((x) => x && !NOT_A_NAME.test(x)).join(' ');
-  if (full) return full;
-  const n = (name ?? '').trim();
-  return n && !NOT_A_NAME.test(n) ? n : undefined;
-};
+// The customer's name for the cover; a blank name falls back to "Your home"
+const customerName = (first?: string, last?: string, name?: string) =>
+  [first, last].map((x) => (x ?? '').trim()).filter(Boolean).join(' ') || (name ?? '').trim() || undefined;
 const money = (v: number) => `$${Math.round(v).toLocaleString('en-AU')}`;
 // no brand price entered yet (price 0): no price is shown for the specific battery
 const priceText = (b: z.infer<typeof batterySchema>) => (b.price <= 0 ? 'In your chat' : b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
