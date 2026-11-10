@@ -47,7 +47,7 @@ export default createEndpoint({
       apiKey = (await integrations.get('openai')).accessToken;
     } catch (e) {
       console.error('parseBill: OpenAI connection unavailable', e instanceof Error ? e.message : e);
-      return { configured: false, message: 'Your bill was uploaded, but automatic reading isn’t switched on yet. Please enter the figures below for now.' };
+      return { configured: false, message: 'Your bill was uploaded, but automatic reading isn’t switched on yet. Please enter the figures on the following pages for now.' };
     }
 
     // fetch the uploaded pages

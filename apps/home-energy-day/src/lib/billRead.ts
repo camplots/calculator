@@ -42,7 +42,7 @@ export function summarise(output: ModelOutput | null, skipped: number): { fields
   if (!fields) return { message: problem ?? UNREADABLE };
   const tou = fields.tariffMode === 'tou';
   const lead = checks.length === 0
-    ? 'Bill read — please check the figures below.'
+    ? 'Bill read — please check the figures on the following pages.'
     : `Bill read, but we weren’t sure of ${checks.length === 1 ? 'one figure' : `${checks.length} figures`}: ${checks.map((c) => c.label.toLowerCase()).join(', ')}. Please check ${checks.length === 1 ? 'it' : 'them'} against your bill.`;
   const notes = [
     ...notices,
