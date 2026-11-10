@@ -34,7 +34,7 @@ export default function NextStep({ lead, onUnlock }: {
       </div>
       <div className="flex justify-center px-4 pb-6 sm:px-6">
         {lead?.portalUrl ? (
-          <Button asChild className="btn-go w-full whitespace-normal py-3 text-center leading-snug sm:w-auto">
+          <Button asChild className="btn-go w-full whitespace-normal h-auto min-h-[5rem] py-6 text-lg text-center leading-snug sm:w-auto">
             <a href={lead.portalUrl} target="_blank" rel="noopener noreferrer">
               <UserRound className="mr-1.5 h-4 w-4" />Open your full report
               <ExternalLink className="ml-1.5 h-3.5 w-3.5 opacity-70" />
