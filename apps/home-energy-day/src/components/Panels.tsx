@@ -38,19 +38,21 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
   );
 }
 
-export type BillParts = { energy: number; supply: number; controlled: number; credit: number };
+export type BillParts = { energy: number; supply: number; controlled: number; credit: number; energyKwh?: number; controlledKwh?: number; exportKwh?: number };
+type Row = [string, number, number, number?, number?];
 
 export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: number; bill: BillParts; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
   const net = netCost(t);
   const saved = billDaily - net;
   const savedPct = billDaily > 0 ? (saved / billDaily) * 100 : 0;
   const hasCl = bill.controlled > 0.005 || !!cl;
-  const rows: [string, number, number][] = [
-    ['Energy bought from grid', bill.energy, t.importCost - t.gridChargeCost],
-    ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', 0, t.gridChargeCost] as [string, number, number]] : []),
+  const clKwh = bill.controlledKwh ?? 0;
+  const rows: Row[] = [
+    ['Energy bought from grid', bill.energy, t.importCost - t.gridChargeCost, bill.energyKwh, t.gridHome],
+    ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', 0, t.gridChargeCost, 0, t.chargeGrid] as Row] : []),
     ['Daily supply charge', bill.supply, t.supplyCost],
-    ...(hasCl ? [[cl === 'timer' ? 'Controlled load (now on a timer)' : 'Controlled load', bill.controlled, cl === 'overnight' ? t.clCost : 0] as [string, number, number]] : []),
-    [`Export credit (${kwh(t.exportE)} sent to grid)`, -bill.credit, -t.exportCredit],
+    ...(hasCl ? [[cl === 'timer' ? 'Controlled load (now on a timer)' : 'Controlled load', bill.controlled, cl === 'overnight' ? t.clCost : 0, clKwh, cl === 'overnight' ? clKwh : 0] as Row] : []),
+    ['Export credit', -bill.credit, -t.exportCredit, bill.exportKwh, t.exportE],
   ];
   const good = saved >= 0;
   return (
@@ -65,11 +67,11 @@ export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: num
             </tr>
           </thead>
           <tbody>
-            {rows.map(([k, a, b]) => (
+            {rows.map(([k, a, b, ka, kb]) => (
               <tr key={k} className="border-t border-border/60">
                 <td className="px-2 py-1.5">{k}</td>
-                <td className="px-2 py-1.5 text-center text-muted-foreground">{money(a)}</td>
-                <td className="px-2 py-1.5 text-center font-semibold">{money(b)}</td>
+                <td className="px-2 py-1.5 text-center text-muted-foreground">{money(a)}{ka !== undefined && <span className="block text-[10px] sm:text-[11px] font-normal">{kwh(ka)}</span>}</td>
+                <td className="px-2 py-1.5 text-center font-semibold">{money(b)}{kb !== undefined && <span className="block text-[10px] sm:text-[11px] font-normal text-muted-foreground">{kwh(kb)}</span>}</td>
               </tr>
             ))}
             <tr className="border-t-2 border-[#13204b] bg-muted/40 font-extrabold">
