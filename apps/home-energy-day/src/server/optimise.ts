@@ -201,7 +201,9 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     }
   }
   const paying = all.filter((o) => o.yearlySaving > 0);
-  const fastest = [...paying].sort((a, b) => a.payback - b.payback || a.upfront - b.upfront)[0] ?? best;
+  // always show its own card: if the quickest-paying system is the overall pick, use the next-quickest different system
+  const byPayback = [...paying].sort((a, b) => a.payback - b.payback || a.upfront - b.upfront);
+  const fastest = byPayback.find((o) => !sameSystem(o, best)) ?? byPayback[0] ?? best;
   // independence: the most self-powered option that still pays for itself within ten years (if any does), never with a smaller
   // battery than the other picks. Systems within 1 point of the top self-powered score count as tied, and the cheapest of them wins.
   const minIndepCap = Math.max(fastest.cap, best.cap);
