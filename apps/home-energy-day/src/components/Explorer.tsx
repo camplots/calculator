@@ -184,7 +184,7 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
           {flow && (
             <div className={show('live')}>
               <EnergyFlow steps={rotated} tariff={s.tariff} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} cap={s.cap}
-                initialHour={elapsed} startHour={START * DT} jumpTo={jump} onStep={(i) => setIdx((i + START) % STEPS)} onPlayingChange={(p, end) => { if (p) setMomentsOpen(true); else if (end) setMomentsOpen(false); }} />
+                initialHour={elapsed} startHour={START * DT} jumpTo={jump} onStep={(i) => setIdx((i + START) % STEPS)} onPlayingChange={(p, end) => { if (p) { setMomentsOpen(true); setPlayed(0); } else if (end) { setMomentsOpen(false); setPlayed(STEPS); } }} />
             </div>
           )}
           {!flow && <>
