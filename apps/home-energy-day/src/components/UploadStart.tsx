@@ -39,7 +39,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
         <div className="relative max-w-3xl mx-auto px-4 py-8 sm:py-14">
           <div
             className={cn('relative nb-card bg-white p-5 sm:p-8 text-center transition-transform', drag && '-translate-y-1')}
-            style={{ ['--nb-shadow' as string]: '#ffc93c' }}
+            style={{ ['--nb-shadow' as string]: '#ff7a2f' }}
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}>
             <div className={cn('rounded-2xl border-[3px] border-dashed border-[#13204b] px-4 py-7 sm:py-9 transition-colors', drag ? 'bg-[#fff0a8]' : 'bg-[#fff7d1]')}>
