@@ -140,7 +140,8 @@ export function billLines(b: Bill) {
   const lines = useKeys(b.tariff).map((k) => ({ key: k, kWh: b.use[k], rate: rateOf(b.tariff, k), cost: (b.use[k] * rateOf(b.tariff, k)) / 100 }));
   const energy = lines.reduce((a, l) => a + l.cost, 0);
   const supply = (b.days * b.tariff.supply) / 100;
-  const credit = feedInCredit(b.tariff, b.exported / Math.max(1, b.days)) * b.days;
+  // no solar (or no feed-in entered yet): no credit, rather than a blank rate making the whole total unknown
+  const credit = given(b.exported) && b.exported > 0 && given(b.tariff.feedIn) ? feedInCredit(b.tariff, b.exported / Math.max(1, b.days)) * b.days : 0;
   const c = b.controlled && b.controlled.kWh > 0 ? { kWh: b.controlled.kWh, rate: b.controlled.rate, energy: (b.controlled.kWh * b.controlled.rate) / 100, supply: (b.days * b.controlled.supply) / 100 } : null;
   const controlled = c ? { ...c, cost: c.energy + c.supply } : null;
   return { lines, energy, supply, credit, controlled, total: energy + supply - credit + (controlled?.cost ?? 0), kWh: lines.reduce((a, l) => a + l.kWh, 0) };
