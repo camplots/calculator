@@ -26,8 +26,8 @@ export default function SystemControls({ s, set, panelKw, existingBatt = 0 }: Pr
   const limit = maxPv(s.cap > 0);
   const maxN = Math.max(0, Math.floor((limit - s.existingPv) / panelKw + 1e-9));
   const baseMinN = Math.ceil(MIN_NEW_PV / panelKw - 1e-9);
-  // solar on its own (no battery) starts 3 panels above the minimum system
-  const minN = baseMinN + (s.cap > 0 ? 0 : 3);
+  // solar on its own (no battery) starts 4 panels above the minimum system
+  const minN = baseMinN + (s.cap > 0 ? 0 : 4);
   const n = Math.min(maxN, Math.round(s.newPv / panelKw));
   // a battery can't be installed without solar: with no existing system, a chosen battery keeps at least the minimum new array
   const needsSolar = s.cap > 0 && s.existingPv <= 0;
