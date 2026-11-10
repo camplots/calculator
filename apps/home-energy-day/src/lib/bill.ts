@@ -64,6 +64,9 @@ export function pvFromExports(b: Bill): number | null {
  * The bill with anything not entered set to 0 (brackets the bill doesn't use, exports with no solar), for the calculations and
  * for sending to the server. Only used once the checks below have passed.
  */
+/** Typical retail solar feed-in rate (c/kWh), used when the bill has no solar so no rate was entered — new panels will still earn it. */
+export const DEFAULT_FEED_IN = 5;
+
 export function solidBill(b: Bill): Bill {
   const z = (v: number) => (given(v) ? v : 0);
   return {
@@ -71,7 +74,7 @@ export function solidBill(b: Bill): Bill {
     days: given(b.days) ? b.days : 91,
     exported: z(b.exported), existingPv: z(b.existingPv), existingBatt: z(b.existingBatt),
     use: { flat: z(b.use.flat), peak: z(b.use.peak), shoulder: z(b.use.shoulder), offpeak: z(b.use.offpeak) },
-    tariff: { ...b.tariff, flat: z(b.tariff.flat), peak: z(b.tariff.peak), shoulder: z(b.tariff.shoulder), offpeak: z(b.tariff.offpeak), feedIn: z(b.tariff.feedIn), supply: z(b.tariff.supply) },
+    tariff: { ...b.tariff, flat: z(b.tariff.flat), peak: z(b.tariff.peak), shoulder: z(b.tariff.shoulder), offpeak: z(b.tariff.offpeak), feedIn: given(b.tariff.feedIn) ? b.tariff.feedIn : DEFAULT_FEED_IN, supply: z(b.tariff.supply) },
   };
 }
 
