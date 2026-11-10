@@ -138,6 +138,7 @@ export default function App() {
   /** Forward button: on to the next step once the bill is complete. */
   const next = () => {
     if (errors.length > 0) { nudge(errors[0]); return; }
+    if (stage === 0 && !checked) { nudge(confirmMsg); return; }
     go(stage + 1);
   };
   const uploading = stage === 0 && entry === 'upload';
@@ -148,7 +149,11 @@ export default function App() {
   const wizard = isPhone && stage === 0 && !uploading;
   const si = Math.min(screenIdx, screens.length - 1);
   const screen = screens[si];
-  const screenErrors = screen === 'check' ? errors : billErrorsBy(bill)[screen];
+  // the check stage only moves on once they've confirmed the totals match their bill (or chosen which figures to use)
+  const checkTotal = errors.length === 0 ? billLines(bill).total : NaN;
+  const checked = !!bill.invoiceChoice || (bill.invoiceTotal != null && bill.invoiceTotal > 0 && Number.isFinite(checkTotal) && Math.abs(checkTotal - bill.invoiceTotal) / bill.invoiceTotal < 0.03);
+  const confirmMsg = 'Please confirm whether the total matches your bill: tap “Yes, looks right”, or check the figures.';
+  const screenErrors = screen === 'check' ? (errors.length ? errors : checked ? [] : [confirmMsg]) : billErrorsBy(bill)[screen];
   const lastScreen = si === screens.length - 1;
   const nextScreen = () => {
     if (screenErrors.length > 0) { nudge(screenErrors[0]); return; }
