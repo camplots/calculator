@@ -4,12 +4,12 @@ export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
 /**
- * Solar is priced per kW by system size, the whole system at one rate: $950/kW up to 8 kW, $920/kW from 8.1 to 10.5 kW,
- * $900/kW above 10.5 kW. `prices.solarPerKw` is the base (up to 8 kW) rate; the bigger tiers keep the same proportions.
+ * Solar is priced per kW by system size, the whole system at one rate: $900/kW up to 8 kW, $860/kW from 8.1 to 10.5 kW,
+ * $825/kW above 10.5 kW. `prices.solarPerKw` is the base (up to 8 kW) rate; the bigger tiers keep the same proportions.
  */
 export const solarRate = (prices: Prices, kw: number) =>
-  prices.solarPerKw * (kw > 10.5 + 1e-6 ? 900 / 950 : kw > 8 + 1e-6 ? 920 / 950 : 1);
-export const DEFAULT_PRICES: Prices = { solarPerKw: 950, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
+  prices.solarPerKw * (kw > 10.5 + 1e-6 ? 825 / 900 : kw > 8 + 1e-6 ? 860 / 900 : 1);
+export const DEFAULT_PRICES: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
