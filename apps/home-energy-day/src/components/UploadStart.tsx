@@ -45,9 +45,6 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
             <div className={cn('rounded-2xl border-[3px] border-dashed border-[#13204b] px-4 py-7 sm:py-9 transition-colors', drag ? 'bg-[#fff0a8]' : 'bg-[#fff7d1]')}>
               <span className="mx-auto grid place-items-center w-16 h-16 rounded-full bg-[#ffc93c] border-[3px] border-[#13204b] shadow-[3px_3px_0_#13204b] text-[#13204b]"><FileUp className="w-8 h-8" /></span>
               <h2 className="font-display text-3xl sm:text-4xl uppercase mt-4 text-[#13204b]">Upload your electricity bill</h2>
-              <p className="text-sm sm:text-base text-[#13204b]/80 font-semibold mt-2 max-w-sm mx-auto">
-                We’ll read the figures for you — you can check and change anything before building your energy profile.
-              </p>
               {files.length > 0 && (
                 <ul className="mt-5 grid gap-2 text-left">
                   {files.map((s) => (
