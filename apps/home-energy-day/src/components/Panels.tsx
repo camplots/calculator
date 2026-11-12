@@ -28,7 +28,7 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
             </span>
             <button type="button" disabled={m.hour < 0} onClick={() => onJump(m.hour)}
               className="w-full text-left flex justify-between gap-3 rounded-lg px-2 py-2 hover:bg-muted/70 disabled:hover:bg-transparent">
-              <span className={cn('text-sm', past ? 'font-semibold' : '')}>{m.label}</span>
+              <span className={cn('min-w-0 text-sm leading-5', past ? 'text-foreground' : 'text-muted-foreground')}>{m.label}</span>
               <span className="tnum text-sm text-muted-foreground whitespace-nowrap">{m.hour >= 0 ? fmtTime(m.hour) : '—'}</span>
             </button>
           </li>
