@@ -20,7 +20,7 @@ export function Marquee() {
     </div>
   );
   return (
-    <div className="bg-[#ffc93c] border-y-4 border-[#13204b] py-2.5 overflow-hidden">
+    <div className="bg-[#ff8fb1] border-y-4 border-[#13204b] py-2.5 overflow-hidden">
       <div className="marquee-track">{run('a')}{run('b')}</div>
     </div>
   );
