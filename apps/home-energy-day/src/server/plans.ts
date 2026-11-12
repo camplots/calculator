@@ -1,6 +1,6 @@
 import type { Option, Win, PlanFigures, Uplift } from '../lib/types';
 export type { Win, PlanFigures, Uplift };
-import type { Tariff } from '../lib/sim';
+import type { Tariff } from './sim';
 
 /**
  * The plan behind the "better with the right plan" preview: free power in a midday window, like the South East Queensland

@@ -1,5 +1,5 @@
 import { Bill, Calibration, UseKey, patternShape, tariffOf, useKeys } from '../lib/bill';
-import { DT, SEASONS, STEPS, Settings, Step, loadAt, simulate, totalsUpTo } from '../lib/sim';
+import { DT, SEASONS, STEPS, Settings, Step, loadAt, simulate, totalsUpTo } from './sim';
 
 /** Fit tuning (exported so it can be tested). The first fit stays smooth (multipliers kept within min–max, blended with their
  *  neighbours, pulled back towards a reference shape). If that can't land on the bill figures, a second pass relaxes the limits

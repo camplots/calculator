@@ -1,6 +1,20 @@
-import { DT, STEPS, simulate, totalsUpTo } from '../lib/sim';
-import type { Settings } from '../lib/sim';
+import { DT, STEPS, milestones, simulate, totalsSeries, totalsUpTo } from './sim';
+import type { Settings } from './sim';
 import { productionHours } from '../lib/sunShape';
+
+/** Simulation data needed by the live planner. All energy and tariff math stays on the server. */
+export function buildExplorerDay(settings: Settings) {
+  const steps = simulate(settings);
+  const startIndex = Math.round(7 / DT);
+  const rotated = [...steps.slice(startIndex), ...steps.slice(0, startIndex)];
+  const playbackTotals = totalsSeries(rotated, settings.tariff);
+  return {
+    steps,
+    daily: totalsUpTo(steps, STEPS - 1, settings.tariff),
+    milestones: milestones(steps, settings.cap, settings.tariff, settings.season),
+    playbackTotals,
+  };
+}
 
 /** The complete single-day dataset needed to replay the planner's energy-flow overview in the customer Portal. */
 export function buildPlannerReplay(settings: Settings) {

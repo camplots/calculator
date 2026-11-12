@@ -3,7 +3,7 @@ import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, 
 import { controlledWords } from '../lib/controlled';
 import { chatBookingUrl } from '../lib/chat';
 import { REPORT_FONTS } from './reportFonts';
-import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, isTweaked, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from '../lib/sim';
+import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, isTweaked, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;

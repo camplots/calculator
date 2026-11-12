@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft, Loader2 } from 'lucide-react';
 import { ChevronDown, CalendarClock } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
-import { timerWorth as fetchTimerWorth } from 'zitejs/api';
+import { calculateDay, timerWorth as fetchTimerWorth } from 'zitejs/api';
+import type { CalculateDayOutputType } from 'zitejs/api';
 import ControlledLoadCard, { configOf } from './ControlledLoad';
 import { Slider } from './TouchSlider';
 import { Button } from '@project/components/ui/button';
@@ -22,7 +23,7 @@ import UnlockReport from './UnlockReport';
 import type { Lead } from './PortalPanel';
 
 import DetailCard, { liveSentence } from './DetailCard';
-import { DT, STEPS, Settings, fmtTime, isTweaked, milestones, simulate, totalsUpTo } from '../lib/sim';
+import { DT, STEPS, Settings, fmtTime, isTweaked } from '../lib/sim';
 
 export function Section({ title, note, tone = 'chart-4', children }: { title: string; note?: string; tone?: string; children: React.ReactNode }) {
   return (
@@ -83,25 +84,39 @@ function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lea
   );
 }
 
-export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, uplift, onUnlock, onSchedule, recommendations, selectedPickKey, onSelectRecommendation }: {
+type ExplorerProps = {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
-  /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
   billDaily: number;
-  /** The current bill's parts, per day */
   billParts: BillParts;
-  /** The visitor's saved details and Portal, once they have them */
   lead: Lead | null;
-  /** How much better a battery-friendly plan looks (the next-step card mentions the size of the gap) */
   uplift: Uplift | null;
-  /** Save the full Report to the Portal: details form, email check, then the Portal link. */
   onUnlock: () => void;
-  /** "Prefer to chat sooner?": the calendar first, then details if they haven't given them */
   onSchedule: () => void;
   recommendations: RecommendedPick[];
   selectedPickKey: string;
   onSelectRecommendation: (pick: RecommendedPick) => void;
-}) {
+};
+
+export default function Explorer(props: ExplorerProps) {
+  const [settled] = useDebounce(props.s, 180);
+  const requestKey = JSON.stringify(settled);
+  const [result, setResult] = useState<{ key: string; data: CalculateDayOutputType } | null>(null);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    calculateDay({ settings: settled }).then((data) => {
+      if (active) { setResult({ key: requestKey, data }); setErrorKey(null); }
+    }).catch(() => { if (active) setErrorKey(requestKey); });
+    return () => { active = false; };
+  }, [requestKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!result || result.key !== requestKey) return <div className="min-h-[40vh] grid place-items-center text-sm text-muted-foreground" role={errorKey === requestKey ? 'alert' : 'status'}>
+    {errorKey === requestKey ? 'Couldn’t calculate this day. Please check the system settings and try again.' : <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Calculating your energy day…</span>}
+  </div>;
+  return <ExplorerContent {...props} calculation={result.data} />;
+}
+
+function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, uplift, onUnlock, onSchedule, recommendations, selectedPickKey, onSelectRecommendation, calculation }: ExplorerProps & { calculation: CalculateDayOutputType }) {
   const [report, setReport] = useState(false);
   const tweaked = isTweaked(rec, s);
   const START = Math.round(7 / DT); // 7:00 am
@@ -131,18 +146,16 @@ export default function Explorer({ s, setS, onReset, onTimer, rec, home, prices,
   const toggle = () => { if (ended) { setIdx(START); setPlayed(0); } setPlaying((p) => !p); };
   const replay = () => { setIdx(START); setPlayed(0); setPlaying(true); };
 
-  const steps = useMemo(() => simulate(s), [s]);
+  const steps = calculation.steps;
   const step = steps[idx];
   const clockHour = ended ? START * DT : step.hour;
-  // Both views use the same 7am → 7am sequence and cumulative-flow calculations.
+  // The server returns the same 7am → 7am playback sequence and cumulative totals used by both views.
   const rotated = useMemo(() => [...steps.slice(START), ...steps.slice(0, START)], [steps]);
   const pos = (idx - START + STEPS) % STEPS;
-  // Freeze the day at its exact endpoint as soon as all playback steps have run.
-  // `ended` also waits for the pause state; the tally/chart should not depend on that extra render.
   const elapsed = played >= STEPS ? 24 : pos * DT;
-  const sofar = useMemo(() => totalsUpTo(rotated, ended ? STEPS - 1 : pos - 1, s.tariff), [rotated, ended, pos, s.tariff]);
-  const day = useMemo(() => totalsUpTo(steps, STEPS - 1, s.tariff), [steps, s.tariff]);
-  const stages = useMemo(() => milestones(steps, s.cap, s.tariff, s.season), [steps, s.cap, s.tariff, s.season]);
+  const sofar = calculation.playbackTotals[ended ? STEPS : pos];
+  const day = calculation.daily;
+  const stages = calculation.milestones;
   // what a daytime timer for the controlled load is worth with the system on screen
   const [timerWorth, setTimerWorth] = useState<number | null>(null);
   const [settled] = useDebounce(s, 400);
