@@ -108,7 +108,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
       </section>
 
       <footer className="bg-[#13204b] text-white/80">
-        <div className="max-w-6xl mx-auto px-4 py-6 text-center text-xs sm:text-sm font-mono font-bold uppercase tracking-widest">Watts Better · Solving energy</div>
+        <div className="max-w-6xl mx-auto px-4 py-6 text-center text-xs sm:text-sm font-mono font-bold uppercase tracking-widest">© {new Date().getFullYear()} Watts Better · Solving energy</div>
       </footer>
     </div>
   );
