@@ -3,7 +3,7 @@
   "accessMode": "external",
   "pwaSettings": {
     "enabled": true,
-    "title": "Watts Better Calculator",
+    "title": "Watts Better",
     "appIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/source-e5d43e4ad5996bf6b7f37b67daf81407",
     "icons": {
       "icon192Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/icon-192.png",
