@@ -4,14 +4,14 @@
   "pwaSettings": {
     "enabled": true,
     "title": "Watts Better Calculator",
-    "appIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/3f5aea501dd79ce4/source-e90f98e80724624305544a6e783e6e57",
+    "appIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/source-e5d43e4ad5996bf6b7f37b67daf81407",
     "icons": {
-      "icon192Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/3f5aea501dd79ce4/icon-192.png",
-      "icon512Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/3f5aea501dd79ce4/icon-512.png",
-      "appleTouchIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/3f5aea501dd79ce4/apple-touch-icon.png",
-      "favicon32Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/3f5aea501dd79ce4/favicon-32.png"
+      "icon192Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/pwa/bc11876a97b2c7fd/favicon-32.png"
     },
-    "backgroundColor": "#000b26"
+    "backgroundColor": "#0f004d"
   },
   "seoSettings": {
     "title": "Calculator",
