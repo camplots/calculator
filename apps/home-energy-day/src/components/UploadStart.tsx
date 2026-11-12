@@ -20,7 +20,7 @@ export function Marquee() {
     </div>
   );
   return (
-    <div className="bg-[#ff8fb1] border-y-4 border-[#13204b] py-2.5 overflow-hidden">
+    <div className="bg-[#6fe0b0] border-y-4 border-[#13204b] py-2.5 overflow-hidden">
       <div className="marquee-track">{run('a')}{run('b')}</div>
     </div>
   );
@@ -66,7 +66,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
                 </div>
               )}
               {files.length === 0 ? (
-                <button type="button" onClick={choose} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base mt-5">
+                <button type="button" onClick={choose} className="nb-btn bg-[#ff7a2f] h-12 px-8 text-base mt-5">
                   <FileUp />Choose files
                 </button>
               ) : (
