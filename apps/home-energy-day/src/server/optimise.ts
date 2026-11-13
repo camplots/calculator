@@ -38,10 +38,12 @@ export function batteryHealth(cyclesYr: number, years: number) {
 
 /** Each season is one average day (the season's average solar, spread across the day by that season's shape).
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
-export function annual(s: Settings): Year {
+/** `seasonal` false: one average day of the year stands for the whole year (the recommendation stage). The full report runs the four seasons. */
+export function annual(s: Settings, seasonal = true): Year {
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
-  const w = 1 / SEASONS.length;
-  for (const season of SEASONS) {
+  const days: { sun: number; key?: (typeof SEASONS)[number]['key'] }[] = seasonal ? SEASONS : [{ sun: SUN_HOURS }];
+  const w = 1 / days.length;
+  for (const season of days) {
     const day = { ...s, sunHours: season.sun, season: season.key };
     let start = s.cap * 0.3;
     let steps: Step[] = [];
@@ -61,8 +63,8 @@ export function annual(s: Settings): Year {
     y.gridChargeCost += t.gridChargeCost * 365 * w;
     y.peakKwh += t.byPeriod.peak * w;
     y.battKwh += (t.battSun + t.battOld + t.battGrid) * w;
-    if (s.cap > 0 && t.maxSoc >= s.cap * 0.97) y.fillSeasons++; // the battery fills completely on this season's average day
-    if (season.key === 'winter') y.winterSelfPct = self * 100;
+    if (s.cap > 0 && t.maxSoc >= s.cap * 0.97) y.fillSeasons += seasonal ? 1 : SEASONS.length; // the battery fills completely on this average day
+    if (!seasonal || season.key === 'winter') y.winterSelfPct = self * 100;
   }
   return y;
 }
@@ -84,11 +86,11 @@ function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Set
   };
 }
 
-export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false): Baselines {
+export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false, seasonal = true): Baselines {
   // today's arrangement: any controlled load stays on its own tariff, so that moving it to a timer counts as part of the saving
   // Keep the existing system's export limit aligned with the home's phase configuration.
   const b = baseSettings(h, withTimer(tariff, false), threePhase);
-  return { y1: annual(b), y10: annual(year10(h, prices, b, 1)) };
+  return { y1: annual(b, seasonal), y10: annual(year10(h, prices, b, 1), seasonal) };
 }
 
 /**
@@ -125,10 +127,10 @@ function paybackFrom(years: number[], upfront: number) {
 }
 
 /** Ten-year projection: usage growth, price rises, panel wear and cycle-dependent battery fade. */
-export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number): Option {
+export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number, seasonal = true): Option {
   const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
   const health10 = s.cap > h.existingBatt ? batteryHealth(cyclesYr, 10) : 1;
-  const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)));
+  const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)), seasonal);
   const s1 = base.y1.cost - r1.cost;
   const s10 = base.y10.cost - r10.cost;
   const years = Array.from({ length: 10 }, (_, y) => (s1 + ((s10 - s1) * y) / 9) * Math.pow(1 + prices.escalation / 100, y));
@@ -168,7 +170,8 @@ const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
   const base = { ...baseSettings(h, h.tariff), exportLimit: threePhase ? 15 : 5, threePhase };
-  const bl = baselines(h, prices, h.tariff, threePhase);
+  // the recommendation stage runs one average day of the year; the seasons are run for the full report
+  const bl = baselines(h, prices, h.tariff, threePhase, false);
   const night = nightUse(h);
   const exporting = h.existingPv > 0 && simulate({ ...base, cap: h.existingBatt }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
   // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
@@ -189,8 +192,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       if (exporting && newPv > 0 && cap === h.existingBatt) continue;
       // quick first pass in 30-minute blocks to rank every combination; the systems picked are re-run in 3-minute blocks below
       const s = { ...base, newPv, cap, inverter, gridCharge, coarse: true };
-      const r1 = annual(s);
-      all.push(project(h, prices, bl, s, r1, costOf(h, prices, s)));
+      const r1 = annual(s, false);
+      all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), false));
     }
   }
   all.sort((a, b) => b.tenYear - a.tenYear || a.upfront - b.upfront);
@@ -200,14 +203,14 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     let r = refined.get(o);
     if (!r) {
       const s: Settings = { ...base, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge };
-      r = project(h, prices, bl, s, annual(s), o.upfront);
+      r = project(h, prices, bl, s, annual(s, false), o.upfront, false);
       refined.set(o, r);
     }
     return r;
   };
   /** The winner on one measure: the quick pass short-lists the leaders, the detailed model decides between them. */
   const winner = (pool: Option[], better: (a: Option, b: Option) => number) =>
-    [...pool].sort(better).slice(0, 5).sort((x, y) => better(fine(x), fine(y)))[0];
+    [...pool].sort(better).slice(0, 12).sort((x, y) => better(fine(x), fine(y)))[0];
 
   // The three categories. Each is decided on its own measure and nothing else, on the home's current plan.
   // 1. Best return over 10 years: the most dollars ahead after ten years.
