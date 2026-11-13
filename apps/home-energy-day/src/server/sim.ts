@@ -12,7 +12,7 @@ export const EXPORT_LIMIT = 5;
  * with a battery the extra can go straight into the battery as DC while the inverter runs at its limit.
  */
 export const INVERTER_AC_KW = 10;
-export const BATT_EFF = 0.92; // round-trip efficiency, applied when charging
+export const BATT_EFF = 0.977; // round-trip efficiency (2.3% lost), applied when charging
 
 export type Period = 'peak' | 'shoulder' | 'offpeak';
 

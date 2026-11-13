@@ -1,4 +1,4 @@
-import { addedSolarToBattery, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
+import { addedSolarToBattery, BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
 import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
@@ -287,7 +287,7 @@ export function explainGridCharge(a: Option, b: Option, t: Tariff, windowSaving 
     out.push('Grid charging becomes valuable if you can’t fit or afford more panels, if your roof is shaded, or if your plan offers a very low or $0 midday rate — try a lower window price above.');
     return out;
   }
-  out.push(`The battery buys about ${b.gridChargeKwh.toFixed(1)} kWh a day from the grid between ${hourLabel(w.start)} and ${hourLabel(w.end)} at ${rate}c/kWh — roughly $${Math.round(b.gridChargeCost)} a year. After ~8% battery losses that energy effectively costs ${(rate / 0.92).toFixed(1)}c, versus ${peak}c at peak.`);
+  out.push(`The battery buys about ${b.gridChargeKwh.toFixed(1)} kWh a day from the grid between ${hourLabel(w.start)} and ${hourLabel(w.end)} at ${rate}c/kWh — roughly $${Math.round(b.gridChargeCost)} a year. After about ${((1 - BATT_EFF) * 100).toFixed(1)}% battery losses that energy effectively costs ${(rate / BATT_EFF).toFixed(1)}c, versus ${peak}c at peak.`);
   const dPv = b.newPv - a.newPv;
   out.push(`New solar at $${solarPerKw}/kW makes about ${(SUN_HOURS * 3650).toLocaleString()} kWh per kW over 10 years — roughly ${((solarPerKw / (SUN_HOURS * 3650)) * 100).toFixed(1)}c/kWh before wear and losses — versus ${rate}c/kWh from the grid window with no outlay. So panels are only added where they offset daytime and shoulder/peak use, not to fill the battery.`);
   out.push(`Outlay: ${b.upfront < a.upfront ? `$${Math.round(a.upfront - b.upfront).toLocaleString()} less` : `$${Math.round(b.upfront - a.upfront).toLocaleString()} more`} up front ($${Math.round(b.upfront).toLocaleString()} vs $${Math.round(a.upfront).toLocaleString()}), paying back in ${b.payback.toFixed(1)} vs ${a.payback.toFixed(1)} years.`);
