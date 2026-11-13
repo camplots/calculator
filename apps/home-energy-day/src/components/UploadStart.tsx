@@ -108,7 +108,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
 
       <footer className="bg-[#13204b] text-white/80 border-t-2 border-white/10">
         <div className="w-full max-w-6xl mx-auto flex items-center justify-center gap-3 px-3 py-6 whitespace-nowrap">
-          <div className="text-sm sm:text-base font-mono font-bold tracking-wide sm:tracking-widest leading-none">Watts Better © 2026 - Our Respect</div>
+          <div className="text-sm sm:text-base font-mono font-bold tracking-normal [word-spacing:-0.3em] leading-none">© 2026 Watts Better - Our Respect</div>
           <img src="https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/1szqJFpGw6tKmrWfztDH1H/pasted-image-1794528298160-03jzkh31.png" alt="Aboriginal flag" className="h-4 w-6 sm:h-5 sm:w-[30px] rounded-none object-cover shrink-0" />
         </div>
       </footer>
