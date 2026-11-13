@@ -105,8 +105,8 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
 
       <footer className="bg-[#13204b] text-white/80">
         <div className="max-w-6xl mx-auto px-4 py-8 text-center">
-          <img src="https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/1szqJFpGw6tKmrWfztDH1H/pasted-image-1794528298160-03jzkh31.png" alt="Aboriginal flag" className="mx-auto mb-4 h-8 w-12 rounded-sm object-cover" />
-          <p className="mx-auto max-w-2xl text-xs sm:text-sm leading-relaxed">We acknowledge the Traditional Custodians of the lands on which we live and work, and pay our respects to Elders past and present.</p>
+          <img src="https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/1szqJFpGw6tKmrWfztDH1H/pasted-image-1794528298160-03jzkh31.png" alt="Aboriginal flag" className="mx-auto mb-4 h-8 w-12 rounded-none object-cover" />
+          <p className="mx-auto max-w-2xl text-xs sm:text-sm leading-relaxed">acknowledgement &amp; respect</p>
           <div className="mt-4 text-xs sm:text-sm font-mono font-bold tracking-widest">Watts Better © 2026</div>
         </div>
       </footer>
