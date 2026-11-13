@@ -118,6 +118,8 @@ export type Settings = {
   /** Internal: run in 30-minute blocks instead of 3-minute ones (only for the optimiser's quick first ranking pass). */
   coarse?: boolean;
   threePhase?: boolean; // 3-phase supply: batteries over 24 kWh step up to a 20 kW inverter, and the export limit is higher
+  /** Added panels charge the battery first (see `addedSolarToBattery`). Left unset, it is worked out from the home itself. */
+  newToBatt?: boolean;
 };
 
 // JSON with object keys sorted, so two tariffs holding the same values compare equal whatever order their keys were written in
@@ -194,6 +196,25 @@ export function scaleAt(sc: number[] | undefined, h: number) {
 }
 const loadFor = (s: Settings, h: number) => loadAt(h) * scaleAt(s.loadScale, h);
 
+/**
+ * Where the existing system already exports, the home's daytime use is taken as covered, so the output of any added panels
+ * is available to the battery: it charges the battery first, and only what the battery can't take goes to the home and grid.
+ * "Already exports" is judged on the existing array alone, on its best season's average day.
+ */
+export function addedSolarToBattery(s: Settings) {
+  if (s.newToBatt !== undefined) return s.newToBatt;
+  if (!(s.existingPv > 0 && s.newPv > 0 && s.cap > 0)) return false;
+  const best = SEASONS.reduce((a, b) => (b.sun > a.sun ? b : a));
+  const N = 48, dt = 24 / N;
+  let exp = 0;
+  for (let i = 0; i < N; i++) {
+    const hour = i * dt;
+    const made = Math.min(solarAt(i, s.existingPv, best.sun, best.key, dt), INVERTER_AC_KW);
+    exp += Math.max(0, made - (loadFor(s, hour + dt / 2) + clKwAt(s.tariff, hour, dt))) * dt;
+  }
+  return exp > 0.5;
+}
+
 function runDay(s: Settings, startOld: number) {
   const STEPS = s.coarse ? 48 : FULL_STEPS;
   const DT = 24 / STEPS;
@@ -203,28 +224,34 @@ function runDay(s: Settings, startOld: number) {
   const out: Step[] = [];
   const rateE = s.inverter * DT;
   const acCap = s.cap > 0 ? Math.max(INVERTER_AC_KW, s.inverter) : INVERTER_AC_KW;
+  const newFirst = addedSolarToBattery(s);
+  const newShare = pvSize > 0 ? s.newPv / pvSize : 0;
   for (let i = 0; i < STEPS; i++) {
     const hour = (i * 24) / STEPS;
     const made = solarAt(i, pvSize, sunHours, s.season, DT);
     const load = loadFor(s, hour + DT / 2) + clKwAt(s.tariff, hour, DT); // + the controlled load, when it's on a daytime timer
+    const room = () => Math.max(0, s.cap - (old + sun + grid));
+    // existing system already exporting: the added panels' output goes to the battery first
+    const cNew = newFirst ? Math.max(0, Math.min(made * newShare * DT, room() / BATT_EFF, rateE)) : 0;
+    sun += cNew * BATT_EFF;
+    const left = made - cNew / DT;
     // the inverter passes at most acCap kW to the home and grid; anything above it can only go into a battery (as DC)
-    const ac = Math.min(made, acCap);
-    let dcExtra = made - ac;
+    const ac = Math.min(left, acCap);
+    let dcExtra = left - ac;
     // solar always covers the home first, then fills the battery, then exports
     const sunHome = Math.min(ac, load);
     let surplus = ac - sunHome;
     let deficit = load - sunHome;
 
-    const room = () => Math.max(0, s.cap - (old + sun + grid));
     const inWindow = s.gridCharge && s.cap > 0 && inWindowHour(s.tariff, hour);
     // the battery takes the DC extra first (it has nowhere else to go), then AC surplus, within its charge rate
-    const cDc = s.cap > 0 ? Math.max(0, Math.min(dcExtra * DT, room() / BATT_EFF, rateE)) : 0;
+    const cDc = s.cap > 0 ? Math.max(0, Math.min(dcExtra * DT, room() / BATT_EFF, rateE - cNew)) : 0;
     sun += cDc * BATT_EFF;
     dcExtra -= cDc / DT;
-    const cAc = Math.max(0, Math.min(surplus * DT, room() / BATT_EFF, rateE - cDc));
+    const cAc = Math.max(0, Math.min(surplus * DT, room() / BATT_EFF, rateE - cNew - cDc));
     sun += cAc * BATT_EFF;
     surplus -= cAc / DT;
-    const cE = cDc + cAc;
+    const cE = cNew + cDc + cAc;
     // grid only tops up whatever room solar leaves in the grid-charging window (no export while it's charging)
     let chargeGrid = 0;
     if (inWindow) {
@@ -235,7 +262,9 @@ function runDay(s: Settings, startOld: number) {
 
     let battSun = 0, battOld = 0, battGrid = 0;
     const soc = old + sun + grid;
-    const dE = inWindow ? 0 : Math.min(deficit * DT, soc, rateE);
+    // while the added panels are producing, their output is being stored: the battery holds it for later rather than passing it straight back out
+    const holding = newFirst && made * newShare > 0.05;
+    const dE = inWindow || holding ? 0 : Math.min(deficit * DT, soc, rateE);
     if (dE > 0) {
       const fo = old / soc, fs = sun / soc, fg = grid / soc;
       old -= dE * fo; sun -= dE * fs; grid -= dE * fg;
