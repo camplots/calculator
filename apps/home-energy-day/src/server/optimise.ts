@@ -204,6 +204,17 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       best = o;
     }
   }
+  // heavy overnight use with the array already at its largest: solar alone can't fill a battery big enough for the night, but
+  // grid charging or a plan change (worked through in the 15-min chat) will. So the battery is sized for the night's use
+  // rather than for what spare solar can fill. With grid charging already chosen, the sizing above covers this on its own.
+  const maxNew = pvWithBatt[pvWithBatt.length - 1] ?? 0;
+  let overnight = false;
+  if (!gridCharge && best.newPv >= maxNew - 1e-6 && night > best.cap + 1e-6) {
+    const bigEnough = BATTERY_SIZES.filter((c) => c >= night - 1e-6);
+    const target = bigEnough.length ? Math.min(...bigEnough) : Math.max(...BATTERY_SIZES);
+    const o = all.find((x) => Math.abs(x.newPv - best.newPv) < 1e-6 && Math.abs(x.cap - target) < 1e-6 && x.gridCharge === best.gridCharge);
+    if (o && o.cap > best.cap + 1e-6) { best = o; overnight = true; }
+  }
   const paying = all.filter((o) => o.yearlySaving > 0);
   // always show its own card: if the quickest-paying system is the overall pick, use the next-quickest different system
   const byPayback = [...paying].sort((a, b) => a.payback - b.payback || a.upfront - b.upfront);
@@ -237,6 +248,10 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.label = `${dup.label} · ${p.label}`;
       dup.blurb = 'One system leads on more than one measure.';
     } else picks.push({ ...p, keys: [p.key] });
+  }
+  if (overnight) {
+    const p = picks.find((x) => x.keys.includes('roi'));
+    if (p) p.blurb = 'Battery sized for your overnight use. Your solar is at the maximum, so filling it every day relies on grid charging or a different electricity plan. Plans are covered in the next steps. Figures shown are on solar charging only.';
   }
   const savingsQuick = [...all].sort((a, b) => b.yearlySaving - a.yearlySaving || a.upfront - b.upfront)[0] ?? best;
   // re-run every system we show at full 3-minute resolution, so all displayed figures come from the detailed model
