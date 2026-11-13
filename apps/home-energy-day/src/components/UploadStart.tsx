@@ -96,7 +96,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
             <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff7d1] px-4 py-7 sm:py-9">
               <span className="mx-auto grid place-items-center w-16 h-16 rounded-full bg-[#6fe0b0] border-[3px] border-[#13204b] shadow-[3px_3px_0_#13204b] text-[#13204b]"><Pencil className="w-7 h-7" /></span>
               <span className="nb-pill mt-4">No bill handy?</span>
-              <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">Enter your figures manually or estimate your usage</h3>
+              <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">Enter your figures manually</h3>
               <div className="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center items-center">
                 <button type="button" onClick={onManual} className="nb-btn bg-[#ff7a2f] h-12 px-8 text-base"><Pencil />Create energy profile</button>
                 {onBack && <Button variant="ghost" size="sm" className="h-11" onClick={onBack}><ArrowLeft className="w-4 h-4" />Back to the figures I entered</Button>}
