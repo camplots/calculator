@@ -113,8 +113,8 @@ export default createEndpoint({
     };
     const newBatt = (cap: number) => Math.max(0, r2(cap - home.existingBatt));
     // the overall pick first, then the others
-    const order = ['roi', 'payback', 'independence'];
-    for (const p of [...a.picks].sort((x, y) => order.indexOf(x.keys.includes('roi') ? 'roi' : x.key) - order.indexOf(y.keys.includes('roi') ? 'roi' : y.key))) {
+    const order = ['overall', 'roi', 'payback', 'independence'];
+    for (const p of [...a.picks].sort((x, y) => order.indexOf(x.keys.includes('overall') ? 'overall' : x.key) - order.indexOf(y.keys.includes('overall') ? 'overall' : y.key))) {
       add({ key: p.keys.join('-'), label: p.label, blurb: p.blurb, pickedOn: 'current', newPv: p.o.newPv, batteryKwh: newBatt(p.o.cap) });
     }
     const chosen = parsed.data.cur ?? rec;

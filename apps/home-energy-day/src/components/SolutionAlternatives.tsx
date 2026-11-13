@@ -6,8 +6,9 @@ import { dollars } from '../lib/sim';
 
 function titleOf(pick: Pick) {
   const names: string[] = [];
-  if (pick.keys.includes('roi')) names.push('Best Overall');
-  if (pick.keys.includes('payback')) names.push('Fastest Payback');
+  if (pick.keys.includes('overall')) names.push('Best Overall');
+  if (pick.keys.includes('roi')) names.push('Best Return Over 10 Years');
+  if (pick.keys.includes('payback')) names.push('Fastest Break Even');
   if (pick.keys.includes('independence')) names.push('Most Energy Independent');
   return names.join(' & ');
 }

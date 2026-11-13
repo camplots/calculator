@@ -55,21 +55,22 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
  */
 function pickHeading(p: Rec) {
   const names: string[] = [];
-  if (p.keys.includes('roi')) names.push('Best Overall');
-  if (p.keys.includes('payback')) names.push('Fastest Payback');
+  if (p.keys.includes('overall')) names.push('Best Overall');
+  if (p.keys.includes('roi')) names.push('Best Return Over 10 Years');
+  if (p.keys.includes('payback')) names.push('Fastest Break Even');
   if (p.keys.includes('independence')) names.push('Most Energy Independent');
   return names.join(' & ');
 }
 
 function pickTone(p: Rec) {
-  if (p.keys.includes('roi')) return 'solution-overall';
-  if (p.keys.includes('payback')) return 'solution-payback';
+  if (p.keys.includes('overall')) return 'solution-overall';
+  if (p.keys.includes('payback') || p.keys.includes('roi')) return 'solution-payback';
   return 'solution-independent';
 }
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('roi')) - Number(x.keys.includes('roi')));
+  const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('overall')) - Number(x.keys.includes('overall')));
   return (
     <div className="space-y-2.5">
       {picks.map((p: Rec) => {

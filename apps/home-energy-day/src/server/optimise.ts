@@ -160,6 +160,8 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 export const BIGGER_BATTERY_MARGIN = 0.02;
 /** …and at least this share of the added capacity is cycled on an average day. */
 export const BIGGER_BATTERY_USE = 0.3;
+/** Best overall, heavy overnight use: the battery covers the night's use plus this much room for usage growth and battery fade. */
+export const OVERNIGHT_HEADROOM = 1.1;
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
 
@@ -192,70 +194,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     }
   }
   all.sort((a, b) => b.tenYear - a.tenYear || a.upfront - b.upfront);
-  const top = all[0];
-  // best overall: the strongest 10-year return. Then, because the battery rebate only comes around once, a battery that cycles less
-  // lasts longer, and extra capacity means more independence, step up to a bigger battery (same solar) while it stays within 2% of
-  // that return AND its extra capacity is really used (at least 30% of the added kWh cycled on an average day), so no capacity sits empty.
-  let best = top;
-  if (top.cap > h.existingBatt + 1e-6) {
-    const floor = top.tenYear - Math.abs(top.tenYear) * BIGGER_BATTERY_MARGIN;
-    const bigger = all.filter((o) => Math.abs(o.newPv - top.newPv) < 1e-6 && o.cap > top.cap + 1e-6 && o.gridCharge === top.gridCharge).sort((a, b) => a.cap - b.cap);
-    for (const o of bigger) {
-      if (o.tenYear < floor || o.battKwh - best.battKwh < BIGGER_BATTERY_USE * (o.cap - best.cap)) break;
-      best = o;
-    }
-  }
-  // heavy overnight use with the array already at its largest: solar alone can't fill a battery big enough for the night, but
-  // grid charging or a plan change (worked through in the 15-min chat) will. So the battery is sized for the night's use
-  // rather than for what spare solar can fill. With grid charging already chosen, the sizing above covers this on its own.
-  const maxNew = pvWithBatt[pvWithBatt.length - 1] ?? 0;
-  let overnight = false;
-  if (!gridCharge && best.newPv >= maxNew - 1e-6 && night > best.cap + 1e-6) {
-    const bigEnough = BATTERY_SIZES.filter((c) => c >= night - 1e-6);
-    const target = bigEnough.length ? Math.min(...bigEnough) : Math.max(...BATTERY_SIZES);
-    const o = all.find((x) => Math.abs(x.newPv - best.newPv) < 1e-6 && Math.abs(x.cap - target) < 1e-6 && x.gridCharge === best.gridCharge);
-    if (o && o.cap > best.cap + 1e-6) { best = o; overnight = true; }
-  }
-  const paying = all.filter((o) => o.yearlySaving > 0);
-  // always show its own card: if the quickest-paying system is the overall pick, use the next-quickest different system
-  const byPayback = [...paying].sort((a, b) => a.payback - b.payback || a.upfront - b.upfront);
-  const fastest = byPayback.find((o) => !sameSystem(o, best)) ?? byPayback[0] ?? best;
-  // independence: the most self-powered option that still pays for itself within ten years (if any does), never with a smaller
-  // battery than the other picks. Systems within 1 point of the top self-powered score count as tied, and the cheapest of them wins.
-  const minIndepCap = Math.max(fastest.cap, best.cap);
-  const earning = all.filter((o) => o.tenYear > 0);
-  const indepPool = (earning.length ? earning : all).filter((o) => o.cap >= minIndepCap);
-  const topSelf = Math.max(...indepPool.map((o) => o.selfPct), 0);
-  let independence = indepPool.filter((o) => o.selfPct >= topSelf - 1).sort((a, b) => a.upfront - b.upfront || b.selfPct - a.selfPct)[0] ?? best;
-  // low-usage homes: the cheapest "tied" option often collapses onto the overall pick. Still show a separate energy-independence
-  // option when any system powers more of the home itself — the most self-powered one (cheapest among near-ties), even if it pays back slower.
-  if (sameSystem(independence, best)) {
-    const more = all.filter((o) => o.selfPct > best.selfPct + 0.5 && o.cap >= best.cap);
-    const maxSelf = Math.max(...more.map((o) => o.selfPct), 0);
-    const alt = more.filter((o) => o.selfPct >= maxSelf - 1).sort((a, b) => a.upfront - b.upfront)[0];
-    if (alt) independence = alt;
-  }
-  const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
-    { key: 'payback', label: 'Fastest payback', blurb: 'Smallest outlay for the quickest return of your money.', o: fastest },
-    { key: 'independence', label: 'Greatest energy independence', blurb: 'Covers the most of your own use from sun and battery.', o: independence },
-    { key: 'roi', label: 'Best 10-year return & overall', blurb: 'Strongest net value over ten years — our overall pick.', o: best },
-  ];
-  // no duplicate cards: when one system wins several measures, show it once with every label
-  const picks: Pick[] = [];
-  for (const p of raw) {
-    const dup = picks.find((x) => sameSystem(x.o, p.o));
-    if (dup) {
-      dup.keys.push(p.key);
-      dup.label = `${dup.label} · ${p.label}`;
-      dup.blurb = 'One system leads on more than one measure.';
-    } else picks.push({ ...p, keys: [p.key] });
-  }
-  if (overnight) {
-    const p = picks.find((x) => x.keys.includes('roi'));
-    if (p) p.blurb = 'Battery sized for your overnight use. Your solar is at the maximum, so filling it every day relies on grid charging or a different electricity plan. Plans are covered in the next steps. Figures shown are on solar charging only.';
-  }
-  const savingsQuick = [...all].sort((a, b) => b.yearlySaving - a.yearlySaving || a.upfront - b.upfront)[0] ?? best;
-  // re-run every system we show at full 3-minute resolution, so all displayed figures come from the detailed model
+  // every figure shown comes from the detailed 3-minute model; the quick pass above only narrows the field
   const refined = new Map<Option, Option>();
   const fine = (o: Option) => {
     let r = refined.get(o);
@@ -266,8 +205,62 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     }
     return r;
   };
+  /** The winner on one measure: the quick pass short-lists the leaders, the detailed model decides between them. */
+  const winner = (pool: Option[], better: (a: Option, b: Option) => number) =>
+    [...pool].sort(better).slice(0, 5).sort((x, y) => better(fine(x), fine(y)))[0];
+
+  // The three categories. Each is decided on its own measure and nothing else, on the home's current plan.
+  // 1. Best return over 10 years: the most dollars ahead after ten years.
+  const roi = winner(all, (x, y) => y.tenYear - x.tenYear || x.upfront - y.upfront);
+  // 2. Fastest break even: the shortest time to pay itself off.
+  const paying = all.filter((o) => o.yearlySaving > 0);
+  const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
+  // 3. Most energy independent: covers the most of the home's own use (the cheaper system where two are level).
+  const independence = winner(all, (x, y) => (Math.abs(y.selfPct - x.selfPct) > 0.05 ? y.selfPct - x.selfPct : x.upfront - y.upfront));
+
+  // Best overall is its own pick and doesn't have to be any of the three. It starts from the best return, then looks wider:
+  // the battery rebate only comes once, a battery that cycles less lasts longer, spare capacity adds independence, and the
+  // electricity plan is worked through with the customer after this stage. Its figures here are still on the current plan,
+  // so its return can look weaker than the best-return system. That is expected.
+  let best = roi;
+  if (roi.cap > h.existingBatt + 1e-6) {
+    const floor = roi.tenYear - Math.abs(roi.tenYear) * BIGGER_BATTERY_MARGIN;
+    const bigger = all.filter((o) => Math.abs(o.newPv - roi.newPv) < 1e-6 && o.cap > roi.cap + 1e-6 && o.gridCharge === roi.gridCharge).sort((x, y) => x.cap - y.cap);
+    for (const o of bigger) {
+      if (o.tenYear < floor || o.battKwh - best.battKwh < BIGGER_BATTERY_USE * (o.cap - best.cap)) break;
+      best = o;
+    }
+  }
+  // heavy overnight use with solar already at the maximum: the battery is sized to carry the night (with room for usage growth
+  // and battery fade), because the right plan and grid charging will fill what solar can't.
+  const maxNew = pvWithBatt[pvWithBatt.length - 1] ?? 0;
+  let overnight = false;
+  if (!gridCharge && best.newPv >= maxNew - 1e-6 && night * OVERNIGHT_HEADROOM > best.cap + 1e-6) {
+    const bigEnough = BATTERY_SIZES.filter((c) => c >= night * OVERNIGHT_HEADROOM - 1e-6);
+    const target = bigEnough.length ? Math.min(...bigEnough) : Math.max(...BATTERY_SIZES);
+    const o = all.find((x) => Math.abs(x.newPv - best.newPv) < 1e-6 && Math.abs(x.cap - target) < 1e-6 && x.gridCharge === best.gridCharge);
+    if (o && o.cap > best.cap + 1e-6) { best = o; overnight = true; }
+  }
+  const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
+    { key: 'overall', label: 'Best overall', blurb: overnight
+      ? 'Battery sized for your overnight use. Your solar is at the maximum, so filling it every day relies on grid charging or a different electricity plan, which we work through with you next. Figures shown are on your current plan.'
+      : 'Our pick for your home, allowing for the electricity plan we work through with you next. Figures shown are on your current plan.', o: best },
+    { key: 'roi', label: 'Best return over 10 years', blurb: 'The most dollars ahead after ten years.', o: roi },
+    { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
+    { key: 'independence', label: 'Most energy independent', blurb: 'Covers the most of your own use from sun and battery.', o: independence },
+  ];
+  // no duplicate cards: when one system fits several, show it once with every label
+  const picks: Pick[] = [];
+  for (const p of raw) {
+    const dup = picks.find((x) => sameSystem(x.o, p.o));
+    if (dup) {
+      dup.keys.push(p.key);
+      dup.label = `${dup.label} · ${p.label}`;
+    } else picks.push({ ...p, keys: [p.key] });
+  }
+  const savingsQuick = [...all].sort((x, y) => y.yearlySaving - x.yearlySaving || x.upfront - y.upfront)[0] ?? best;
   for (const p of picks) p.o = fine(p.o);
-  return { best: fine(best), baseline: bl.y1, picks, night, goals: { savings: fine(savingsQuick), independence: fine(independence), payback: fine(fastest), roi: fine(best) } };
+  return { best: fine(best), baseline: bl.y1, picks, night, goals: { savings: fine(savingsQuick), independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
 }
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */

@@ -17,10 +17,10 @@ export type Option = Year & Config & {
   panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
   cyclesYr: number; health10: number; years: number[]; cost10: number;
 };
-export type PickKey = 'payback' | 'independence' | 'roi';
+export type PickKey = 'overall' | 'payback' | 'independence' | 'roi';
 /** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
-export type GoalKey = 'savings' | 'independence' | 'payback' | 'roi';
+export type GoalKey = 'savings' | 'independence' | 'payback' | 'roi' | 'overall';
 export type Recommendation = { best: Option; baseline: Year; picks: Pick[]; night: number; goals?: Record<GoalKey, Option> };
 
 /** One way the better-plan version beats the visitor's current-plan one. */

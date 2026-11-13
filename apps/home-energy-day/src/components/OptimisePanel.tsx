@@ -11,8 +11,9 @@ import type { GoalKey, Home } from '../lib/types';
 const GOALS: { key: GoalKey; label: string }[] = [
   { key: 'savings', label: 'Greatest bill reduction' },
   { key: 'independence', label: 'Most energy independent' },
-  { key: 'payback', label: 'Fastest payback' },
-  { key: 'roi', label: 'Best overall' },
+  { key: 'payback', label: 'Fastest break even' },
+  { key: 'roi', label: 'Best return over 10 years' },
+  { key: 'overall', label: 'Best overall' },
 ];
 
 /** Did the day's solar fill the battery? */
@@ -42,7 +43,7 @@ export function ChargeIndicator({ steps, cap }: { steps: Step[]; cap: number }) 
 }
 
 export default function OptimisePanel({ home, s, set }: { home: Home; s: Settings; set: (p: Partial<Settings>) => void }) {
-  const [goal, setGoal] = useState<GoalKey>('roi');
+  const [goal, setGoal] = useState<GoalKey>('overall');
   const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);
