@@ -446,7 +446,7 @@ export function buildReport(p: { bill: Bill; calib: Calibration; home: Home; pri
 <div class="h"><span>Next step –</span> ${chatWhen ? 'Your 15-min chat is booked' : 'Book your 15-min chat'}</div>
 <div class="s">${chatWhen ? `On <b>${chatWhen}</b> we’ll help you choose a battery brand, give you installer prices and answer your questions. Before then, please send your photos using the link we texted you.` : 'Battery prices here are standard estimates for each size, after rebates. In a free 15-minute chat we’ll help you choose a battery brand, give you installer prices, check it suits your switchboard and plan, and answer your questions. No obligation.'}</div>
 ${!chatWhen && P!.bookingUrl ? `<a class="btn" href="${attr(P!.bookingUrl)}">Book my 15-min chat →</a>` : ''}
-${p.portalUrl ? `<div class="alt"><a href="${attr(p.portalUrl)}">Open my Portal</a> to change your choices.</div>` : ''}</div>`;
+${p.portalUrl ? `<div class="alt"><a href="${attr(p.portalUrl)}">Open my Portal</a> to change your choices. <a href="${attr(`${p.portalUrl.split(/[?#]/)[0]}?email=report`)}">Email me a copy</a> of this report.</div>` : ''}</div>`;
   const cta = (full = false) => P ? portalCta() : `<div class="cta">
 <div class="h"><span>Next step –</span> Save your results to your free Portal</div>
 <div class="s">These figures use a typical battery price. Your Portal keeps this report up to date in one place, and from there:</div>
