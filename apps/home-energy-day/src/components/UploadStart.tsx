@@ -91,7 +91,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
 
       {/* what we need + manual entry */}
       <section className="bg-[#ffb482] border-t-4 border-[#13204b]">
-        <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16">
+        <div className="max-w-3xl mx-auto px-4 pt-6 pb-12 sm:pt-8 sm:pb-16">
           <div className="nb-card bg-[#fff0a8] p-5 sm:p-7 sh-mint flex flex-col justify-center text-center md:text-left">
             <span className="nb-pill bg-[#6fe0b0] self-center md:self-start">No bill handy?</span>
             <h3 className="font-display text-2xl sm:text-3xl uppercase mt-3 text-[#13204b]">Enter your figures manually or estimate your usage</h3>
