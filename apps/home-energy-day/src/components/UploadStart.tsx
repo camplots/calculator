@@ -90,23 +90,26 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
       </section>
 
       {/* what we need + manual entry */}
-      <section className="bg-[#ffb482] border-t-4 border-[#13204b]">
-        <div className="max-w-3xl mx-auto px-4 pt-6 pb-12 sm:pt-8 sm:pb-16">
-          <div className="nb-card bg-[#fff0a8] p-5 sm:p-7 sh-mint flex flex-col justify-center text-center md:text-left">
-            <span className="nb-pill bg-[#6fe0b0] self-center md:self-start">No bill handy?</span>
-            <h3 className="font-display text-2xl sm:text-3xl uppercase mt-3 text-[#13204b]">Enter your figures manually or estimate your usage</h3>
-            <div className="mt-5 flex flex-wrap gap-3 justify-center md:justify-start">
-              <Button variant="outline" size="lg" className="h-11 !bg-[#ff7a2f]" onClick={onManual}><Pencil className="w-4 h-4" />Create energy profile</Button>
-              {onBack && <Button variant="ghost" size="sm" className="h-11" onClick={onBack}><ArrowLeft className="w-4 h-4" />Back to the figures I entered</Button>}
+      <section className="bg-[#13204b]">
+        <div className="max-w-3xl mx-auto px-4 pb-12 sm:pb-16">
+          <div className="nb-card bg-white p-5 sm:p-8 text-center sh-mint">
+            <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff7d1] px-4 py-7 sm:py-9">
+              <span className="mx-auto grid place-items-center w-16 h-16 rounded-full bg-[#6fe0b0] border-[3px] border-[#13204b] shadow-[3px_3px_0_#13204b] text-[#13204b]"><Pencil className="w-7 h-7" /></span>
+              <span className="nb-pill mt-4">No bill handy?</span>
+              <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">Enter your figures manually or estimate your usage</h3>
+              <div className="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center items-center">
+                <button type="button" onClick={onManual} className="nb-btn bg-[#ff7a2f] h-12 px-8 text-base"><Pencil />Create energy profile</button>
+                {onBack && <Button variant="ghost" size="sm" className="h-11" onClick={onBack}><ArrowLeft className="w-4 h-4" />Back to the figures I entered</Button>}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <footer className="bg-[#13204b] text-white/80">
-        <div className="w-full max-w-6xl mx-auto flex items-center justify-center gap-2 sm:gap-4 px-2 py-6 whitespace-nowrap">
-          <div className="w-[60%] text-center text-[10px] sm:text-base font-mono font-bold tracking-normal sm:tracking-widest">Watts Better c 2026 - Our Respect</div>
-          <img src="https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/1szqJFpGw6tKmrWfztDH1H/pasted-image-1794528298160-03jzkh31.png" alt="Aboriginal flag" className="h-6 w-9 sm:h-8 sm:w-12 rounded-none object-cover shrink-0" />
+      <footer className="bg-[#13204b] text-white/80 border-t-2 border-white/10">
+        <div className="w-full max-w-6xl mx-auto flex items-center justify-center gap-3 px-3 py-6 whitespace-nowrap">
+          <div className="text-sm sm:text-base font-mono font-bold tracking-wide sm:tracking-widest leading-none">Watts Better © 2026 - Our Respect</div>
+          <img src="https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/1szqJFpGw6tKmrWfztDH1H/pasted-image-1794528298160-03jzkh31.png" alt="Aboriginal flag" className="h-4 w-6 sm:h-5 sm:w-[30px] rounded-none object-cover shrink-0" />
         </div>
       </footer>
     </div>
