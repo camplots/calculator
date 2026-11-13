@@ -90,13 +90,13 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
       </section>
 
       {/* what we need + manual entry */}
-      <section className="bg-[#13204b] border-t-4 border-white/20">
+      <section className="bg-[#ffb482] border-t-4 border-[#13204b]">
         <div className="max-w-3xl mx-auto px-4 py-12 sm:py-16">
-          <div className="nb-card bg-white p-5 sm:p-7 sh-pink flex flex-col justify-center text-center md:text-left">
-            <span className="nb-pill bg-[#ff8fb1] self-center md:self-start">No bill handy?</span>
+          <div className="nb-card bg-[#fff0a8] p-5 sm:p-7 sh-mint flex flex-col justify-center text-center md:text-left">
+            <span className="nb-pill bg-[#6fe0b0] self-center md:self-start">No bill handy?</span>
             <h3 className="font-display text-2xl sm:text-3xl uppercase mt-3 text-[#13204b]">Enter your figures manually or estimate your usage</h3>
             <div className="mt-5 flex flex-wrap gap-3 justify-center md:justify-start">
-              <Button variant="outline" size="lg" className="h-11" onClick={onManual}><Pencil className="w-4 h-4" />Create energy profile</Button>
+              <Button variant="outline" size="lg" className="h-11 !bg-[#ff7a2f]" onClick={onManual}><Pencil className="w-4 h-4" />Create energy profile</Button>
               {onBack && <Button variant="ghost" size="sm" className="h-11" onClick={onBack}><ArrowLeft className="w-4 h-4" />Back to the figures I entered</Button>}
             </div>
           </div>
