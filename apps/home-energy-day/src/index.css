@@ -265,7 +265,7 @@ input.border-input:focus-visible, textarea.border-input:focus-visible { outline:
 
 /* marquee band + sun */
 @keyframes marquee { to { transform: translateX(-50%); } }
-.marquee-track { display: flex; width: max-content; animation: marquee 152s linear infinite; }
+.marquee-track { display: flex; width: max-content; animation: marquee 217s linear infinite; }
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 .spin-slow { animation: spin-slow 60s linear infinite; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .marquee-track, .spin-slow { animation: none; } }
