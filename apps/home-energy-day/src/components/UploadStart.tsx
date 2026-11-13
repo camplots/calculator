@@ -66,7 +66,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
                 </div>
               )}
               {files.length === 0 ? (
-                <button type="button" onClick={choose} className="nb-btn bg-[#ff7a2f] h-12 px-8 text-base mt-5">
+                <button type="button" onClick={choose} className="nb-btn bg-[#ff7a2f] h-12 w-full max-w-[16rem] px-5 text-base mt-5">
                   <FileUp />Choose files
                 </button>
               ) : (
@@ -98,7 +98,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
               <span className="nb-pill mt-4">No bill handy?</span>
               <h3 className="font-display text-3xl sm:text-4xl uppercase mt-3 text-[#13204b]">Enter your figures manually</h3>
               <div className="mt-5 flex flex-col sm:flex-row gap-2.5 justify-center items-center">
-                <button type="button" onClick={onManual} className="nb-btn bg-[#ff7a2f] h-12 px-8 text-base"><Pencil />Create energy profile</button>
+                <button type="button" onClick={onManual} className="nb-btn bg-[#ff7a2f] h-12 w-full max-w-[16rem] px-5 text-base"><Pencil />Create energy profile</button>
                 {onBack && <Button variant="ghost" size="sm" className="h-11" onClick={onBack}><ArrowLeft className="w-4 h-4" />Back to the figures I entered</Button>}
               </div>
             </div>
@@ -107,7 +107,7 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
       </section>
 
       <footer className="bg-[#13204b] text-white/80 border-t-2 border-white/10">
-        <div className="w-full max-w-6xl mx-auto flex items-center justify-center gap-3 px-3 py-6 whitespace-nowrap">
+        <div className="w-full max-w-6xl mx-auto flex items-center justify-center gap-2 px-3 py-6 whitespace-nowrap">
           <div className="text-sm sm:text-base font-mono font-bold tracking-normal [word-spacing:-0.3em] leading-none">© 2026 Watts Better - Our Respect</div>
           <img src="https://images.fillout.com/orgid-875502/flowpublicid-hqmfh7ywn6/widgetid-default/1szqJFpGw6tKmrWfztDH1H/pasted-image-1794528298160-03jzkh31.png" alt="Aboriginal flag" className="h-4 w-6 sm:h-5 sm:w-[30px] rounded-none object-cover shrink-0" />
         </div>
