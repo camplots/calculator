@@ -198,7 +198,7 @@ const loadFor = (s: Settings, h: number) => loadAt(h) * scaleAt(s.loadScale, h);
 
 /**
  * Where the existing system already exports, the home's daytime use is taken as covered, so the output of any added panels
- * is available to the battery: it charges the battery first, and only what the battery can't take goes to the home and grid.
+ * is available to the battery and nothing else: it charges the battery, and what the battery can't take is exported.
  * "Already exports" is judged on the existing array alone, on its best season's average day.
  */
 export function addedSolarToBattery(s: Settings) {
@@ -234,10 +234,13 @@ function runDay(s: Settings, startOld: number) {
     // existing system already exporting: the added panels' output goes to the battery first
     const cNew = newFirst ? Math.max(0, Math.min(made * newShare * DT, room() / BATT_EFF, rateE)) : 0;
     sun += cNew * BATT_EFF;
-    const left = made - cNew / DT;
+    // …and none of it goes to the home: what the battery can't take is exported
+    const newLeft = newFirst ? made * newShare - cNew / DT : 0;
+    const left = made - cNew / DT - newLeft;
     // the inverter passes at most acCap kW to the home and grid; anything above it can only go into a battery (as DC)
     const ac = Math.min(left, acCap);
-    let dcExtra = left - ac;
+    const newOut = Math.min(newLeft, acCap - ac);
+    let dcExtra = left - ac + (newLeft - newOut);
     // solar always covers the home first, then fills the battery, then exports
     const sunHome = Math.min(ac, load);
     let surplus = ac - sunHome;
@@ -271,6 +274,7 @@ function runDay(s: Settings, startOld: number) {
       battOld = (dE * fo) / DT; battSun = (dE * fs) / DT; battGrid = (dE * fg) / DT;
       deficit -= dE / DT;
     }
+    surplus += newOut;
     const exportKw = Math.min(surplus, s.exportLimit ?? EXPORT_LIMIT);
     out.push({
       hour, pv: made - dcExtra, load, sunHome, battSun, battOld, battGrid,
