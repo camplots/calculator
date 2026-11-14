@@ -80,7 +80,7 @@ export const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed
 export const dollars = (v: number) => `${v < 0 ? '−' : ''}$${Math.round(Math.abs(v)).toLocaleString()}`;
 export function fmtTime(hour: number) {
   const mins = Math.round((((hour % 24) + 24) % 24) * 60) % (24 * 60);
-  const h = Math.floor(mins), m = mins % 60, h12 = h % 12 === 0 ? 12 : h % 12;
+  const h = Math.floor(mins / 60), m = mins % 60, h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 const stable = (v: unknown): string => {
