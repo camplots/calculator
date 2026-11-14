@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { Bill, billErrors } from '../lib/bill';
 import { calibrate } from '../server/calibrate';
-import { DEFAULT_PRICES, Home, Option, Prices, battDiscount, evaluate, inverterFor, optimise } from '../server/optimise';
+import { DEFAULT_PRICES, Home, Option, Prices, battDiscount, battLinePrice, evaluate, inverterFor, optimise } from '../server/optimise';
 import { Settings, Tariff } from '../lib/sim';
 import { previewTariff } from '../server/plans';
 import { PortalPart, buildReport } from '../server/report';
@@ -35,7 +35,8 @@ const customerName = (first?: string, _last?: string, name?: string) =>
   (first ?? '').trim().split(/\s+/)[0] || (name ?? '').trim().split(/\s+/)[0] || undefined;
 const money = (v: number) => `$${Math.round(v).toLocaleString('en-AU')}`;
 // no brand price entered yet (price 0): no price is shown for the specific battery
-const priceText = (b: z.infer<typeof batterySchema>) => (b.price <= 0 ? 'In your chat' : b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
+// no brand price yet: the typical installed price for the size, off the planner's battery price line
+const priceText = (b: z.infer<typeof batterySchema>) => (b.price <= 0 ? money(Math.round(battLinePrice(b.kwh))) : b.priceMin && b.priceMax && b.priceMax > b.priceMin ? `${money(b.priceMin)}–${money(b.priceMax).slice(1)}` : money(b.price));
 
 export default createEndpoint({
   description: 'The customer\'s Complete Report (HTML) from their planner results and Portal choices',
