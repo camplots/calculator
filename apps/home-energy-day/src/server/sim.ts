@@ -337,9 +337,11 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
   }
   r.importCost += r.gridChargeCost;
-  r.supplyCost = (t.supply / 100) * (n / STEPS);
+  // daily fixed charges accrue with the elapsed fraction of the modelled day, whatever its resolution (480 steps, or 48 in the quick pass)
+  const elapsedDayFraction = steps.length > 0 ? n / steps.length : 0;
+  r.supplyCost = (t.supply / 100) * elapsedDayFraction;
   r.noSolarCost += r.supplyCost;
-  const clToday = clTariffDay(t) * (n / STEPS);
+  const clToday = clTariffDay(t) * elapsedDayFraction;
   r.clCost = t.controlled?.timer ? 0 : clToday;
   r.noSolarCost += clToday;
   return r;
