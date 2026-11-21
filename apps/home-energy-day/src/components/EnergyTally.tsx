@@ -34,9 +34,6 @@ export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Ste
     // At the completed-day boundary, use the full-day result directly rather than
     // interpolating the final half-hour; this keeps every whole-kWh dot visible.
     const now = boundedElapsed >= 24 ? total : cumulative(boundedElapsed);
-    // grid → home is never shown as zero: every home draws a little from the grid, so floor it at 0.5 kWh over the day
-    total.gridHome = Math.max(total.gridHome, 0.5);
-    now.gridHome = Math.max(now.gridHome, 0.5 * (boundedElapsed / 24));
     const rows = [
       ...LINKS.filter((link) => link.key === 'gridHome' || total[link.key] >= 0.5).map((link) => ({ key: link.key, label: link.label, color: link.color, now: now[link.key], total: total[link.key] })),
       ...(hasBattery && total.loss >= 0.5 ? [{ key: 'loss', label: 'Battery charging losses', color: '#cbd5e1', now: now.loss, total: total.loss }] : []),
