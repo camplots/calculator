@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2 } from 'lucide-react';
-import { ChevronDown, CalendarClock } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
@@ -56,30 +55,6 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
         ))}
       </div>
       <span className="text-[11px] font-semibold text-[#13204b]/70">{view === 'flow' ? 'One dot for every kWh that moves' : 'Your home, half-hour by half-hour'}</span>
-    </div>
-  );
-}
-
-/** Why the electricity plan matters: battery-friendly and wholesale plans, unlocked in the Portal. */
-function PlanCard({ uplift, lead, onUnlock }: { uplift: Uplift | null; lead: Lead | null; onUnlock: () => void }) {
-  const gain = uplift?.better && uplift.figures.planSaving > 20 ? Math.round(uplift.figures.planSaving / 10) * 10 : null;
-  return (
-    <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] p-4 sm:p-5 shadow-[4px_4px_0_#13204b] space-y-2 text-center flex flex-col items-center">
-      <p className="text-xs font-extrabold uppercase tracking-wide text-[#13204b]/70">Your electricity plan</p>
-      <details className="group w-full flex flex-col items-center">
-        <summary className="list-none cursor-pointer flex flex-col items-center gap-2 [&::-webkit-details-marker]:hidden">
-          <h3 className="font-serif h-3d text-3xl sm:text-4xl leading-tight text-[#13204b]">{gain ? `The right plan could save an additional $${gain.toLocaleString()} per year` : 'The right plan matters as much as the battery'}</h3>
-          <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-white px-3 py-1 text-xs font-extrabold text-[#13204b] shadow-[2px_2px_0_#13204b]">
-            <span className="group-open:hidden">Find out why</span><span className="hidden group-open:inline">Hide</span>
-            <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-          </span>
-        </summary>
-      <div className="mt-3 mx-auto space-y-2 text-sm leading-snug max-w-2xl">
-        <p>The savings calculation above uses your current plan, but with a battery in place there are a number of electricity plans far more advantageous that typically can not be accessed without a battery.</p>
-        <p>Wholesale plans can allow you to take advantage of opportunities to sell energy to the grid, on occasion achieving very high prices for export. There is also the option to choose a plan which allows “bi-directional” charging, effectively allowing your battery to charge from the grid during the 3-hour window of free electricity, or when cost is minimal on a wholesale plan.</p>
-        <p>Factoring the most suitable plan into calculations can not only improve savings and ROI but can also impact the recommended capacity of any solar forming part of the solution, as charging the battery from the grid alleviates the requirement for production to cover all facets.</p>
-      </div>
-      </details>
     </div>
   );
 }
@@ -275,16 +250,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             </div>
             <CompareSolutions picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} onCustomize={() => setTab('setup')} system={{ newPv: s.newPv, cap: s.cap, inverter: s.inverter }} />
             <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
-            <PlanCard uplift={uplift} lead={lead} onUnlock={onUnlock} />
-            <NextStep lead={lead} onUnlock={onUnlock} />
-            {!lead && (
-              <section className="rounded-2xl border-[3px] border-[#13204b] bg-white p-4 text-center shadow-[4px_4px_0_#ffc93c] sm:p-5">
-                <CalendarClock className="mx-auto h-7 w-7 text-[#13204b]" strokeWidth={2.5} />
-                <h2 className="mt-1 font-serif text-2xl font-bold text-[#13204b]">Schedule a 15-min chat</h2>
-                <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Pick a time that suits you. We’ll help you choose a battery brand, give you installer prices and answer your questions.</p>
-                <Button className="btn-go mt-3 w-full sm:w-auto" onClick={onSchedule}>Schedule 15-min Chat</Button>
-              </section>
-            )}
+            <NextStep onSchedule={onSchedule} uplift={uplift} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           </>}
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>

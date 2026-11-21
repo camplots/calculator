@@ -1,53 +1,83 @@
-import { ArrowRight, ExternalLink, Gavel, Tags, UserRound, Zap } from 'lucide-react';
+import { ArrowRight, BatteryCharging, CalendarClock, ChevronDown, ExternalLink, Zap } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
-import type { Lead } from './PortalPanel';
+import type { Uplift } from '../lib/types';
 
-const BENEFITS = [
-  { title: 'Explore brand-specific pricing', detail: 'Compare battery options by brand and capacity.', icon: Tags, tone: 'bg-[#ffc93c]' },
-  { title: 'Find your optimal energy plan', detail: 'See which plan best fits your home and system.', icon: Zap, tone: 'bg-[#7cc4ff]' },
-  { title: 'Put your project to tender', detail: 'Invite installers to quote on your proposed system.', icon: Gavel, tone: 'bg-[#7fdc9a]' },
-];
+const BATTERY_COMPARISON_URL = 'https://compare.batteries.wattsbetter.com.au/';
 
-export default function NextStep({ lead, onUnlock }: {
-  lead: Lead | null;
-  onUnlock: () => void;
-}) {
-  return (
-    <section className="overflow-hidden rounded-2xl border-[3px] border-[#13204b] bg-[#13204b] shadow-[5px_5px_0_#ff7a2f]">
-      <div className="px-4 pt-5 pb-1 text-center sm:px-6">
-        <p className="text-xs font-extrabold uppercase tracking-widest text-[#ffc93c]">Your next steps</p>
-        <h3 className="mt-1 font-serif text-2xl leading-tight text-white sm:text-3xl">Unlock 3 key enhancements</h3>
+type ChoiceProps = {
+  step: string;
+  title: string;
+  summary: string;
+  detail: React.ReactNode;
+  icon: typeof BatteryCharging;
+  tint: string;
+  action: React.ReactNode;
+};
+
+function Choice({ step, title, summary, detail, icon: Icon, tint, action }: ChoiceProps) {
+  return <article className="min-w-0 rounded-2xl border-[3px] border-[#13204b] bg-white p-3.5 text-[#13204b] shadow-[4px_4px_0_#ffc93c] sm:p-4">
+    <div className="flex min-w-0 items-start gap-3">
+      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-[3px] border-[#13204b] ${tint} shadow-[2px_2px_0_#13204b]`}>
+        <Icon className="h-5 w-5" strokeWidth={2.5} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <span className="inline-flex rounded-full bg-[#ff7a2f] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white">STEP {step}</span>
+        <h3 className="mt-1 font-serif text-xl font-bold leading-tight">{title}</h3>
+        <p className="mt-1 text-sm leading-snug text-[#13204b]/75">{summary}</p>
       </div>
-      <div className="grid gap-3 p-4 sm:grid-cols-3 sm:gap-4 sm:p-6">
-        {BENEFITS.map(({ title, detail, icon: Icon, tone }, index) => (
-          <article key={title} className="flex items-center gap-3 rounded-2xl border-[3px] border-[#13204b] bg-white px-3 py-2.5 text-left shadow-[4px_4px_0_#ffc93c] sm:flex-col sm:gap-2 sm:px-4 sm:py-4 sm:text-center">
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-[3px] border-[#13204b] ${tone} text-[#13204b] shadow-[2px_2px_0_#13204b] sm:h-14 sm:w-14`}>
-              <Icon className="h-5 w-5 sm:h-7 sm:w-7" strokeWidth={2.5} />
-            </span>
-            <div className="min-w-0">
-              <span className="inline-block rounded-full bg-[#ff7a2f] px-2 py-px font-mono text-[10px] font-extrabold text-white">STEP 0{index + 1}</span>
-              <p className="mt-0.5 text-base font-extrabold leading-tight text-[#13204b] sm:text-lg">{title}</p>
-              <p className="text-xs leading-snug text-[#13204b]/80 sm:text-sm">{detail}</p>
-            </div>
-          </article>
-        ))}
-      </div>
-      <div className="flex justify-center px-4 pb-6 sm:px-6">
-        {lead?.portalUrl ? (
-          <Button asChild className="btn-go w-full whitespace-normal h-auto min-h-[5rem] py-6 text-lg text-center leading-snug sm:w-auto">
-            <a href={lead.portalUrl} target="_blank" rel="noopener noreferrer">
-              <UserRound className="mr-1.5 h-4 w-4" />Open your full report
-              <ExternalLink className="ml-1.5 h-3.5 w-3.5 opacity-70" />
-            </a>
-          </Button>
-        ) : lead ? (
-          <p className="rounded-xl bg-white px-3 py-3 text-center text-sm font-semibold text-[#13204b]">Your Portal is being set up — we’ll email you when it’s ready.</p>
-        ) : (
-          <Button className="btn-go h-auto w-full animate-pulse whitespace-normal rounded-full border-[3px] border-white px-8 py-5 text-center text-lg font-extrabold leading-snug shadow-[0_0_0_6px_rgba(255,201,60,0.45),5px_5px_0_#ffc93c] hover:animate-none sm:w-auto sm:text-xl" onClick={onUnlock}>
-            Show me everything<ArrowRight className="ml-2 h-6 w-6" strokeWidth={3} />
-          </Button>
-        )}
-      </div>
-    </section>
-  );
+    </div>
+    <details className="group mt-3 rounded-xl bg-[#f5f7fc] px-3 py-2.5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-extrabold [&::-webkit-details-marker]:hidden">
+        <span><span className="group-open:hidden">More info</span><span className="hidden group-open:inline">Less info</span></span>
+        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pt-2 text-sm leading-relaxed text-[#13204b]/80">{detail}</div>
+    </details>
+    <div className="mt-3">{action}</div>
+  </article>;
+}
+
+export default function NextStep({ onSchedule, uplift }: { onSchedule: () => void; uplift: Uplift | null }) {
+  const planGain = uplift?.better && uplift.figures.planSaving > 20
+    ? Math.round(uplift.figures.planSaving / 10) * 10
+    : null;
+  return <section className="overflow-hidden rounded-2xl border-[3px] border-[#13204b] bg-[#13204b] shadow-[5px_5px_0_#ff7a2f]">
+    <div className="px-4 pb-1 pt-5 text-center sm:px-6">
+      <p className="text-xs font-extrabold uppercase tracking-widest text-[#ffc93c]">Your next steps</p>
+      <h2 className="mt-1 font-serif text-3xl leading-tight text-white sm:text-4xl">What’s next?</h2>
+      <p className="mx-auto mt-2 max-w-2xl text-sm leading-snug text-white/80">Choose any path that’s useful to you. Open each section for more detail, or go straight to the next step.</p>
+    </div>
+    <div className="grid min-w-0 gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-6 lg:grid-cols-3">
+      <Choice
+        step="01"
+        title="Compare battery brands"
+        summary="See how real battery brands and capacities compare."
+        detail={<p>This calculator uses average battery prices. The brand and model you choose can change the expected installed price significantly, so compare actual options before making a decision.</p>}
+        icon={BatteryCharging}
+        tint="bg-[#ffc93c]"
+        action={<div><Button asChild className="w-full justify-center gap-2 font-extrabold"><a href={BATTERY_COMPARISON_URL} target="_blank" rel="noopener noreferrer">Open Battery Comparison <ExternalLink className="h-4 w-4" /></a></Button><p className="mt-1.5 text-center text-xs text-[#13204b]/65">Opens in a new tab — your calculator stays open.</p></div>}
+      />
+      <Choice
+        step="02"
+        title="Find the right electricity plan"
+        summary={planGain ? `The right plan could add around $${planGain.toLocaleString()} in yearly savings.` : 'Your battery and electricity plan work best when chosen together.'}
+        detail={<div className="space-y-2">
+          <p>The calculator’s savings use your current plan. A battery can open up plans with better battery rates, wholesale export opportunities, or low-cost and free daytime charging.</p>
+          <p>It’s best to discuss your plan after narrowing down the battery brand: battery features and charging options affect which electricity plan will suit your home best.</p>
+        </div>}
+        icon={Zap}
+        tint="bg-[#7cc4ff]"
+        action={<Button type="button" variant="outline" onClick={onSchedule} className="w-full justify-center gap-2 border-2 border-[#13204b] bg-white font-extrabold">Discuss plans in a 15-min chat <ArrowRight className="h-4 w-4" /></Button>}
+      />
+      <Choice
+        step="03"
+        title="Schedule a 15-min chat"
+        summary="Choose a time to talk through your options and get your questions answered."
+        detail={<p>We can help you compare battery choices, understand installer pricing, and plan the next steps for your home.</p>}
+        icon={CalendarClock}
+        tint="bg-[#7fdc9a]"
+        action={<Button type="button" onClick={onSchedule} className="btn-go w-full justify-center gap-2 font-extrabold">Choose a time <ArrowRight className="h-4 w-4" /></Button>}
+      />
+    </div>
+  </section>;
 }
