@@ -1,7 +1,10 @@
 # Home Energy Day calculator: audit and repair status
 
-Last updated: 2026-11-17
-Status: **Patch 1 applied and verified. Not deployed.** The commit that introduces this file is the Patch 1 commit: find it with `git log -1 -- apps/home-energy-day/AUDIT.md`.
+Historical snapshot: 2026-11-17. The findings and source-path conclusions below describe that earlier code state and are **superseded** where they conflict with the current implementation.
+
+Current implementation update (2026-11-21): `optimise()` evaluates every eligible system combination at 480 three-minute steps on the four-season calibrated-load model, and now also returns year-one and year-ten 480-step metrics for every candidate on the visitor's exact bill-season profile. The 48-step coarse mode remains available for explicit simulator callers, but is not used to rank recommendations. A direct regression test covers candidate coverage, selected-season profile metrics, and both resolutions.
+
+The historical sections below are retained as an audit record; they are not a statement of current behavior.
 
 ---
 

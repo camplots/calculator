@@ -118,7 +118,7 @@ export type Settings = {
   season?: SeasonKey; // which season's day shape to use (when the solar arrives); omitted = an average day of the year
   tariff: Tariff;
   exportLimit?: number; // kW — 5 kW on single-phase homes
-  /** Internal: run in 30-minute blocks instead of 3-minute ones (only for the optimiser's quick first ranking pass). */
+  /** Optional coarse simulation mode: 48 thirty-minute blocks. The recommendation optimiser always uses all 480 three-minute steps. */
   coarse?: boolean;
   threePhase?: boolean; // 3-phase supply: batteries over 24 kWh step up to a 20 kW inverter, and the export limit is higher
 };
@@ -286,7 +286,7 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
     chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0, clCost: 0,
     byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
   };
-  const DT = 24 / steps.length; // 3-minute blocks, or 30-minute ones from the optimiser's quick pass
+  const DT = 24 / steps.length; // Uses the actual input length: normally 480 three-minute steps, or 48 in explicit coarse mode.
   const n = Math.min(idx + 1, steps.length);
   const bought = { used: 0 }, noSolar = { used: 0 }; // window imports share a daily cap (home + battery top-ups)
   for (let i = 0; i < n; i++) {
@@ -308,7 +308,7 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
   }
   r.importCost += r.gridChargeCost;
-  // daily fixed charges accrue with the elapsed fraction of the modelled day, whatever its resolution (480 steps, or 48 in the quick pass)
+  // Daily fixed charges accrue with the elapsed fraction of the modelled day, at either supported resolution.
   const elapsedDayFraction = steps.length > 0 ? n / steps.length : 0;
   r.supplyCost = (t.supply / 100) * elapsedDayFraction;
   r.noSolarCost += r.supplyCost;

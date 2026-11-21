@@ -132,7 +132,7 @@ export default createEndpoint({
         const cap = home.existingBatt + k;
         const inverter = inverterFor(cap, tp);
         const cfg = { newPv, cap, inverter, gridCharge: plan === 'tou' && cap > 0, exportLimit, threePhase: tp };
-        // Year-one values use the same average-day basis as the planner; the long projection retains its all-season baseline.
+        // Year-one and ten-year values use the same four-season model as the planner and its candidate rankings.
         const t = plan === 'tou' ? tou : tariff;
         const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
         // measured against today's plan, so on the battery-friendly plan the switch itself is part of the saving

@@ -9,6 +9,13 @@ export type Prices = { solarPerKw: number; battPerKwh: number; escalation: numbe
 export type Home = { existingPv: number; existingBatt: number; loadScale: number[]; tariff: Tariff; sunHours?: number; season?: SeasonKey };
 export type ProfileStep = { hour: number; load: number; pv: number; sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number; exportKw: number };
 export type SystemProfile = { newPv: number; cap: number; inverter: number; steps: ProfileStep[] };
+export type ProfileDayResult = {
+  stepCount: number; loadKwh: number; pvKwh: number; gridHomeKwh: number; batteryGridKwh: number;
+  exportKwh: number; dailyCost: number; selfPct: number;
+};
+export type CandidateProfileEvaluation = {
+  newPv: number; cap: number; inverter: number; year1: ProfileDayResult; year10: ProfileDayResult;
+};
 
 export type Year = {
   cost: number; selfPct: number; gridChargeKwh: number; gridChargeCost: number;
@@ -23,7 +30,11 @@ export type PickKey = 'overall' | 'payback' | 'independence' | 'roi';
 /** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
 export type GoalKey = 'independence' | 'payback' | 'roi' | 'overall';
-export type Recommendation = { best: Option; baseline: Year; picks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option> };
+export type Recommendation = {
+  best: Option; baseline: Year; picks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option>;
+  /** Every eligible candidate evaluated on the visitor's exact calibrated season profile at 3-minute resolution. */
+  profileEvaluations: CandidateProfileEvaluation[];
+};
 
 /** One way the better-plan version beats the visitor's current-plan one. */
 export type Win = { key: 'roi' | 'upfront' | 'payback'; label: string; pct: number };

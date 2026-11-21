@@ -8,7 +8,7 @@
  * These tests call the REAL production functions (totalsUpTo, simulate, netCost, annual). No calculation is re-implemented here.
  *
  * Contract under test
- *   - `steps` is one complete modelled day: 480 three-minute steps, or 48 thirty-minute steps (the optimiser's quick pass).
+ *   - `steps` is one complete modelled day: normally 480 three-minute steps, or 48 thirty-minute steps when explicit coarse mode is requested.
  *   - `idx` is the INCLUSIVE index of the last step counted, so idx = steps.length - 1 is the whole day and idx = 0 is one step.
  *   - A daily fixed charge accrues with the elapsed fraction of the day:   elapsed = (idx + 1) / steps.length
  *   - An idx beyond the end counts the whole day (the existing Math.min(idx + 1, steps.length)).
@@ -23,9 +23,10 @@
  *   Export credit:       2 kW for 24 h = 48 kWh x 5 c/kWh                         = $2.40
  */
 import { describe, expect, test } from 'bun:test';
-import { netCost, simulate, totalsUpTo } from '../src/server/sim';
+import { netCost, simulate, totalsUpTo, withCalculatorFeedIn } from '../src/server/sim';
 import type { Settings, Step, Tariff } from '../src/server/sim';
-import { annual } from '../src/server/optimise';
+import { annual, optimise, pvSizes } from '../src/server/optimise';
+import { BATTERY_SIZES, type Home, type Prices } from '../src/lib/types';
 
 const DOLLARS = 9; // toBeCloseTo precision (digits after the point)
 
@@ -222,24 +223,24 @@ describe('an empty day keeps its existing all-zero result', () => {
   }
 });
 
-describe('through the real simulation (the path the optimiser takes)', () => {
+describe('through the real simulator and annual accounting paths', () => {
   /**
    * Deterministic fixture: no panels, no battery, no existing system, flat tariff, default hourly load shape. simulate() and annual()
    * are pure functions of these inputs, so the runs are exactly repeatable.
    */
   const bare = (t: Tariff, coarse = false): Settings => ({ existingPv: 0, newPv: 0, cap: 0, gridCharge: false, inverter: 5, tariff: t, coarse });
-  const yearCost = (t: Tariff, coarse: boolean) => annual(bare(t, coarse), false).cost; // average-day mode, as the recommendation stage runs it
+  const yearCost = (t: Tariff, coarse: boolean) => annual(bare(t, coarse), false).cost; // average-day accounting mode; production recommendations use all seasons
 
-  test('simulate() builds 480 steps normally and 48 in the quick pass', () => {
+  test('simulate() builds 480 steps normally and 48 in the coarse mode', () => {
     expect(simulate(bare(tariff())).length).toBe(480);
     expect(simulate(bare(tariff(), true)).length).toBe(48);
   });
 
-  // WHY this exposes the defect: totalsUpTo is handed the 48-step array the quick pass produces. The supply and controlled-load charges
+  // WHY this exposes the defect: totalsUpTo is handed the 48-step array the coarse mode produces. The supply and controlled-load charges
   // depend only on the tariff and the elapsed fraction of the day, never on energy flows, so any shortfall here is the fixed-charge
   // scaling and nothing else.
   for (const coarse of [false, true]) {
-    test(`${coarse ? '48-step (quick pass)' : '480-step'} simulated day: one full supply charge and one full controlled-load charge`, () => {
+    test(`${coarse ? '48-step (coarse mode)' : '480-step'} simulated day: one full supply charge and one full controlled-load charge`, () => {
       const t = tariff({ controlled: controlled(false) });
       const steps = simulate(bare(t, coarse));
       const totals = totalsUpTo(steps, steps.length - 1, t);
@@ -253,7 +254,7 @@ describe('through the real simulation (the path the optimiser takes)', () => {
   // charge never feeds back into the physical simulation), so that sampling difference cancels exactly and what is left is the
   // fixed charge alone: 365 days x the daily charge.
   for (const coarse of [false, true]) {
-    const label = coarse ? '30-minute quick pass' : '3-minute pass';
+    const label = coarse ? '30-minute coarse mode' : '3-minute pass';
     test(`${label}: a year of the $1.10 daily supply charge adds exactly $401.50 (365 x 1.10)`, () => {
       const diff = yearCost(tariff({ supply: 110 }), coarse) - yearCost(tariff({ supply: 0 }), coarse);
       expect(diff).toBeCloseTo(365 * SUPPLY_DAY, 6);
@@ -277,5 +278,40 @@ describe('combined solar serves household load before grid import', () => {
     const midday = steps.find((s) => s.hour === 12)!;
     expect(midday.pv).toBeGreaterThan(midday.load + 1);
     expect(midday.gridHome).toBeCloseTo(0, DOLLARS);
+  });
+});
+
+describe('the optimiser evaluates every eligible system on the exact profile at full resolution', () => {
+  const prices: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 5000 };
+  const home: Home = {
+    existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(1), tariff: tariff(), sunHours: 3.1, season: 'winter',
+  };
+
+  test('every generated candidate has a year-one and year-ten 480-step profile evaluation', () => {
+    const expectedCandidateCount = BATTERY_SIZES.length * pvSizes(home.existingPv, prices, true).length;
+    const result = optimise(home, prices, false, false);
+
+    expect(result.profileEvaluations).toHaveLength(expectedCandidateCount);
+    for (const candidate of result.profileEvaluations) {
+      expect(candidate.year1.stepCount).toBe(480);
+      expect(candidate.year10.stepCount).toBe(480);
+    }
+  });
+
+  test('profile metrics match a direct 3-minute run for the visitor-selected season', () => {
+    const result = optimise(home, prices, false, false);
+    const candidate = result.profileEvaluations[0];
+    const modelTariff = withCalculatorFeedIn(home.tariff);
+    const direct = simulate({
+      existingPv: home.existingPv, newPv: candidate.newPv, cap: candidate.cap, gridCharge: false,
+      inverter: candidate.inverter, exportLimit: 5, threePhase: false,
+      loadScale: home.loadScale, sunHours: home.sunHours, season: home.season, tariff: modelTariff,
+    });
+    const totals = totalsUpTo(direct, direct.length - 1, modelTariff);
+
+    expect(direct).toHaveLength(480);
+    expect(candidate.year1.loadKwh).toBeCloseTo(totals.load, DOLLARS);
+    expect(candidate.year1.pvKwh).toBeCloseTo(totals.pv, DOLLARS);
+    expect(candidate.year1.dailyCost).toBeCloseTo(netCost(totals), DOLLARS);
   });
 });

@@ -1,5 +1,5 @@
 import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer, withCalculatorFeedIn } from './sim';
-import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
+import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
@@ -38,7 +38,7 @@ export function batteryHealth(cyclesYr: number, years: number) {
 
 /** Each season is one average day (the season's average solar, spread across the day by that season's shape).
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
-/** `seasonal` false: one average day of the year stands for the whole year (the recommendation stage). The full report runs the four seasons. */
+/** `seasonal` false is an optional average-day mode for explicit callers; production recommendations use all four seasons. */
 export function annual(s: Settings, seasonal = true): Year {
   const modelTariff = withCalculatorFeedIn(s.tariff);
   const modelSettings = { ...s, tariff: modelTariff };
@@ -149,6 +149,18 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   };
 }
 
+/** A three-minute simulation of one candidate on the visitor's exact bill-season profile. */
+function profileDayResult(s: Settings): ProfileDayResult {
+  const tariff = withCalculatorFeedIn(s.tariff);
+  const steps = simulate({ ...s, coarse: false, tariff });
+  const t = totalsUpTo(steps, steps.length - 1, tariff);
+  return {
+    stepCount: steps.length, loadKwh: t.load, pvKwh: t.pv, gridHomeKwh: t.gridHome,
+    batteryGridKwh: t.battGrid, exportKwh: t.exportE, dailyCost: netCost(t),
+    selfPct: t.load > 0 ? ((t.load - t.gridHome - t.battGrid) / t.load) * 100 : 0,
+  };
+}
+
 /** Full evaluation of one specific system (used for the comparison report). */
 /** `baseTariff`: the plan the savings are measured against (default: the same plan). Pass today's plan when the system runs on a
  *  different one, so the saving includes the switch. */
@@ -191,6 +203,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // Run every valid system combination against the calibrated hourly load profile using the full 3-minute,
   // four-season model, then carry that same resolution through the 10-year projection.
   const all: Option[] = [];
+  const profileEvaluations: CandidateProfileEvaluation[] = [];
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
     for (const newPv of cap > 0 ? pvWithBatt : pvNoBatt) {
@@ -200,6 +213,13 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       const s: Settings = { ...base, newPv, cap, inverter, gridCharge };
       const r1 = annual(s, true);
       all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), true));
+      const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
+      const profileBase: Settings = { ...s, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
+      profileEvaluations.push({
+        newPv, cap, inverter,
+        year1: profileDayResult(profileBase),
+        year10: profileDayResult(year10(h, prices, profileBase, batteryHealth(cyclesYr, 9))),
+      });
     }
   }
   /** Choose the winner from the complete set; no coarse-resolution shortlist. */
@@ -236,7 +256,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.label = `${dup.label} · ${p.label}`;
     } else picks.push({ ...p, keys: [p.key] });
   }
-  return { best, baseline: bl.y1, picks, roiTop3, night, goals: { independence, payback: fastest, roi, overall: best } };
+  return { best, baseline: bl.y1, picks, roiTop3, night, profileEvaluations, goals: { independence, payback: fastest, roi, overall: best } };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */
