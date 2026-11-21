@@ -34,7 +34,7 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
     <div className={cn('box-border w-full min-w-0 max-w-full rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3 sm:p-4', tone)}>
       <div className="flex flex-col items-center text-center gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
+          <p className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3 py-1 font-serif text-xs font-black uppercase leading-tight tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', pickBadgeTone(title))}>{title}</p>
           <p className="font-serif text-base sm:text-lg font-bold mt-0.5 leading-snug">
             {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'} · {fmtKw(o.cap)} kWh battery{o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}
           </p>
@@ -59,6 +59,12 @@ function pickHeading(p: Rec) {
   if (p.keys.includes('payback')) names.push('Fastest Break Even');
   if (p.keys.includes('overall')) names.push('Recommended System');
   return names.join(' & ');
+}
+
+function pickBadgeTone(title: string) {
+  if (title.includes('Most Energy Independent')) return 'bg-[hsl(var(--chart-4))]';
+  if (title.includes('Fastest Break Even')) return 'bg-[hsl(var(--chart-1))]';
+  return 'bg-[hsl(var(--chart-2))]';
 }
 
 function pickTone(p: Rec) {
@@ -92,7 +98,7 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
                 className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', tone)}>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-extrabold uppercase tracking-wide text-accent">{pickHeading(p)}</span>
+                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3 py-1 font-serif text-xs font-black uppercase leading-tight tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug mt-0.5">
                     {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
