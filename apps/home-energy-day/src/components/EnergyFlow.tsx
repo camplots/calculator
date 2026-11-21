@@ -139,7 +139,7 @@ export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek,
   const drag = useRef(false);
   const exportPts = steps.map((s, i): P => [(i + 0.5) * DT, s.exportKw]);
   const exportLine = [[0, steps[0].exportKw] as P, ...exportPts, [24, steps[STEPS - 1].exportKw] as P];
-  const peak = Math.max(1, exportLimit, ...steps.map((s) => Math.max(s.load, s.solarMade, s.gridHome + s.chargeGrid, s.exportKw)));
+  const peak = Math.max(1, exportLimit, ...steps.map((s) => Math.max(s.load, s.solarPotential, s.solarMade, s.gridHome + s.chargeGrid, s.exportKw)));
   const step = peak <= 4 ? 1 : peak <= 8 ? 2 : peak <= 16 ? 4 : 5;
   const top = Math.ceil(peak / step) * step;
   const X = (h: number) => L + (h / 24) * (W - L - Rm);
@@ -147,7 +147,7 @@ export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek,
   const pts = (f: (s: Step) => number): P[] => [[0, f(steps[0])], ...steps.map((s, i): P => [(i + 0.5) * DT, f(s)]), [24, f(steps[STEPS - 1])]];
   const lineD = (p: P[]) => p.map(([h, v], i) => `${i ? 'L' : 'M'} ${X(h).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
   const areaD = (p: P[]) => `${lineD(p)} L ${X(24).toFixed(1)} ${Y(0).toFixed(1)} L ${X(0).toFixed(1)} ${Y(0).toFixed(1)} Z`;
-  const pv = pts((s) => s.solarMade), load = pts((s) => s.load), grid = pts((s) => s.gridHome + s.chargeGrid), batt = pts((s) => s.battSun + s.battOld + s.battGrid);
+  const pv = pts((s) => s.solarMade), potential = pts((s) => s.solarPotential), load = pts((s) => s.load), grid = pts((s) => s.gridHome + s.chargeGrid), batt = pts((s) => s.battSun + s.battOld + s.battGrid);
   const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
   const seek = (e: React.PointerEvent) => {
     const el = ref.current;
@@ -167,6 +167,7 @@ export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek,
           <text x={L - 8} y={Y(v)} textAnchor="end" dominantBaseline="central" fontSize={fs} fontWeight={700} fill={NAVY} style={{ fontFamily: 'var(--font-mono)' }}>{v === top ? `${v} kW` : v}</text>
         </g>
       ))}
+      {potential.some(([, v]) => v > 0) && <path d={lineD(potential)} fill="none" stroke="#b56b00" strokeWidth={2.5} strokeDasharray="7 5" strokeLinejoin="round" />}
       {pv.some(([, v]) => v > 0) && <path d={areaD(pv)} fill={SUN} fillOpacity={0.85} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
       {grid.some(([, v]) => v > 0) && <path d={areaD(grid)} fill={GRID} fillOpacity={0.8} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
       {hasBattery && batt.some(([, v]) => v > 0) && <path d={areaD(batt)} fill={BATT} fillOpacity={0.85} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
@@ -193,19 +194,21 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, exportLi
   onSeek: (h: number) => void; compact: boolean; startHour: number;
 }) {
   const peakSolar = Math.max(0, ...steps.map((step) => step.solarMade));
+  const peakPotential = Math.max(0, ...steps.map((step) => step.solarPotential));
   const peakExport = Math.max(0, ...steps.map((step) => step.exportKw));
-  const unusedAfterExportLimit = steps.reduce((sum, step) => sum + step.curtailed * DT, 0);
+  const curtailedAndClipped = steps.reduce((sum, step) => sum + (step.curtailed + step.clipped) * DT, 0);
   return (
     <div className="nb-card bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
-        <p className="max-w-sm text-xs text-muted-foreground">Tap or drag to jump to a time. The panel curve is an estimated seasonal profile scaled to your array; it shows output before inverter handling. Actual output varies with weather, roof direction and shade.</p>
+        <p className="max-w-sm text-xs text-muted-foreground">Tap or drag to jump to a time. The filled curve is solar actually generated after home use, battery charging and export limits; the dashed curve is the panel estimate before those limits. Real output varies with weather, roof direction and shade.</p>
       </div>
-      <p className="mb-2 text-[11px] font-semibold tabular-nums text-muted-foreground">Peak panel output {peakSolar.toFixed(1)} kW · peak grid export {peakExport.toFixed(1)} / {exportLimit} kW · unused after export limit {unusedAfterExportLimit.toFixed(1)} kWh</p>
+      <p className="mb-2 text-[11px] font-semibold tabular-nums text-muted-foreground">Peak actual solar {peakSolar.toFixed(1)} kW · estimated panel potential {peakPotential.toFixed(1)} kW · peak export {peakExport.toFixed(1)} / {exportLimit} kW · curtailed or clipped {curtailedAndClipped.toFixed(1)} kWh</p>
       <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} exportLimit={exportLimit} onSeek={onSeek} compact={compact} startHour={startHour} />
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm">
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 h-1.5 rounded bg-[#13204b]" />Home use</span>
-        {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Panel output</span>}
+        {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Actual solar generated</span>}
+        {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-[3px] border-dashed" style={{ borderColor: '#b56b00' }} />Estimated panel potential</span>}
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: GRID }} />Bought from grid</span>
         {hasBattery && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: BATT }} />Battery</span>}
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-[3px]" style={{ borderColor: '#8b52d6' }} />Solar sent to grid</span>

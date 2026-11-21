@@ -44,7 +44,7 @@ const day = (n: number, flows: (hour: number) => Partial<Step> = () => ({})): St
   Array.from({ length: n }, (_, i) => {
     const hour = (i * 24) / n;
     return {
-      hour, pv: 0, solarMade: 0, load: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0,
+      hour, pv: 0, solarMade: 0, solarPotential: 0, load: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0,
       exportKw: 0, curtailed: 0, chargeSun: 0, chargeGrid: 0, clipped: 0, socOld: 0, socSun: 0, socGrid: 0, price: 0, efficiencyLoss: 0,
       ...flows(hour),
     };
@@ -281,21 +281,27 @@ describe('combined solar serves household load before grid import', () => {
   });
 });
 
-describe('the export cap limits grid export, not solar production', () => {
-  test('a 14 kW array has a midday production curve above 10 kW while export stays capped at 5 kW', () => {
+describe('solar output is limited to energy the system can actually use, store or export', () => {
+  test('unused output above the export and inverter limits is not counted as generated', () => {
     const winter = SEASONS.find((s) => s.key === 'winter')!;
     const steps = simulate({
-      existingPv: 14, newPv: 0, cap: 22.4, gridCharge: false, inverter: 10,
-      exportLimit: 5, threePhase: false, sunHours: winter.sun, season: winter.key, tariff: tariff(),
+      existingPv: 14, newPv: 0, cap: 0, gridCharge: false, inverter: 5,
+      exportLimit: 5, threePhase: false, loadScale: Array(24).fill(0), sunHours: winter.sun, season: winter.key, tariff: tariff(),
     });
     const peakSolar = Math.max(...steps.map((s) => s.solarMade));
+    const peakPotential = Math.max(...steps.map((s) => s.solarPotential));
     const peakExport = Math.max(...steps.map((s) => s.exportKw));
+    const midday = steps[240];
+    const totals = totalsUpTo(steps, steps.length - 1, tariff());
 
-    expect(peakSolar).toBeGreaterThan(10);
-    expect(steps[240].solarMade).toBeGreaterThan(10);
-    expect(totalsUpTo(steps, steps.length - 1, tariff()).pv).toBeCloseTo(14 * winter.sun, 2);
+    expect(peakPotential).toBeGreaterThan(10);
+    expect(peakSolar).toBeLessThanOrEqual(5.01);
+    expect(midday.solarPotential).toBeGreaterThan(10);
+    expect(midday.solarMade).toBeCloseTo(midday.sunHome + midday.chargeSun + midday.exportKw, 8);
+    expect(midday.solarPotential).toBeCloseTo(midday.solarMade + midday.curtailed + midday.clipped, 8);
+    expect(totals.pv + totals.curtailed + totals.clipped).toBeCloseTo(14 * winter.sun, 2);
     expect(peakExport).toBeLessThanOrEqual(5);
-    expect(steps.some((s) => s.curtailed > 0)).toBe(true);
+    expect(totals.curtailed + totals.clipped).toBeGreaterThan(0);
   });
 });
 

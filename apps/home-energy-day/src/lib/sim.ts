@@ -24,13 +24,13 @@ export type Settings = {
   exportLimit?: number; threePhase?: boolean; coarse?: boolean;
 };
 export type Step = {
-  hour: number; pv: number; solarMade: number; load: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
+  hour: number; pv: number; solarMade: number; solarPotential: number; load: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
   gridHome: number; exportKw: number; curtailed: number; chargeSun: number; chargeGrid: number; clipped: number;
   socOld: number; socSun: number; socGrid: number; price: number; efficiencyLoss: number;
 };
 export type Totals = {
   load: number; pv: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
-  gridHome: number; exportE: number; curtailed: number; chargeGrid: number; chargeSun: number;
+  gridHome: number; exportE: number; curtailed: number; clipped: number; chargeGrid: number; chargeSun: number;
   importCost: number; gridChargeCost: number; exportCredit: number; supplyCost: number; noSolarCost: number;
   clCost: number; byPeriod: Record<Period, number>; maxSoc: number;
 };

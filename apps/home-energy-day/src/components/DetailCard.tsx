@@ -27,8 +27,8 @@ export default function DetailCard({ part, s, t, cap }: { part: Part; s: Step; t
     },
     solar: {
       title: 'Solar panels',
-      lines: [`Producing ${kw(s.solarMade)} now — ${kwh(t.pv)} so far today.`,
-        `${kwh(t.sunHome)} went straight into the home, ${kwh(t.chargeSun)} into the battery and ${kwh(t.exportE)} to the grid${t.curtailed > 0.05 ? ` (${kwh(t.curtailed)} could not be exported because the grid limit was reached)` : ''}.`],
+      lines: [`Actually generating ${kw(s.solarMade)} now — ${kwh(t.pv)} generated so far today.`,
+        `${kwh(t.sunHome)} went to the home, ${kwh(t.chargeSun)} into the battery and ${kwh(t.exportE)} to the grid. ${t.curtailed + t.clipped > 0.05 ? `${kwh(t.curtailed + t.clipped)} of available panel output was curtailed by the export limit or clipped by the inverter.` : 'The generated amount counts only energy used, stored or exported.'}`],
     },
     battery: {
       title: 'Battery',
