@@ -20,7 +20,7 @@ type Run = { best: Option; baseline: { cost: number } };
 export function upliftOf(a: Run, b: Run): Uplift {
   const planSaving = Math.max(0, a.baseline.cost - b.baseline.cost);
   const roiA = Math.max(0, a.best.roi);
-  const roiB = b.best.upfront > 0 ? Math.max(0, ((b.best.tenYear + planSaving * 10) / b.best.upfront) * 100) : 0;
+  const roiB = b.best.upfront > 0 ? Math.max(0, ((b.best.tenYear + b.best.upfront + planSaving * 10) / b.best.upfront) * 100) : 0;
   const roiPct = roiA > 1 ? ((roiB - roiA) / roiA) * 100 : roiB > 1 ? 100 : 0;
   const upfrontPct = a.best.upfront > 0 ? ((a.best.upfront - b.best.upfront) / a.best.upfront) * 100 : 0;
   const yearA = Math.max(0, a.best.yearlySaving);

@@ -141,11 +141,12 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   const s1 = base.y1.cost - r1.cost;
   const s10 = base.y10.cost - r10.cost;
   const years = Array.from({ length: 10 }, (_, y) => (s1 + ((s10 - s1) * y) / 9) * Math.pow(1 + prices.escalation / 100, y));
-  const tenYear = years.reduce((a, b) => a + b, 0) - upfront;
+  const accumulatedSavings10 = years.reduce((a, b) => a + b, 0);
+  const tenYear = accumulatedSavings10 - upfront;
   return {
     ...r1, newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase, panelKw: panelKw(prices), upfront,
     yearlySaving: s1, saving10: s10, cost10: r10.cost, years, tenYear, payback: paybackFrom(years, upfront),
-    roi: upfront > 0 ? (tenYear / upfront) * 100 : 0, cyclesYr, health10,
+    roi: upfront > 0 ? (accumulatedSavings10 / upfront) * 100 : 0, cyclesYr, health10,
   };
 }
 
@@ -224,8 +225,10 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     [...pool].sort(better).slice(0, 12).sort((x, y) => better(fine(x), fine(y)))[0];
 
   // The three categories. Each is decided on its own measure and nothing else, on the home's current plan.
-  // 1. Best return over 10 years: the most dollars ahead after ten years.
-  const roi = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
+  // 1. Return on investment: accumulated 10-year savings divided by upfront outlay; lower cost breaks a true tie.
+  const byRoi = (x: Option, y: Option) => compareScores(y.roi, x.roi) || x.upfront - y.upfront;
+  const roiTop3 = [...all].sort(byRoi).slice(0, 12).map(fine).sort(byRoi).slice(0, 3);
+  const roi = roiTop3[0];
   // 2. Fastest break even: the shortest time to pay itself off.
   const paying = all.filter((o) => o.yearlySaving > 0);
   const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
@@ -248,7 +251,6 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     { key: 'overall', label: 'Best overall', blurb: overnight
       ? 'Battery sized for your overnight use. Your solar is at the maximum, so filling it every day relies on grid charging or a different electricity plan, which we work through with you next. Figures shown are on your current plan.'
       : 'Our pick for your home, allowing for the electricity plan we work through with you next. Figures shown are on your current plan.', o: best },
-    { key: 'roi', label: 'Best return over 10 years', blurb: 'The most dollars ahead after ten years.', o: roi },
     { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
     { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the share of your household’s energy supplied by your system; lowest upfront cost breaks a tie.', o: independence },
   ];
@@ -262,7 +264,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     } else picks.push({ ...p, keys: [p.key] });
   }
   for (const p of picks) p.o = fine(p.o);
-  return { best: fine(best), baseline: bl.y1, picks, night, goals: { independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
+  return { best: fine(best), baseline: bl.y1, picks, roiTop3: roiTop3.map(fine), night, goals: { independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
 }
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */
