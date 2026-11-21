@@ -176,7 +176,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
           <div className={show('live')}><ViewToggle view={view} setView={setView} /></div>
           {flow && (
             <div className={show('live')}>
-              <EnergyFlow steps={rotated} tariff={s.tariff} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} cap={s.cap}
+              <EnergyFlow steps={rotated} tariff={s.tariff} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} cap={s.cap} exportLimit={s.exportLimit ?? (s.threePhase ? 15 : 5)}
                 initialHour={elapsed} startHour={START * DT} jumpTo={jump} onStep={(i) => setIdx((i + START) % STEPS)} onPlayingChange={(p, end) => { if (p) { setMomentsOpen(true); setPlayed(0); } else if (end) { setMomentsOpen(false); setPlayed(STEPS); } }} />
             </div>
           )}
@@ -224,7 +224,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             )}
           </Section></div>
           <div className={cn('space-y-4', show('live'), flow && 'hidden')}>
-            <PowerDayPanel steps={rotated} tariff={s.tariff} t={elapsed} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0}
+            <PowerDayPanel steps={rotated} tariff={s.tariff} t={elapsed} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} exportLimit={s.exportLimit ?? (s.threePhase ? 15 : 5)}
               onSeek={(h) => {
                 setIdx((START + Math.min(STEPS - 1, Math.floor(h / DT))) % STEPS);
                 setPlaying(false); setPlayed(h >= 24 ? STEPS : 0);

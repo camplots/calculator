@@ -132,12 +132,14 @@ function DotField({ x, y, cols, maxRows, dots }: { x: number; y: number; cols: n
 }
 
 /** The day as stacked kW curves with a moving playhead. Ticks are only drawn every six hours so the labels never collide. */
-export function KwChart({ steps, tariff, t, hasBattery, onSeek, compact, startHour }: { steps: Step[]; tariff: Tariff; t: number; hasBattery: boolean; onSeek: (h: number) => void; compact: boolean; startHour: number }) {
+export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek, compact, startHour }: { steps: Step[]; tariff: Tariff; t: number; hasBattery: boolean; exportLimit?: number; onSeek: (h: number) => void; compact: boolean; startHour: number }) {
   const W = compact ? 400 : 640, H = compact ? 240 : 220, L = compact ? 54 : 52, Rm = compact ? 16 : 18, T = 18, B = 36;
   const fs = compact ? 13 : 11;
   const ref = useRef<SVGSVGElement>(null);
   const drag = useRef(false);
-  const peak = Math.max(1, ...steps.map((s) => Math.max(s.load, s.pv, s.gridHome + s.chargeGrid)));
+  const exportPts = steps.map((s, i): P => [(i + 0.5) * DT, s.exportKw]);
+  const exportLine = [[0, steps[0].exportKw] as P, ...exportPts, [24, steps[STEPS - 1].exportKw] as P];
+  const peak = Math.max(1, exportLimit, ...steps.map((s) => Math.max(s.load, s.pv, s.gridHome + s.chargeGrid, s.exportKw)));
   const step = peak <= 4 ? 1 : peak <= 8 ? 2 : peak <= 16 ? 4 : 5;
   const top = Math.ceil(peak / step) * step;
   const X = (h: number) => L + (h / 24) * (W - L - Rm);
@@ -168,6 +170,9 @@ export function KwChart({ steps, tariff, t, hasBattery, onSeek, compact, startHo
       {pv.some(([, v]) => v > 0) && <path d={areaD(pv)} fill={SUN} fillOpacity={0.85} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
       {grid.some(([, v]) => v > 0) && <path d={areaD(grid)} fill={GRID} fillOpacity={0.8} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
       {hasBattery && batt.some(([, v]) => v > 0) && <path d={areaD(batt)} fill={BATT} fillOpacity={0.85} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
+      {exportLine.some(([, v]) => v > 0) && <path d={lineD(exportLine)} fill="none" stroke="#8b52d6" strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" />}
+      <line x1={L} x2={W - Rm} y1={Y(exportLimit)} y2={Y(exportLimit)} stroke="#8b52d6" strokeWidth={2.5} strokeDasharray="8 5" />
+      <text x={W - Rm - 3} y={Y(exportLimit) - 5} textAnchor="end" fontSize={fs} fontWeight={800} fill="#5b3195" style={{ fontFamily: 'var(--font-mono)' }}>EXPORT CEILING {exportLimit} kW</text>
       <path d={lineD(load)} fill="none" stroke={NAVY} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
       {[0, 6, 12, 18, 24].map((h) => (
         <g key={h}>
@@ -183,8 +188,8 @@ export function KwChart({ steps, tariff, t, hasBattery, onSeek, compact, startHo
   );
 }
 
-export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, onSeek, compact, startHour }: {
-  steps: Step[]; tariff: Tariff; t: number; hasSolar: boolean; hasBattery: boolean;
+export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, exportLimit = 5, onSeek, compact, startHour }: {
+  steps: Step[]; tariff: Tariff; t: number; hasSolar: boolean; hasBattery: boolean; exportLimit?: number;
   onSeek: (h: number) => void; compact: boolean; startHour: number;
 }) {
   return (
@@ -193,12 +198,14 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, onSeek, 
         <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
         <p className="text-xs text-muted-foreground">Tap or drag the chart to jump to a time.</p>
       </div>
-      <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} onSeek={onSeek} compact={compact} startHour={startHour} />
+      <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} exportLimit={exportLimit} onSeek={onSeek} compact={compact} startHour={startHour} />
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm">
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 h-1.5 rounded bg-[#13204b]" />Home use</span>
         {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Solar made</span>}
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: GRID }} />Bought from grid</span>
         {hasBattery && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: BATT }} />Battery</span>}
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-[3px]" style={{ borderColor: '#8b52d6' }} />Solar export</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: '#8b52d6' }} />Export ceiling · {exportLimit} kW</span>
         {tariff.mode === 'tou' && (['peak', 'shoulder', 'offpeak'] as const).map((p) => <span key={p} className="inline-flex items-center gap-1.5 text-muted-foreground"><i className="inline-block w-3.5 h-3.5 rounded-sm" style={{ background: PERIOD_META[p].color, opacity: 0.45 }} />{PERIOD_META[p].label}</span>)}
       </div>
     </div>
@@ -210,8 +217,8 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, onSeek, 
  * "24 hours in 90 seconds": the home as a hub with solar, grid (and battery) around it, one token for every kWh that moves,
  * a rate clock hand, the kW curves, and a running tally. Driven entirely by the modelled day (`steps`).
  */
-export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false, cap = 0, initialHour = 0, autoPlay = true, startHour = 0, jumpTo, onStep, onPlayingChange }: {
-  steps: Step[]; tariff: Tariff; hasSolar: boolean; hasBattery?: boolean; cap?: number; initialHour?: number; autoPlay?: boolean;
+export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false, cap = 0, exportLimit = 5, initialHour = 0, autoPlay = true, startHour = 0, jumpTo, onStep, onPlayingChange }: {
+  steps: Step[]; tariff: Tariff; hasSolar: boolean; hasBattery?: boolean; cap?: number; exportLimit?: number; initialHour?: number; autoPlay?: boolean;
   /** Clock hour the first step starts at (the explorer's day runs 7am → 7am, so `steps` are passed rotated and this is 7). */
   startHour?: number;
   /** Ask the view to jump to `h` hours into the day and pause; a new `k` makes a new request. */
@@ -520,7 +527,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     <div className="space-y-4">
       {full ? createPortal(stageEl, document.body) : stageEl}
 
-      <PowerDayPanel steps={steps} tariff={tariff} t={t} hasSolar={hasSolar} hasBattery={hasBattery} onSeek={seek} compact={compact} startHour={startHour} />
+      <PowerDayPanel steps={steps} tariff={tariff} t={t} hasSolar={hasSolar} hasBattery={hasBattery} exportLimit={exportLimit} onSeek={seek} compact={compact} startHour={startHour} />
       <EnergyTally steps={steps} elapsed={t} hasBattery={hasBattery} />
     </div>
   );
