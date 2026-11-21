@@ -171,8 +171,12 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 export const OVERNIGHT_HEADROOM = 1.1;
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
-// Treat sub-dollar score differences as a numerical tie, then prefer the lower upfront cost.
-const compareDollars = (a: number, b: number) => Math.abs(a - b) < 1 ? 0 : a - b;
+// Ignore only floating-point representation noise, not a dollar-value band, then prefer lower upfront cost on a true tie.
+const compareDollars = (a: number, b: number) => {
+  const delta = a - b;
+  const precisionNoise = Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)) * 4;
+  return Math.abs(delta) <= precisionNoise ? 0 : delta;
+};
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
