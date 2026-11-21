@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2 } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2, ChevronDown } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Prices, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
@@ -209,19 +209,11 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
           )}
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             {momentsOpen && <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />}
-            {momentsOpen ? (
-              <button type="button" onClick={() => setMomentsOpen(false)} aria-expanded
-                className="mt-2 w-full flex items-center justify-between gap-3 rounded-xl border-[3px] border-[#13204b] bg-[#ffc93c] shadow-[4px_4px_0_#13204b] px-4 py-2.5 text-left text-base font-extrabold text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#13204b] transition-transform">
-                <span>Hide moments</span>
-                <span className="grid place-items-center w-8 h-8 rounded-full bg-white border-2 border-[#13204b] text-lg leading-none">▴</span>
-              </button>
-            ) : (
-              <button type="button" onClick={() => setMomentsOpen(true)} aria-expanded={false}
-                className="mt-1 w-full flex items-center justify-between gap-3 rounded-xl border-[3px] border-[#13204b] bg-[#ffc93c] shadow-[4px_4px_0_#13204b] px-4 py-3 text-left text-base font-extrabold text-[#13204b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0_#13204b] transition-transform">
-                <span>See {stages.length} key moments of your day</span>
-                <span className="grid place-items-center w-8 h-8 rounded-full bg-white border-2 border-[#13204b] text-lg leading-none">▾</span>
-              </button>
-            )}
+            <button type="button" onClick={() => setMomentsOpen((open) => !open)} aria-expanded={momentsOpen}
+              className="mt-2 inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted">
+              <span>{momentsOpen ? 'Hide key moments' : `See ${stages.length} key moments`}</span>
+              <ChevronDown className={cn('h-4 w-4 transition-transform', momentsOpen && 'rotate-180')} />
+            </button>
           </Section></div>
           <div className={cn('space-y-4', show('live'), flow && 'hidden')}>
             <PowerDayPanel steps={rotated} tariff={s.tariff} t={elapsed} hasSolar={s.existingPv + s.newPv > 0} hasBattery={s.cap > 0} exportLimit={s.exportLimit ?? (s.threePhase ? 15 : 5)}
