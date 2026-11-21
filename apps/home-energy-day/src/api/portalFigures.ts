@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { DEFAULT_PRICES, Home, Prices, annual, baselines, costOf, inverterFor, optimise, panelKw, project, solarRate } from '../server/optimise';
+import { DEFAULT_PRICES, Home, Prices, annual, costOf, inverterFor, optimise, panelKw, project, projectionBaselines, solarRate } from '../server/optimise';
 import { Settings, Tariff } from '../lib/sim';
 import { PREVIEW_PLAN, previewTariff } from '../server/plans';
 
@@ -124,7 +124,7 @@ export default createEndpoint({
     const caps = [...new Set([0, ...bases.map(s => s.batteryKwh), ...(input.capacities ?? [])].map(r2))]
       .filter(k => k >= 0 && k <= 60).sort((x, y) => x - y);
 
-    const blCur = baselines(home, prices, tariff, tp);
+    const blCur = projectionBaselines(home, prices, tariff, tp);
     const rowsFor = (newPv: number, plan: 'current' | 'tou') => caps
       // a battery needs solar: with no existing panels and no new ones there is nothing to fill it
       .filter(k => k === 0 || newPv > 0 || home.existingPv > 0)
@@ -132,11 +132,11 @@ export default createEndpoint({
         const cap = home.existingBatt + k;
         const inverter = inverterFor(cap, tp);
         const cfg = { newPv, cap, inverter, gridCharge: plan === 'tou' && cap > 0, exportLimit, threePhase: tp };
-        // the same sums as evaluate(), with each plan's "no new equipment" baseline worked out once rather than per row
+        // Year-one values use the same average-day basis as the planner; the long projection retains its all-season baseline.
         const t = plan === 'tou' ? tou : tariff;
         const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
         // measured against today's plan, so on the battery-friendly plan the switch itself is part of the saving
-        const o = project(home, prices, blCur, s, annual(s), costOf(home, prices, cfg));
+        const o = project(home, prices, blCur, s, annual(s, false), costOf(home, prices, cfg));
         const solarCost = Math.round(newPv * solarRate(prices, newPv) / 20) * 20;
         return {
           kwh: k,

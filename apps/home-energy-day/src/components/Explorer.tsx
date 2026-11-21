@@ -4,7 +4,7 @@ import { ChevronDown, CalendarClock } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
-import { calculateDay, timerWorth as fetchTimerWorth } from 'zitejs/api';
+import { calculateDay, compareSystems, timerWorth as fetchTimerWorth } from 'zitejs/api';
 import type { CalculateDayOutputType } from 'zitejs/api';
 import ControlledLoadCard, { configOf } from './ControlledLoad';
 import { Slider } from './TouchSlider';
@@ -158,7 +158,9 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
   const stages = calculation.milestones;
   // what a daytime timer for the controlled load is worth with the system on screen
   const [timerWorth, setTimerWorth] = useState<number | null>(null);
+  const [yearSaving, setYearSaving] = useState<{ key: string; value: number | null } | null>(null);
   const [settled] = useDebounce(s, 400);
+  const projectionKey = JSON.stringify(settled);
   useEffect(() => {
     if (!settled.tariff.controlled) { setTimerWorth(null); return; }
     let live = true;
@@ -166,6 +168,14 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
     fetchTimerWorth({ home, prices, system: configOf(settled), tariff: settled.tariff }).then((r) => { if (live) setTimerWorth(r.yearly); }).catch(() => {});
     return () => { live = false; };
   }, [settled, home, prices]);
+  useEffect(() => {
+    let live = true;
+    setYearSaving(null);
+    compareSystems({ home, prices, rec, cur: settled })
+      .then(({ b }) => { if (live) setYearSaving({ key: projectionKey, value: b.yearlySaving }); })
+      .catch(() => { if (live) setYearSaving({ key: projectionKey, value: null }); });
+    return () => { live = false; };
+  }, [projectionKey, home, prices, rec, settled]);
 
   useEffect(() => {
     if (!playing || flow) return;
@@ -261,7 +271,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             </div>
           )}
             <div>
-              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
+              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} yearlySaving={yearSaving?.key === projectionKey ? yearSaving.value ?? undefined : undefined} projectionLoading={yearSaving?.key !== projectionKey} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
             </div>
             <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
             <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} system={{ newPv: s.newPv, cap: s.cap }} />

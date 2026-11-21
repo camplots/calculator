@@ -1,5 +1,5 @@
 import { Sun, BatteryFull, BatteryLow, Sunset, Zap, PlugZap, Home, AlertTriangle } from 'lucide-react';
-import { Milestone, fmtTime, Totals, kwh, money, netCost, Settings } from '../lib/sim';
+import { Milestone, fmtTime, Totals, dollars, kwh, money, netCost, Settings } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
 
 function iconFor(m: Milestone) {
@@ -41,7 +41,7 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
 export type BillParts = { energy: number; supply: number; controlled: number; credit: number; energyKwh?: number; controlledKwh?: number; exportKwh?: number };
 type Row = [string, number, number, number?, number?];
 
-export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: number; bill: BillParts; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
+export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, cl }: { t: Totals; billDaily: number; bill: BillParts; yearlySaving?: number; projectionLoading: boolean; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
   const net = netCost(t);
   const saved = billDaily - net;
   const savedPct = billDaily > 0 ? (saved / billDaily) * 100 : 0;
@@ -84,18 +84,18 @@ export function CostCard({ t, billDaily, bill, cl }: { t: Totals; billDaily: num
       </div>
       <div className={cn('grid grid-cols-3 gap-2 rounded-xl p-3 text-center', good ? 'bg-accent/10' : 'bg-amber-500/10')}>
         {([
-          [good ? 'Saved per day' : 'Extra per day', money(Math.abs(saved))],
-          [good ? 'Saved per year' : 'Extra per year', money(Math.abs(saved) * 365)],
-          [good ? 'Of your bill saved' : 'Higher than now', `${Math.round(Math.abs(savedPct))}%`],
-        ] as [string, string][]).map(([l, v]) => (
+          [good ? 'Saved per day' : 'Extra per day', money(Math.abs(saved)), good],
+          [yearlySaving === undefined ? projectionLoading ? 'Year-one projection' : 'Annual projection unavailable' : yearlySaving >= 0 ? 'Saved per year' : 'Extra per year', yearlySaving === undefined ? projectionLoading ? '…' : '—' : dollars(Math.abs(yearlySaving)), yearlySaving === undefined ? good : yearlySaving >= 0],
+          [good ? 'Of your bill saved' : 'Higher than now', `${Math.round(Math.abs(savedPct))}%`, good],
+        ] as [string, string, boolean][]).map(([l, v, positive]) => (
           <div key={l}>
-            <p className={cn('font-serif text-lg sm:text-2xl font-bold leading-tight', good ? 'text-accent' : 'text-amber-700')}>{v}</p>
+            <p className={cn('font-serif text-lg sm:text-2xl font-bold leading-tight', positive ? 'text-accent' : 'text-amber-700')}>{v}</p>
             <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{l}</p>
           </div>
         ))}
       </div>
       <p className="text-[11px] leading-snug text-muted-foreground">
-        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. Yearly figure assumes every day looked like this — the season matches your bill, so this compares like for like.
+        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. The daily table matches the season represented by your bill; annual savings use the same average-year projection as the recommendation and Portal.
       </p>
     </div>
   );

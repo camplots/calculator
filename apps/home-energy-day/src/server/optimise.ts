@@ -93,6 +93,13 @@ export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase
   return { y1: annual(b, seasonal), y10: annual(year10(h, prices, b, 1), seasonal) };
 }
 
+/** Year-one savings follow the recommendation's average day; the ten-year baseline still averages all four seasons. */
+export function projectionBaselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false): Baselines {
+  const averageDay = baselines(h, prices, tariff, threePhase, false);
+  const allSeasons = baselines(h, prices, tariff, threePhase, true);
+  return { y1: averageDay.y1, y10: allSeasons.y10 };
+}
+
 /**
  * Installed battery price after rebates sits on one straight line through two points: $10,200 at 9 kWh and $25,000 at 48 kWh
  * (about $379.49 for every extra kWh; the smallest battery offered is 9.6 kWh). Any capacity reads its price straight off that line, at full resolution — the line
@@ -146,9 +153,11 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
 /** `baseTariff`: the plan the savings are measured against (default: the same plan). Pass today's plan when the system runs on a
  *  different one, so the saving includes the switch. */
 export function evaluate(h: Home, prices: Prices, c: Config, tariff: Tariff, baseTariff: Tariff = tariff) {
-  const base = baselines(h, prices, baseTariff, c.threePhase);
+  // Keep year-one savings on the same average-day basis used by the recommendation cards;
+  // retain all four seasons for the longer projection.
+  const base = projectionBaselines(h, prices, baseTariff, c.threePhase);
   const s: Settings = { ...baseSettings(h, tariff), ...c };
-  return { o: project(h, prices, base, s, annual(s), costOf(h, prices, c)), baseline: base.y1 };
+  return { o: project(h, prices, base, s, annual(s, false), costOf(h, prices, c)), baseline: base.y1 };
 }
 
 /** What moving the controlled load to a daytime timer is worth with one particular system: the same system with the timer on, less with it off ($ a year, and over ten years). */
