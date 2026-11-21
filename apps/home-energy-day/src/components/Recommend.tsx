@@ -170,13 +170,15 @@ function ThreePhase({ value, onChange }: { value: boolean | null; onChange: (v: 
  * choosing a different plan is a separate stage. Once these are in, the same search is run again on a battery-friendly plan
  * in the background, and only the size of the gap is shown (the rest sits behind the visitor's Portal).
  */
-export default function Recommend({ home, onTimer, onExplore, onPreview }: {
+export default function Recommend({ home, onTimer, onExplore, onPreview, seed }: {
   home: Home;
   /** The visitor chose to put a controlled load on a daytime timer (or back overnight). */
   onTimer: (on: boolean) => void;
   onExplore: (pick: Rec, picks: Rec[], t: Tariff, p: Prices) => void;
   /** How much better the preview plan looks, for the explorer stage to show too. */
   onPreview: (u: Uplift | null) => void;
+  /** Recommendations already calculated for the Energy Profile screen, on the default single-phase assumption. */
+  seed: { result: Recommendation; prices: Prices; timerWorth: number | null } | null;
 }) {
   // the planner's standard prices (after rebates) come back from the server with the results; they aren't editable by visitors
   const [prices, setPrices] = useState<Prices | null>(null);
@@ -189,7 +191,9 @@ export default function Recommend({ home, onTimer, onExplore, onPreview }: {
   useEffect(() => {
     let live = true;
     setBusy(true); onPreview(null);
-    recommend({ home, threePhase: tp })
+    // Reuse the search already run for the profile; only search again if phase power changes or the seed isn't ready yet.
+    const result = !tp && seed ? Promise.resolve(seed) : recommend({ home, threePhase: tp });
+    result
       .then((r) => {
         if (!live) return;
         setA(r.result); setPrices(r.prices); setTimerWorth(r.timerWorth); setBusy(false);
@@ -198,7 +202,7 @@ export default function Recommend({ home, onTimer, onExplore, onPreview }: {
       })
       .catch(() => { if (live) { setBusy(false); toast.error('Couldn’t work out your recommendations. Please try again.'); } });
     return () => { live = false; };
-  }, [home, threePhase]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [home, threePhase, seed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const big = (r: Result | null) => !!r && r.picks.some((p) => p.o.cap > THREE_PHASE_CAP + 1e-6);
   const askPhase = threePhase !== null || big(a);

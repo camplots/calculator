@@ -16,8 +16,8 @@ import { Bill, Calibration, START_BILL, billErrors, billErrorsBy, billLines, sol
 import { useDebounce } from 'use-debounce';
 import { Loader2 } from 'lucide-react';
 import { Settings, Tariff, withTimer } from './lib/sim';
-import type { Option, Prices, Uplift } from './lib/types';
-import { leadPayload as fetchLeadPayload, calibrateBill } from 'zitejs/api';
+import type { Home, Option, Prices, Uplift } from './lib/types';
+import { leadPayload as fetchLeadPayload, calibrateBill, recommend, type RecommendOutputType } from 'zitejs/api';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -66,6 +66,9 @@ export default function App() {
   // the energy profile is replicated on the server once the bill figures settle
   const [calib, setCalib] = useState<Calibration | null>(null);
   const [calibFailed, setCalibFailed] = useState(false);
+  const [recommendation, setRecommendation] = useState<{ home: Home; data: RecommendOutputType } | null>(null);
+  const [recommendationBusy, setRecommendationBusy] = useState(false);
+  const [recommendationFailed, setRecommendationFailed] = useState(false);
   const [settledBill] = useDebounce(bill, 500);
   useEffect(() => {
     setCalib(null); setCalibFailed(false);
@@ -76,6 +79,17 @@ export default function App() {
   }, [settledBill]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
   const home = useMemo(() => calib && { existingPv: solid.existingPv, existingBatt: solid.existingBatt, loadScale: calib.loadScale, tariff: tariffOf(solid, clTimer) }, [calib, solid, clTimer]);
+  useEffect(() => {
+    if (!home) return;
+    let live = true;
+    setRecommendation(null); setRecommendationBusy(true); setRecommendationFailed(false);
+    recommend({ home, threePhase: false })
+      .then((data) => { if (live) setRecommendation({ home, data }); })
+      .catch(() => { if (live) setRecommendationFailed(true); })
+      .finally(() => { if (live) setRecommendationBusy(false); });
+    return () => { live = false; };
+  }, [home]);
+  const recommendationSeed = recommendation?.home === home ? recommendation.data : null;
   const total = billLines(solid).total;
   /** Move the controlled load to a daytime timer (or back): the systems being looked at follow the choice. */
   const setTimer = (on: boolean) => {
@@ -226,12 +240,12 @@ export default function App() {
           </div>
         )}
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} screen={wizard ? screen : undefined} />}
-        {stage === 1 && (calib ? <ProfileView b={solid} c={calib} />
+        {stage === 1 && (calib ? <ProfileView b={solid} c={calib} recommendation={recommendationSeed?.result} recommendationsLoading={recommendationBusy || (!recommendationSeed && !recommendationFailed)} recommendationsFailed={recommendationFailed} />
           : calibFailed ? <p className="text-sm text-destructive py-10">Couldn’t replicate your energy profile. Please go back, check your figures and try again.</p>
           : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
         {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
         {stage === 2 && home && (
-          <Recommend home={home} onTimer={setTimer} onPreview={setUplift} onExplore={(pick, _picks, tariff, p) => {
+          <Recommend home={home} seed={recommendationSeed} onTimer={setTimer} onPreview={setUplift} onExplore={(pick, _picks, tariff, p) => {
             const st = settingsFor(pick.o, tariff);
             setPrices(p);
             setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
