@@ -167,10 +167,8 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
   return { yearly: on.yearlySaving - off.yearlySaving, ten: on.tenYear - off.tenYear };
 }
 
-/** "Best overall" steps up to a bigger battery while it stays within this share of the best 10-year return… */
+/** "Best overall" may step up to a bigger battery while it stays within this share of the best 10-year return. */
 export const BIGGER_BATTERY_MARGIN = 0.02;
-/** …and at least this share of the added capacity is cycled on an average day. */
-export const BIGGER_BATTERY_USE = 0.3;
 /** Best overall, heavy overnight use: the battery covers the night's use plus this much room for usage growth and battery fade. */
 export const OVERNIGHT_HEADROOM = 1.1;
 
@@ -239,7 +237,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     const floor = roi.tenYear - Math.abs(roi.tenYear) * BIGGER_BATTERY_MARGIN;
     const bigger = all.filter((o) => Math.abs(o.newPv - roi.newPv) < 1e-6 && o.cap > roi.cap + 1e-6 && o.gridCharge === roi.gridCharge).sort((x, y) => x.cap - y.cap);
     for (const o of bigger) {
-      if (o.tenYear < floor || o.battKwh - best.battKwh < BIGGER_BATTERY_USE * (o.cap - best.cap)) break;
+      if (o.tenYear < floor) break;
       best = o;
     }
   }
