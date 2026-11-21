@@ -24,7 +24,7 @@ export type Settings = {
   exportLimit?: number; threePhase?: boolean; coarse?: boolean;
 };
 export type Step = {
-  hour: number; pv: number; load: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
+  hour: number; pv: number; solarMade: number; load: number; sunHome: number; battSun: number; battOld: number; battGrid: number;
   gridHome: number; exportKw: number; curtailed: number; chargeSun: number; chargeGrid: number; clipped: number;
   socOld: number; socSun: number; socGrid: number; price: number; efficiencyLoss: number;
 };

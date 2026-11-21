@@ -6,10 +6,9 @@
  * before midday and tapers to the finish, with no steps. The day's total comes from the season's average (see SEASONS in sim.ts,
  * which average 4.2 kWh per kW of panels per day over the year); the curve only decides WHEN that energy arrives.
  *
- * The curve is sin(πx)^k across the window (x = 0 at the start, 1 at the finish), with a small skew towards the morning. k and the
- * skew were fitted to the earlier half-hour tables, which came from a fleet-average clear-sky model of Queensland rooftop solar
- * checked against two APVI "QLD Performance" days (autumn and spring, within 2 percentage points of the day's energy in every
- * two-hour block). The fit keeps the midday, morning and afternoon shares within about 1–2 points of those tables.
+ * The curve is sin(πx)^k across the window (x = 0 at the start, 1 at the finish), with a slight morning skew. The daily kWh per
+ * installed kW sets the area under the curve; the sharper midday shape represents the array's higher instantaneous output around
+ * solar noon. It is a seasonal estimate, not a site-specific forecast: roof direction, shade and actual weather are not known.
  */
 export type ShapeKey = 'summer' | 'autumn' | 'winter' | 'spring' | 'year';
 type Season = Exclude<ShapeKey, 'year'>;
@@ -21,11 +20,13 @@ export const PRODUCTION_WINDOW: Record<Season, { start: number; end: number }> =
   winter: { start: 6 * 60 + 58, end: 16 * 60 + 41 }, // 6:58am – 4:41pm
   spring: { start: 5 * 60 + 44, end: 17 * 60 + 31 }, // 5:44am – 5:31pm
 };
+// The shape controls WHEN the season's daily kWh arrive. A sharper, rounded midday crest models instantaneous panel output
+// (rather than treating the full daylight window as a broad, low plateau); daily energy remains fixed by the seasonal yield.
 const SHAPE: Record<Season, { k: number; skew: number }> = {
-  summer: { k: 1.1, skew: -0.1 },
-  autumn: { k: 1.0, skew: -0.1 },
-  winter: { k: 1.0, skew: -0.1 },
-  spring: { k: 1.0, skew: -0.1 },
+  summer: { k: 2.6, skew: -0.1 },
+  autumn: { k: 2.6, skew: -0.1 },
+  winter: { k: 2.6, skew: -0.1 },
+  spring: { k: 2.6, skew: -0.1 },
 };
 const SEASON_KEYS: Season[] = ['summer', 'autumn', 'winter', 'spring'];
 const MINUTES = 24 * 60;

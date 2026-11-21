@@ -4,13 +4,13 @@ import { Step, Totals, kw, kwh, fmtTime } from '../lib/sim';
 export function liveSentence(s: Step) {
   const t = fmtTime(s.hour);
   const batt = s.battSun + s.battOld + s.battGrid;
-  if (s.pv > 0.05) {
+  if (s.solarMade > 0.05) {
     let tail = '';
     if (s.chargeSun > 0.05) tail += ` ${kw(s.chargeSun)} is filling the battery.`;
     if (s.exportKw > 0.05) tail += ` ${kw(s.exportKw)} is going to the grid.`;
     if (s.gridHome > 0.05) tail += ` The grid tops up ${kw(s.gridHome)}.`;
     if (batt > 0.05) tail += ` The battery adds ${kw(batt)}.`;
-    return `At ${t} your panels make ${kw(s.pv)} and your home uses ${kw(s.load)}.${tail}`;
+    return `At ${t} your panels make ${kw(s.solarMade)} and your home uses ${kw(s.load)}.${tail}`;
   }
   if (batt > 0.05) return `At ${t} the sun is down. Your battery is supplying ${kw(batt)} of your home's ${kw(s.load)}${s.gridHome > 0.05 ? `, with ${kw(s.gridHome)} from the grid` : ''}.`;
   return `At ${t} the sun is down and your home is drawing ${kw(s.gridHome)} from the grid.`;
@@ -27,8 +27,8 @@ export default function DetailCard({ part, s, t, cap }: { part: Part; s: Step; t
     },
     solar: {
       title: 'Solar panels',
-      lines: [`Producing ${kw(s.pv)} now — ${kwh(t.pv)} so far today.`,
-        `${kwh(t.sunHome)} went straight into the home, ${kwh(t.chargeSun)} into the battery and ${kwh(t.exportE)} to the grid${t.curtailed > 0.05 ? ` (${kwh(t.curtailed)} spilled at the 5 kW export cap)` : ''}.`],
+      lines: [`Producing ${kw(s.solarMade)} now — ${kwh(t.pv)} so far today.`,
+        `${kwh(t.sunHome)} went straight into the home, ${kwh(t.chargeSun)} into the battery and ${kwh(t.exportE)} to the grid${t.curtailed > 0.05 ? ` (${kwh(t.curtailed)} could not be exported because the grid limit was reached)` : ''}.`],
     },
     battery: {
       title: 'Battery',

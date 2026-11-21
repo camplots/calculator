@@ -44,7 +44,7 @@ const day = (n: number, flows: (hour: number) => Partial<Step> = () => ({})): St
   Array.from({ length: n }, (_, i) => {
     const hour = (i * 24) / n;
     return {
-      hour, pv: 0, load: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0,
+      hour, pv: 0, solarMade: 0, load: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0,
       exportKw: 0, curtailed: 0, chargeSun: 0, chargeGrid: 0, clipped: 0, socOld: 0, socSun: 0, socGrid: 0, price: 0, efficiencyLoss: 0,
       ...flows(hour),
     };
@@ -276,22 +276,24 @@ describe('combined solar serves household load before grid import', () => {
 
     const steps = simulate(system);
     const midday = steps.find((s) => s.hour === 12)!;
-    expect(midday.pv).toBeGreaterThan(midday.load + 1);
+    expect(midday.solarMade).toBeGreaterThan(midday.load + 1);
     expect(midday.gridHome).toBeCloseTo(0, DOLLARS);
   });
 });
 
 describe('the export cap limits grid export, not solar production', () => {
-  test('a 14 kW array can produce above 5 kW while export stays capped at 5 kW', () => {
+  test('a 14 kW array has a midday production curve above 10 kW while export stays capped at 5 kW', () => {
     const winter = SEASONS.find((s) => s.key === 'winter')!;
     const steps = simulate({
       existingPv: 14, newPv: 0, cap: 22.4, gridCharge: false, inverter: 10,
       exportLimit: 5, threePhase: false, sunHours: winter.sun, season: winter.key, tariff: tariff(),
     });
-    const peakSolar = Math.max(...steps.map((s) => s.pv));
+    const peakSolar = Math.max(...steps.map((s) => s.solarMade));
     const peakExport = Math.max(...steps.map((s) => s.exportKw));
 
-    expect(peakSolar).toBeGreaterThan(5);
+    expect(peakSolar).toBeGreaterThan(10);
+    expect(steps[240].solarMade).toBeGreaterThan(10);
+    expect(totalsUpTo(steps, steps.length - 1, tariff()).pv).toBeCloseTo(14 * winter.sun, 2);
     expect(peakExport).toBeLessThanOrEqual(5);
     expect(steps.some((s) => s.curtailed > 0)).toBe(true);
   });

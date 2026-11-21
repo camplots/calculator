@@ -118,7 +118,7 @@ function hourly(steps: Step[]) {
     const ss = steps.filter((s) => Math.floor(s.hour) === h);
     const sum = (f: (s: Step) => number) => ss.reduce((a, s) => a + f(s) * DT, 0);
     const last = ss[ss.length - 1];
-    return { h, pv: sum((s) => s.pv), load: sum((s) => s.load), sun: sum((s) => s.sunHome), batt: sum((s) => s.battSun + s.battOld + s.battGrid), grid: sum((s) => s.gridHome + s.chargeGrid), gridHome: sum((s) => s.gridHome), exp: sum((s) => s.exportKw), soc: last.socOld + last.socSun + last.socGrid, price: last.price };
+    return { h, pv: sum((s) => s.solarMade), load: sum((s) => s.load), sun: sum((s) => s.sunHome), batt: sum((s) => s.battSun + s.battOld + s.battGrid), grid: sum((s) => s.gridHome + s.chargeGrid), gridHome: sum((s) => s.gridHome), exp: sum((s) => s.exportKw), soc: last.socOld + last.socSun + last.socGrid, price: last.price };
   });
 }
 
@@ -606,7 +606,7 @@ ${hbars([...b.lines.map((l) => ({ label: PERIOD_META[l.key].label, sub: `${Math.
 ${b.credit > 0 ? `<div class="small muted">Less ${dollars(b.credit)} solar feed-in credit (${Math.round(bill.exported)} kWh at ${t.feedIn}c).</div>` : ''}
 ${t.mode === 'tou' ? `<div class="small" style="margin-top:6px">Peak power costs <b>${n1(t.peak / Math.max(0.1, t.feedIn))}×</b> what you earn exporting (${t.feedIn}c/kWh feed-in). A battery exploits that gap.</div>` : ''}`)}
 <h3>A typical day at home</h3>
-${lineChart([{ values: calib.steps.map((s) => s.load), color: C.ink, label: 'Home use', fill: true }, ...(bill.existingPv > 0 ? [{ values: calib.steps.map((s) => s.pv), color: C.sun, label: 'Your existing solar', fill: true }] : [])], calib.steps.map(stepTicks), 'kW', bands)}
+${lineChart([{ values: calib.steps.map((s) => s.load), color: C.ink, label: 'Home use', fill: true }, ...(bill.existingPv > 0 ? [{ values: calib.steps.map((s) => s.solarMade), color: C.sun, label: 'Your existing solar', fill: true }] : [])], calib.steps.map(stepTicks), 'kW', bands)}
 ${tiles([
     hero('Home uses', `${n1(pc.load + clDay)}<small> kWh/day</small>`, C.navy, clDay > 0 ? `incl. ${n1(clDay)} controlled load` : ''),
     hero('Bought from grid', `${n1(pc.gridHome + clDay)}<small> kWh/day</small>`, C.slate, clDay > 0 ? `incl. ${n1(clDay)} controlled load` : ''),

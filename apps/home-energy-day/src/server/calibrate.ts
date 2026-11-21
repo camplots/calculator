@@ -29,7 +29,7 @@ export function calibrate(b: Bill): Calibration {
   const scale = Array.from({ length: 24 }, (_, h) => (flat ? patternShape(b.pattern ?? 'balanced', h) / loadAt(h + 0.5) : 1));
   const hourly = (steps: Step[]) => {
     const buy = Array(24).fill(0) as number[], exp = Array(24).fill(0) as number[], load = Array(24).fill(0) as number[], pv = Array(24).fill(0) as number[];
-    steps.forEach((s) => { const h = Math.floor(s.hour); buy[h] += s.gridHome * DT; exp[h] += s.exportKw * DT; load[h] += s.load * DT; pv[h] += s.pv * DT; });
+    steps.forEach((s) => { const h = Math.floor(s.hour); buy[h] += s.gridHome * DT; exp[h] += s.exportKw * DT; load[h] += s.load * DT; pv[h] += s.solarMade * DT; });
     return { buy, exp, load, pv };
   };
   const measure = (steps: Step[]) => {

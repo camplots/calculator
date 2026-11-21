@@ -139,7 +139,7 @@ export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek,
   const drag = useRef(false);
   const exportPts = steps.map((s, i): P => [(i + 0.5) * DT, s.exportKw]);
   const exportLine = [[0, steps[0].exportKw] as P, ...exportPts, [24, steps[STEPS - 1].exportKw] as P];
-  const peak = Math.max(1, exportLimit, ...steps.map((s) => Math.max(s.load, s.pv, s.gridHome + s.chargeGrid, s.exportKw)));
+  const peak = Math.max(1, exportLimit, ...steps.map((s) => Math.max(s.load, s.solarMade, s.gridHome + s.chargeGrid, s.exportKw)));
   const step = peak <= 4 ? 1 : peak <= 8 ? 2 : peak <= 16 ? 4 : 5;
   const top = Math.ceil(peak / step) * step;
   const X = (h: number) => L + (h / 24) * (W - L - Rm);
@@ -147,7 +147,7 @@ export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek,
   const pts = (f: (s: Step) => number): P[] => [[0, f(steps[0])], ...steps.map((s, i): P => [(i + 0.5) * DT, f(s)]), [24, f(steps[STEPS - 1])]];
   const lineD = (p: P[]) => p.map(([h, v], i) => `${i ? 'L' : 'M'} ${X(h).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
   const areaD = (p: P[]) => `${lineD(p)} L ${X(24).toFixed(1)} ${Y(0).toFixed(1)} L ${X(0).toFixed(1)} ${Y(0).toFixed(1)} Z`;
-  const pv = pts((s) => s.pv), load = pts((s) => s.load), grid = pts((s) => s.gridHome + s.chargeGrid), batt = pts((s) => s.battSun + s.battOld + s.battGrid);
+  const pv = pts((s) => s.solarMade), load = pts((s) => s.load), grid = pts((s) => s.gridHome + s.chargeGrid), batt = pts((s) => s.battSun + s.battOld + s.battGrid);
   const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
   const seek = (e: React.PointerEvent) => {
     const el = ref.current;
@@ -172,7 +172,7 @@ export function KwChart({ steps, tariff, t, hasBattery, exportLimit = 5, onSeek,
       {hasBattery && batt.some(([, v]) => v > 0) && <path d={areaD(batt)} fill={BATT} fillOpacity={0.85} stroke={NAVY} strokeWidth={2.5} strokeLinejoin="round" />}
       {exportLine.some(([, v]) => v > 0) && <path d={lineD(exportLine)} fill="none" stroke="#8b52d6" strokeWidth={3.5} strokeLinejoin="round" strokeLinecap="round" />}
       <line x1={L} x2={W - Rm} y1={Y(exportLimit)} y2={Y(exportLimit)} stroke="#8b52d6" strokeWidth={2.5} strokeDasharray="8 5" />
-      <text x={W - Rm - 3} y={Y(exportLimit) - 5} textAnchor="end" fontSize={fs} fontWeight={800} fill="#5b3195" style={{ fontFamily: 'var(--font-mono)' }}>EXPORT CEILING {exportLimit} kW</text>
+      <text x={W - Rm - 3} y={Y(exportLimit) - 5} textAnchor="end" fontSize={fs} fontWeight={800} fill="#5b3195" style={{ fontFamily: 'var(--font-mono)' }}>EXPORT LIMIT {exportLimit} kW</text>
       <path d={lineD(load)} fill="none" stroke={NAVY} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />
       {[0, 6, 12, 18, 24].map((h) => (
         <g key={h}>
@@ -192,23 +192,23 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, exportLi
   steps: Step[]; tariff: Tariff; t: number; hasSolar: boolean; hasBattery: boolean; exportLimit?: number;
   onSeek: (h: number) => void; compact: boolean; startHour: number;
 }) {
-  const peakSolar = Math.max(0, ...steps.map((step) => step.pv));
+  const peakSolar = Math.max(0, ...steps.map((step) => step.solarMade));
   const peakExport = Math.max(0, ...steps.map((step) => step.exportKw));
-  const exportSpill = steps.reduce((sum, step) => sum + step.curtailed * DT, 0);
+  const unusedAfterExportLimit = steps.reduce((sum, step) => sum + step.curtailed * DT, 0);
   return (
     <div className="nb-card bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
-        <p className="max-w-sm text-xs text-muted-foreground">Tap or drag to jump to a time. The dashed line caps grid export only; solar can still serve the home or charge the battery above it.</p>
+        <p className="max-w-sm text-xs text-muted-foreground">Tap or drag to jump to a time. The panel curve is an estimated seasonal profile scaled to your array; it shows output before inverter handling. Actual output varies with weather, roof direction and shade.</p>
       </div>
-      <p className="mb-2 text-[11px] font-semibold tabular-nums text-muted-foreground">Peak solar {peakSolar.toFixed(1)} kW · peak grid export {peakExport.toFixed(1)} / {exportLimit} kW · spilled at export cap {exportSpill.toFixed(1)} kWh</p>
+      <p className="mb-2 text-[11px] font-semibold tabular-nums text-muted-foreground">Peak panel output {peakSolar.toFixed(1)} kW · peak grid export {peakExport.toFixed(1)} / {exportLimit} kW · unused after export limit {unusedAfterExportLimit.toFixed(1)} kWh</p>
       <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} exportLimit={exportLimit} onSeek={onSeek} compact={compact} startHour={startHour} />
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm">
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 h-1.5 rounded bg-[#13204b]" />Home use</span>
-        {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Solar made</span>}
+        {hasSolar && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: SUN }} />Panel output</span>}
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: GRID }} />Bought from grid</span>
         {hasBattery && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: BATT }} />Battery</span>}
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-[3px]" style={{ borderColor: '#8b52d6' }} />Solar export</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-[3px]" style={{ borderColor: '#8b52d6' }} />Solar sent to grid</span>
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: '#8b52d6' }} />Max grid export · {exportLimit} kW</span>
         {tariff.mode === 'tou' && (['peak', 'shoulder', 'offpeak'] as const).map((p) => <span key={p} className="inline-flex items-center gap-1.5 text-muted-foreground"><i className="inline-block w-3.5 h-3.5 rounded-sm" style={{ background: PERIOD_META[p].color, opacity: 0.45 }} />{PERIOD_META[p].label}</span>)}
       </div>
@@ -247,6 +247,15 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
     return cum[k][i] + l.kw(steps[i]) * (t - i * DT);
   };
   const allCum = (t: number) => Object.fromEntries(LINKS.map((l) => [l.key, cumAt(l.key, t)])) as Record<LinkKey, number>;
+  const generationCum = useMemo(() => {
+    const values = [0];
+    steps.forEach((s) => values.push(values[values.length - 1] + s.solarMade * DT));
+    return values;
+  }, [steps]);
+  const generationAt = (h: number) => {
+    const idx = Math.min(STEPS - 1, Math.max(0, Math.floor(h / DT)));
+    return generationCum[idx] + steps[idx].solarMade * (h - idx * DT);
+  };
 
   const reduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [playing, setPlaying] = useState(autoPlay && !reduced);
@@ -372,8 +381,8 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
   const spawned = (k: LinkKey) => Math.floor(now[k] + 1e-6);
   const landed = (k: LinkKey) => Math.max(0, spawned(k) - tokens.filter((x) => x.link === k).length);
   const many = (n: number, color: string): Dot[] => Array.from({ length: n }, () => ({ color }));
-  const solarMade = now.solarHome + now.solarBatt + now.solarGrid;
-  const solarDots = many(spawned('solarHome') + spawned('solarBatt') + spawned('solarGrid'), SUN);
+  const solarMade = generationAt(t);
+  const solarDots = many(Math.floor(solarMade), SUN);
   const homeUsed = now.solarHome + now.battHome + now.gridHome;
   const homeDots = [...many(landed('solarHome'), SUN), ...many(landed('battHome'), BATT), ...many(landed('gridHome'), GRID)];
   const gridBought = now.gridHome + now.gridBatt;
@@ -449,7 +458,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
               {/* solar: a dot for every kWh made so far */}
               <Card x={690} y={63} w={232} h={cardHeight(84, solarDots.length, 8, 6)} tab={{ color: '#3ba55d', h: 68 }} />
               <FitText x={722} y={105} size={hasSolar ? 40 : 30} maxW={184} style={bigText}>{hasSolar ? `${solarMade.toFixed(1)} kWh` : 'No solar'}</FitText>
-              {hasSolar && <FitText x={722} y={133} size={22} maxW={184} style={smallText}>{`NOW ${kwTxt(s.pv)}`}</FitText>}
+              {hasSolar && <FitText x={722} y={133} size={22} maxW={184} style={smallText}>{`NOW ${kwTxt(s.solarMade)}`}</FitText>}
               <DotField x={722} y={63 + 84} cols={8} maxRows={6} dots={solarDots} />
 
               {/* home: a dot for every kWh used so far, coloured by where it came from */}
@@ -501,7 +510,7 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
         </div>
         <div className={cn('sm:hidden mt-2 grid grid-cols-2 gap-2', full && 'hidden')}>
           {[
-            { color: '#3ba55d', label: 'Solar', now: hasSolar ? `now ${kwTxt(s.pv)}` : '', value: hasSolar ? `${solarMade.toFixed(1)} kWh` : 'None yet', wide: false },
+            { color: '#3ba55d', label: 'Solar', now: hasSolar ? `now ${kwTxt(s.solarMade)}` : '', value: hasSolar ? `${solarMade.toFixed(1)} kWh` : 'None yet', wide: false },
             { color: '#f4a21c', label: 'Home', now: `now ${kwTxt(s.load)}`, value: `${homeUsed.toFixed(1)} kWh`, wide: false },
             { color: '#8b53d6', label: 'Grid', now: exporting ? `selling ${kwTxt(s.exportKw)}` : importing ? `buying ${kwTxt(gridKw)}` : 'idle', value: `${gridBought.toFixed(1)} bought · ${gridSold.toFixed(1)} sold`, wide: true },
             ...(hasBattery ? [{ color: '#e5494d', label: pct !== null ? `Battery ${pct}%` : 'Battery', now: '', value: battWord === 'IDLE' ? 'Idle' : `${battWord === 'CHARGING' ? 'Charging' : 'Powering'} ${kwTxt(battVal)}`, wide: true }] : []),

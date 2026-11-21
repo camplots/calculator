@@ -84,7 +84,7 @@ export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, 
             <div className="min-w-0"><p className="text-xs font-medium">{row.label}</p>{(row.billDetail || row.systemDetail) && <p className="text-[10px] text-muted-foreground">{row.billDetail || '—'} / {row.systemDetail || '—'}</p>}</div>
             <p className="tnum text-right text-xs font-semibold">{money(row.bill)}</p><p className="tnum text-right text-xs font-semibold">{money(row.system)}</p>
           </div>)}
-          <p className="pt-2 text-[10px] leading-relaxed text-muted-foreground">Daily estimate matches the season represented by your bill. System exports are credited at 3¢/kWh; the annual estimate uses the same average-year projection as your recommendation and Portal.{t.curtailed > 0.05 ? ` ${kwh(t.curtailed)} is spilled because it exceeds the export limit.` : ''}</p>
+          <p className="pt-2 text-[10px] leading-relaxed text-muted-foreground">Daily estimate matches the season represented by your bill. System exports are credited at 3¢/kWh; the annual estimate uses the same average-year projection as your recommendation and Portal.{t.curtailed > 0.05 ? ` ${kwh(t.curtailed)} could not be sent to the grid because it exceeds the export limit.` : ''}</p>
         </div>
       </details>
     </div>

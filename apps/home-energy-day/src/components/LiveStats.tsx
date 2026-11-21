@@ -9,7 +9,7 @@ export default function LiveStats({ step, t, cap, vertical, part, tariff }: Prop
   const selfPct = t.load > 0 ? Math.round(((t.load - t.gridHome) / t.load) * 100) : 0;
   const socPct = cap > 0 ? Math.min(100, Math.round((soc / cap) * 100)) : 0;
   const items: [string, string, string][] = [  // [label, value, tone]
-    ['Solar', kw(step.pv), 'chart-2'],
+    ['Solar output', kw(step.solarMade), 'chart-2'],
     ['Home', kw(step.load), 'chart-1'],
     ['Battery charge', socPct >= 100 ? 'Full' : `${socPct}%`, 'chart-3'],
     ['Grid', gridNet > 0.05 ? `↑${kw(gridNet)}` : gridNet < -0.05 ? `↓${kw(-gridNet)}` : 'Idle', 'chart-4'],
@@ -22,12 +22,12 @@ export default function LiveStats({ step, t, cap, vertical, part, tariff }: Prop
     const status =
       step.chargeGrid > 0.05 ? 'Charging battery from grid'
       : step.chargeSun > 0.05 && socPct < 100 ? 'Charging battery from solar'
-      : cap > 0 && socPct >= 100 && step.pv > 0.05 ? (step.exportKw > 0.05 ? 'Battery full · exporting solar' : 'Battery at full capacity')
-      : step.pv < 0.05 && h >= 15 && battOut > 0.05 ? 'Solar done · battery powering home'
+      : cap > 0 && socPct >= 100 && step.solarMade > 0.05 ? (step.exportKw > 0.05 ? 'Battery full · exporting solar' : 'Battery at full capacity')
+      : step.solarMade < 0.05 && h >= 15 && battOut > 0.05 ? 'Solar done · battery powering home'
       : battOut > 0.05 ? 'Battery powering home'
-      : step.pv < 0.05 && h >= 15 ? 'Solar finished for the day · on grid'
-      : step.pv > 0.05 && step.exportKw > 0.05 ? 'Solar powering home · exporting spare'
-      : step.pv > 0.05 ? 'Solar powering home'
+      : step.solarMade < 0.05 && h >= 15 ? 'Solar finished for the day · on grid'
+      : step.solarMade > 0.05 && step.exportKw > 0.05 ? 'Solar powering home · exporting spare'
+      : step.solarMade > 0.05 ? 'Solar powering home'
       : 'Running on grid power';
     let period = '';
     if (tariff && tariff.mode !== 'flat') {

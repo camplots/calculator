@@ -145,7 +145,10 @@ export const isTweaked = (rec: Settings, cur: Settings) =>
   || stable(rec.tariff) !== stable(cur.tariff);
 
 export type Step = {
-  hour: number; pv: number; load: number;
+  /** Solar power the home/battery/export flows can use after inverter handling. */
+  hour: number; pv: number;
+  /** Raw modeled panel output before inverter and export limits, in kW. */
+  solarMade: number; load: number;
   sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number;
   exportKw: number; curtailed: number; chargeSun: number; chargeGrid: number;
   /** Solar the inverter couldn't pass on and the battery couldn't take (kW), lost above the inverter's AC limit. `pv` excludes it. */
@@ -248,7 +251,7 @@ function runDay(s: Settings, startOld: number) {
     }
     const exportKw = Math.min(surplus, s.exportLimit ?? EXPORT_LIMIT);
     out.push({
-      hour, pv: made - dcExtra, load, sunHome, battSun, battOld, battGrid,
+      hour, pv: made - dcExtra, solarMade: made, load, sunHome, battSun, battOld, battGrid,
       gridHome: Math.max(0, deficit), exportKw, curtailed: Math.max(0, surplus - exportKw),
       chargeSun: cE / DT, chargeGrid, clipped: dcExtra,
       socOld: old, socSun: sun, socGrid: grid, price: priceAt(s.tariff, hour), efficiencyLoss: (cE / DT + chargeGrid) * (1 - BATT_EFF),
@@ -291,7 +294,7 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
   const bought = { used: 0 }, noSolar = { used: 0 }; // window imports share a daily cap (home + battery top-ups)
   for (let i = 0; i < n; i++) {
     const s = steps[i];
-    r.load += s.load * DT; r.pv += s.pv * DT; r.sunHome += s.sunHome * DT;
+    r.load += s.load * DT; r.pv += s.solarMade * DT; r.sunHome += s.sunHome * DT;
     r.battSun += s.battSun * DT; r.battOld += s.battOld * DT; r.battGrid += s.battGrid * DT;
     r.gridHome += s.gridHome * DT; r.exportE += s.exportKw * DT; r.curtailed += s.curtailed * DT;
     r.chargeGrid += s.chargeGrid * DT; r.chargeSun += s.chargeSun * DT;
@@ -332,7 +335,7 @@ export function totalsSeries(steps: Step[], t: Tariff): Totals[] {
   snapshots.push(copy());
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i], n = i + 1;
-    r.load += s.load * dt; r.pv += s.pv * dt; r.sunHome += s.sunHome * dt;
+    r.load += s.load * dt; r.pv += s.solarMade * dt; r.sunHome += s.sunHome * dt;
     r.battSun += s.battSun * dt; r.battOld += s.battOld * dt; r.battGrid += s.battGrid * dt;
     r.gridHome += s.gridHome * dt; r.exportE += s.exportKw * dt; r.curtailed += s.curtailed * dt;
     r.chargeGrid += s.chargeGrid * dt; r.chargeSun += s.chargeSun * dt;
@@ -372,16 +375,16 @@ export function milestones(steps: Step[], cap: number, t?: Tariff, season?: Seas
     m.push({ hour: timerWindow.to, label: 'Controlled load timer finishes', tone: 'sun' });
   }
   const soc = (s: Step) => s.socOld + s.socSun + s.socGrid;
-  const first = steps.findIndex((s) => s.pv > 0.05);
-  const lastIdx = steps.length - 1 - [...steps].reverse().findIndex((s) => s.pv > 0.05);
+  const first = steps.findIndex((s) => s.solarMade > 0.05);
+  const lastIdx = steps.length - 1 - [...steps].reverse().findIndex((s) => s.solarMade > 0.05);
   const prod = first >= 0 ? productionHours(season) : null;
   if (first >= 0) m.push({ hour: prod ? prod.start : steps[first].hour, label: 'Solar production starts', tone: 'sun' });
-  const cover = steps.findIndex((s) => s.pv >= s.load && s.load > 0);
+  const cover = steps.findIndex((s) => s.solarMade >= s.load && s.load > 0);
   if (cover >= 0) m.push({ hour: steps[cover].hour, label: 'Solar covers the whole home', tone: 'sun' });
   const exp = steps.findIndex((s) => s.exportKw > 0.05);
   if (exp >= 0) m.push({ hour: steps[exp].hour, label: 'Exporting to the grid begins', tone: 'grid' });
   const cl = steps.findIndex((s) => s.curtailed > 0.05);
-  if (cl >= 0) m.push({ hour: steps[cl].hour, label: 'Export limit hit — extra solar is spilled', tone: 'grid' });
+  if (cl >= 0) m.push({ hour: steps[cl].hour, label: 'Export limit reached — some solar cannot be sent to the grid', tone: 'grid' });
   const gc = steps.findIndex((s) => s.chargeGrid > 0.05);
   if (gc >= 0) m.push({ hour: steps[gc].hour, label: 'Battery starts charging from the grid', tone: 'grid' });
   if (cap > 0) {
@@ -391,7 +394,7 @@ export function milestones(steps: Step[], cap: number, t?: Tariff, season?: Seas
       : { hour: -1, label: 'Battery never reaches full today', tone: 'battery' });
   }
   if (lastIdx >= 0 && first >= 0) m.push({ hour: prod ? prod.end : steps[lastIdx].hour + DT, label: 'Solar production finishes', tone: 'sun' });
-  const startDis = steps.findIndex((s, i) => i > (first < 0 ? 0 : first) && s.battSun + s.battOld + s.battGrid > 0.05 && s.pv < s.load);
+  const startDis = steps.findIndex((s, i) => i > (first < 0 ? 0 : first) && s.battSun + s.battOld + s.battGrid > 0.05 && s.solarMade < s.load);
   if (startDis >= 0 && steps[startDis].hour > 12) m.push({ hour: steps[startDis].hour, label: 'Battery takes over the evening load', tone: 'battery' });
   if (cap > 0) {
     const empty = steps.findIndex((s, i) => i > 0 && soc(s) < 0.05 && soc(steps[i - 1]) >= 0.05);

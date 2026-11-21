@@ -75,7 +75,7 @@ export function ImageScene({ step, selected, onSelect, night, pct, battIn, battO
       <Flow d="M486 590 C480 540 476 500 470 470" power={step.gridHome} color="#3a6ff0" />
       <Flow d="M482 610 C430 620 380 580 360 522" power={step.chargeGrid} color="#3a6ff0" />
 
-      <Pill x={278} y={262} label="Solar" value={kw(step.pv)} />
+      <Pill x={278} y={262} label="Solar" value={kw(step.solarMade)} />
       <Pill x={449} y={344} label="Home" value={kw(step.load)} />
       <Pill x={292} y={548} label="Battery" value={`${Math.round(pct * 100)}%${battIn > 0.05 ? ' ↑' : battOut > 0.05 ? ' ↓' : ''}`} />
       <Pill x={470} y={700} label="Grid" value={gridNet > 0.05 ? `Out ${kw(gridNet)}` : gridNet < -0.05 ? `In ${kw(-gridNet)}` : 'Idle'} />
@@ -183,7 +183,7 @@ export default function Scene({ step, cap, existingPv, newPv, selected, onSelect
       <Flow d="M300 300 C280 300 270 298 260 296" power={step.gridHome} color="#3a6ff0" />
       <Flow d="M318 380 C318 420 250 420 202 395" power={step.chargeGrid} color="#3a6ff0" />
 
-      <Pill x={157} y={186} label="Solar" value={kw(step.pv)} />
+      <Pill x={157} y={186} label="Solar" value={kw(step.solarMade)} />
       <Pill x={157} y={300} label="Home" value={kw(step.load)} />
       {cap > 0 && <Pill x={157} y={442} label="Battery" value={`${Math.round(pct * 100)}%${battIn > 0.05 ? ' ↑' : battOut > 0.05 ? ' ↓' : ''}`} />}
       <Pill x={312} y={460} label="Grid" value={gridNet > 0.05 ? `Out ${kw(gridNet)}` : gridNet < -0.05 ? `In ${kw(-gridNet)}` : 'Idle'} />
