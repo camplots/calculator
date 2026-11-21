@@ -173,6 +173,8 @@ export const BIGGER_BATTERY_MARGIN = 0.02;
 export const OVERNIGHT_HEADROOM = 1.1;
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
+// Treat sub-dollar score differences as a numerical tie, then prefer the lower upfront cost.
+const compareDollars = (a: number, b: number) => Math.abs(a - b) < 1 ? 0 : a - b;
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
@@ -221,7 +223,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
 
   // The three categories. Each is decided on its own measure and nothing else, on the home's current plan.
   // 1. Best return over 10 years: the most dollars ahead after ten years.
-  const roi = winner(all, (x, y) => y.tenYear - x.tenYear || x.upfront - y.upfront);
+  const roi = winner(all, (x, y) => compareDollars(y.tenYear, x.tenYear) || x.upfront - y.upfront);
   // 2. Fastest break even: the shortest time to pay itself off.
   const paying = all.filter((o) => o.yearlySaving > 0);
   const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
@@ -268,7 +270,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.label = `${dup.label} · ${p.label}`;
     } else picks.push({ ...p, keys: [p.key] });
   }
-  const savingsQuick = [...all].sort((x, y) => y.yearlySaving - x.yearlySaving || x.upfront - y.upfront)[0] ?? best;
+  const savingsQuick = [...all].sort((x, y) => compareDollars(y.yearlySaving, x.yearlySaving) || x.upfront - y.upfront)[0] ?? best;
   for (const p of picks) p.o = fine(p.o);
   return { best: fine(best), baseline: bl.y1, picks, night, goals: { savings: fine(savingsQuick), independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
 }
