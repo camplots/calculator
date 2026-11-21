@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2, ChevronDown } from 'lucide-react';
 import CompareReport from './CompareReport';
-import { Home, Prices, panelKw } from '../lib/types';
+import { Home, Prices, fmtKw, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
 import { calculateDay, compareSystems, timerWorth as fetchTimerWorth } from 'zitejs/api';
 import type { CalculateDayOutputType } from 'zitejs/api';
@@ -55,6 +55,32 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
       </div>
       <span className="text-[11px] font-semibold text-[#13204b]/70">{view === 'flow' ? 'One dot for every kWh that moves' : 'Your home, half-hour by half-hour'}</span>
     </div>
+  );
+}
+
+function SystemSummary({ s, prices, recalculating }: { s: Settings; prices: Prices; recalculating: boolean }) {
+  const totalSolar = s.existingPv + s.newPv;
+  const panelSize = panelKw(prices);
+  const specs = [
+    { label: 'Solar array', value: `${fmtKw(totalSolar)} kW`, detail: s.existingPv > 0 ? `${fmtKw(s.existingPv)} existing · ${fmtKw(s.newPv)} new` : s.newPv > 0 ? `${Math.round(s.newPv / panelSize)} × ${Math.round(panelSize * 1000)} W panels` : 'No solar' },
+    { label: 'Usable battery', value: s.cap > 0 ? `${fmtKw(s.cap)} kWh` : 'None', detail: s.cap > 0 ? 'Storage capacity' : 'Solar-only system' },
+    { label: 'Inverter', value: `${fmtKw(s.inverter)} kW`, detail: 'Rated capacity' },
+    { label: 'Power supply', value: s.threePhase ? '3-phase' : 'Single-phase', detail: 'Home connection' },
+  ];
+  return (
+    <section className="mb-3 rounded-2xl border-[3px] border-[#13204b] bg-card p-3 shadow-[4px_4px_0_#13204b] sm:mb-4 sm:p-4" aria-label="System specifications">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div><p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">System you’re exploring</p><h2 className="font-serif text-lg font-bold leading-tight sm:text-xl">System specifications</h2></div>
+        {recalculating && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground" role="status"><Loader2 className="h-3.5 w-3.5 animate-spin" />Updating estimates</span>}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {specs.map((spec) => <div key={spec.label} className="min-w-0 rounded-xl border border-[#13204b]/15 bg-background/70 px-2.5 py-2">
+          <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{spec.label}</p>
+          <p className="mt-0.5 break-words font-serif text-base font-bold leading-tight tnum sm:text-lg">{spec.value}</p>
+          <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{spec.detail}</p>
+        </div>)}
+      </div>
+    </section>
   );
 }
 
@@ -175,6 +201,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
 
   return (
     <>
+      <SystemSummary s={s} prices={prices} recalculating={recalculating} />
       <div className={cn('grid gap-2 lg:gap-6 items-start pb-6 lg:pb-24 [&>*]:min-w-0', tab === 'live' && !flow && 'lg:grid-cols-[minmax(0,440px)_1fr]')}>
         <div className={cn('contents lg:space-y-4', tab === 'live' && 'lg:block', tab !== 'live' && 'hidden', !flow && 'lg:sticky lg:top-24')}>
           {!flow && <p className="hidden lg:block font-serif text-base md:text-lg font-semibold leading-snug md:min-h-[3.5em]" aria-live="polite">{liveSentence(step)}</p>}
