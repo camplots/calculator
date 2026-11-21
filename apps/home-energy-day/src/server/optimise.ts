@@ -168,9 +168,6 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
   return { yearly: on.yearlySaving - off.yearlySaving, ten: on.tenYear - off.tenYear };
 }
 
-/** Best overall, heavy overnight use: the battery covers the night's use plus this much room for usage growth and battery fade. */
-export const OVERNIGHT_HEADROOM = 1.1;
-
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
 // Ignore only floating-point representation noise; business rankings use their stated score, then upfront cost for a true tie.
 const compareScores = (a: number, b: number) => {
@@ -235,22 +232,12 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // 3. Most energy independent: covers the most of the home's own use (the cheaper system where two are level).
   const independence = winner(all, (x, y) => compareScores(y.selfPct, x.selfPct) || x.upfront - y.upfront);
 
-  // Best overall starts from the best-return system. It is not allowed to trade away return for a larger battery.
-  let best = roi;
-  // heavy overnight use with solar already at the maximum: the battery is sized to carry the night (with room for usage growth
-  // and battery fade), because the right plan and grid charging will fill what solar can't.
-  const maxNew = pvWithBatt[pvWithBatt.length - 1] ?? 0;
-  let overnight = false;
-  if (!gridCharge && best.newPv >= maxNew - 1e-6 && night * OVERNIGHT_HEADROOM > best.cap + 1e-6) {
-    const bigEnough = BATTERY_SIZES.filter((c) => c >= night * OVERNIGHT_HEADROOM - 1e-6);
-    const target = bigEnough.length ? Math.min(...bigEnough) : Math.max(...BATTERY_SIZES);
-    const o = all.find((x) => Math.abs(x.newPv - best.newPv) < 1e-6 && Math.abs(x.cap - target) < 1e-6 && x.gridCharge === best.gridCharge);
-    if (o && o.cap > best.cap + 1e-6) { best = o; overnight = true; }
-  }
+  // 4. Best overall: minimum projected household spend over ten years, including system outlay.
+  // The no-upgrade household bill total is the same for every candidate, so this equals maximizing
+  // accumulated bill savings minus upfront cost (`tenYear`).
+  const best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
-    { key: 'overall', label: 'Best overall', blurb: overnight
-      ? 'Battery sized for your overnight use. Your solar is at the maximum, so filling it every day relies on grid charging or a different electricity plan, which we work through with you next. Figures shown are on your current plan.'
-      : 'Our pick for your home, allowing for the electricity plan we work through with you next. Figures shown are on your current plan.', o: best },
+    { key: 'overall', label: 'Best overall', blurb: 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
     { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
     { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the share of your household’s energy supplied by your system; lowest upfront cost breaks a tie.', o: independence },
   ];

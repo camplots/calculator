@@ -68,11 +68,52 @@ function pickTone(p: Rec) {
   return 'solution-independent';
 }
 
+function TopRoiOptions({ options, baseCost, onPick }: { options: Option[]; baseCost: number; onPick: (pick: Rec) => void }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const description = 'Ranked by accumulated bill savings over 10 years divided by upfront system cost.';
+  return (
+    <section className="space-y-2">
+      <div className="rounded-xl border-2 border-[#13204b]/20 bg-card px-3.5 py-3">
+        <p className="text-xs font-extrabold uppercase tracking-wide text-accent">Best Return on Investment · Top {options.length}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      </div>
+      {options.map((o, index) => {
+        const pick: Rec = { key: 'roi', keys: ['roi'], label: `ROI option ${index + 1}`, blurb: description, o };
+        const expanded = open === index;
+        return (
+          <div key={`${o.newPv}-${o.cap}-${index}`}>
+            {expanded ? (
+              <div className="space-y-1.5">
+                <OptionCard o={o} title={`ROI option ${index + 1} · ${Math.round(o.roi)}%`} blurb={description} baseCost={baseCost} tone="solution-payback" onPick={() => onPick(pick)} />
+                <button type="button" onClick={() => setOpen(null)} className="inline-flex items-center gap-1 px-1 text-xs font-bold text-muted-foreground">
+                  Show less <ChevronDown className="h-3.5 w-3.5 rotate-180" />
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setOpen(index)} aria-expanded={false}
+                className="solution-payback flex w-full items-center gap-3 rounded-2xl border-[3px] border-[#13204b] px-3.5 py-3 text-left shadow-[5px_5px_0_#13204b]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#13204b] bg-white text-sm font-extrabold">{index + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-extrabold uppercase tracking-wide text-accent">{Math.round(o.roi)}% 10-year ROI</span>
+                  <span className="mt-0.5 block font-serif text-[15px] font-bold leading-snug sm:text-lg">{o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'} · {o.cap > 0 ? `${fmtKw(o.cap)} kWh battery` : 'no battery'}</span>
+                  <span className="mt-0.5 block text-xs tnum"><b>{dollars(o.upfront)}</b> upfront · 10-year net <b>{dollars(o.tenYear)}</b></span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-[#13204b] bg-white px-2.5 py-1 text-xs font-extrabold">Details <ChevronDown className="h-3.5 w-3.5" /></span>
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('overall')) - Number(x.keys.includes('overall')));
   return (
     <div className="w-full min-w-0 space-y-2.5">
+      {r.roiTop3.length > 0 && <TopRoiOptions options={r.roiTop3} baseCost={r.baseline.cost} onPick={onPick} />}
       {picks.map((p: Rec) => {
         const key = p.keys.join('-');
         const tone = pickTone(p);
