@@ -171,8 +171,8 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 export const OVERNIGHT_HEADROOM = 1.1;
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
-// Ignore only floating-point representation noise, not a dollar-value band, then prefer lower upfront cost on a true tie.
-const compareDollars = (a: number, b: number) => {
+// Ignore only floating-point representation noise; business rankings use their stated score, then upfront cost for a true tie.
+const compareScores = (a: number, b: number) => {
   const delta = a - b;
   const precisionNoise = Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)) * 4;
   return Math.abs(delta) <= precisionNoise ? 0 : delta;
@@ -225,12 +225,12 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
 
   // The three categories. Each is decided on its own measure and nothing else, on the home's current plan.
   // 1. Best return over 10 years: the most dollars ahead after ten years.
-  const roi = winner(all, (x, y) => compareDollars(y.tenYear, x.tenYear) || x.upfront - y.upfront);
+  const roi = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
   // 2. Fastest break even: the shortest time to pay itself off.
   const paying = all.filter((o) => o.yearlySaving > 0);
   const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
   // 3. Most energy independent: covers the most of the home's own use (the cheaper system where two are level).
-  const independence = winner(all, (x, y) => (Math.abs(y.selfPct - x.selfPct) > 0.05 ? y.selfPct - x.selfPct : x.upfront - y.upfront));
+  const independence = winner(all, (x, y) => compareScores(y.selfPct, x.selfPct) || x.upfront - y.upfront);
 
   // Best overall starts from the best-return system. It is not allowed to trade away return for a larger battery.
   let best = roi;
@@ -250,7 +250,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       : 'Our pick for your home, allowing for the electricity plan we work through with you next. Figures shown are on your current plan.', o: best },
     { key: 'roi', label: 'Best return over 10 years', blurb: 'The most dollars ahead after ten years.', o: roi },
     { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
-    { key: 'independence', label: 'Most energy independent', blurb: 'Covers the most of your own use from sun and battery.', o: independence },
+    { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the share of your household’s energy supplied by your system; lowest upfront cost breaks a tie.', o: independence },
   ];
   // no duplicate cards: when one system fits several, show it once with every label
   const picks: Pick[] = [];
