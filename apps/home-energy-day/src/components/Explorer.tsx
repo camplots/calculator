@@ -210,7 +210,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             {momentsOpen && <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />}
             <button type="button" onClick={() => setMomentsOpen((open) => !open)} aria-expanded={momentsOpen}
-              className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[#13204b]/20 bg-[#ffc93c] px-3 py-2 text-sm font-semibold text-[#13204b] transition-colors hover:bg-[#ffc93c]/80">
+              className="mx-auto mt-2 flex w-fit items-center justify-center gap-2 rounded-lg border border-[#13204b]/35 bg-transparent px-3 py-1.5 text-xs font-semibold text-[#13204b] transition-colors hover:bg-muted/60">
               <span>{momentsOpen ? 'Hide key moments' : `See ${stages.length} key moments`}</span>
               <ChevronDown className={cn('h-4 w-4 transition-transform', momentsOpen && 'rotate-180')} />
             </button>
@@ -231,9 +231,13 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
-            <div>
-              <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} yearlySaving={yearSaving?.key === projectionKey ? yearSaving.value ?? undefined : undefined} projectionLoading={yearSaving?.key !== projectionKey} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
-            </div>
+            <section className="rounded-xl border bg-card p-3 sm:p-4">
+              <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <h2 className="font-serif text-base font-bold sm:text-lg">Your bill vs this system</h2>
+                <p className="text-[11px] text-muted-foreground">Estimated daily cost</p>
+              </div>
+              <CostCard t={day} billDaily={billDaily} bill={billParts} yearlySaving={yearSaving?.key === projectionKey ? yearSaving.value ?? undefined : undefined} projectionLoading={yearSaving?.key !== projectionKey} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} />
+            </section>
             <CompareSolutions onCustomize={() => setTab('setup')} />
             <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
