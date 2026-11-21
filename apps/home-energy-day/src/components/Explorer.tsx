@@ -46,7 +46,7 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   return (
     <div className="flex flex-col items-center gap-1.5 text-center">
       <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-0.5 shadow-[3px_3px_0_#13204b]" role="group" aria-label="Choose how to show your day">
-        {([['house', 'House view', HouseIcon], ['flow', 'Energy flow', Workflow]] as const).map(([k, label, Icon]) => (
+        {([['flow', 'Energy flow', Workflow], ['house', 'House view', HouseIcon]] as const).map(([k, label, Icon]) => (
           <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
             className={cn('inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#ffc93c] text-[#13204b]' : 'text-[#13204b]/70 hover:text-[#13204b]')}>
             <Icon className="h-4 w-4" />{label}
@@ -99,7 +99,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
   useEffect(() => { if (s.cap <= 0) setPart((p) => (p === 'battery' ? 'home' : p)); }, [s.cap]);
   const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live'); // 'live' shows the day and the results on one page
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
-  const [view, setView] = useState<'flow' | 'house'>('house');
+  const [view, setView] = useState<'flow' | 'house'>('flow');
   const flow = view === 'flow';
   const [jump, setJump] = useState<{ h: number; k: number }>();
   const [compactChart, setCompactChart] = useState(false);
