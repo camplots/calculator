@@ -1,4 +1,4 @@
-import { addedSolarToBattery, BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
+import { addedSolarToBattery, BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer, withCalculatorFeedIn } from './sim';
 import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
@@ -40,11 +40,13 @@ export function batteryHealth(cyclesYr: number, years: number) {
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
 /** `seasonal` false: one average day of the year stands for the whole year (the recommendation stage). The full report runs the four seasons. */
 export function annual(s: Settings, seasonal = true): Year {
+  const modelTariff = withCalculatorFeedIn(s.tariff);
+  const modelSettings = { ...s, tariff: modelTariff };
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
   const days: { sun: number; key?: (typeof SEASONS)[number]['key'] }[] = seasonal ? SEASONS : [{ sun: SUN_HOURS }];
   const w = 1 / days.length;
   for (const season of days) {
-    const day = { ...s, sunHours: season.sun, season: season.key };
+    const day = { ...modelSettings, sunHours: season.sun, season: season.key };
     let start = s.cap * 0.3;
     let steps: Step[] = [];
     // Settle the overnight battery level for this season so results don't depend on an arbitrary starting charge.
@@ -55,7 +57,7 @@ export function annual(s: Settings, seasonal = true): Year {
       if (Math.abs(next - start) < 0.01) break;
       start = next;
     }
-    const t = totalsUpTo(steps, steps.length - 1, s.tariff);
+    const t = totalsUpTo(steps, steps.length - 1, modelTariff);
     const self = t.load > 0 ? (t.load - t.gridHome - t.battGrid) / t.load : 0;
     y.cost += netCost(t) * 365 * w;
     y.selfPct += self * 100 * w;
@@ -262,6 +264,7 @@ export function nightUse(h: Home) {
 
 /** Plain-language reasons why allowing a midday grid top-up changes the recommendation. */
 export function explainGridCharge(a: Option, b: Option, t: Tariff, windowSaving = 0, solarPerKw = DEFAULT_PRICES.solarPerKw) {
+  t = withCalculatorFeedIn(t);
   const rate = chargeRate(t);
   const win = windowLabel(t);
   const w = windowOf(t);

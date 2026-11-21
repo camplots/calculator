@@ -3,6 +3,7 @@ export const STEPS = 480;
 export const DT = 24 / STEPS;
 export const MAX_PV = 13.3;
 export const MAX_PV_BATT = 15;
+export const CALCULATOR_FEED_IN = 3; // c/kWh credited for system exports
 export const NAVY = '#13204b';
 export const DEFAULT_WINDOW = { start: 11, end: 14 };
 export const DEFAULT_HOURS: Period[] = Array.from({ length: 24 }, (_, h) =>

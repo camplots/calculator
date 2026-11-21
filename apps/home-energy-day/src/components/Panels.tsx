@@ -1,5 +1,5 @@
 import { Sun, BatteryFull, BatteryLow, Sunset, Zap, PlugZap, Home, AlertTriangle } from 'lucide-react';
-import { Milestone, fmtTime, Totals, dollars, kwh, money, netCost, Settings } from '../lib/sim';
+import { CALCULATOR_FEED_IN, Milestone, fmtTime, Totals, dollars, kwh, money, netCost, Settings } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
 
 function iconFor(m: Milestone) {
@@ -38,64 +38,73 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
   );
 }
 
-export type BillParts = { energy: number; supply: number; controlled: number; credit: number; energyKwh?: number; controlledKwh?: number; exportKwh?: number };
-type Row = [string, number, number, number?, number?];
+export type BillParts = { energy: number; supply: number; controlled: number; credit: number; energyKwh?: number; controlledKwh?: number; exportKwh?: number; exportRate: number };
+type CostRow = { label: string; bill: number; system: number; billDetail?: string; systemDetail?: string };
+
+function CostColumn({ title, total, rows, side, featured = false }: { title: string; total: number; rows: CostRow[]; side: 'bill' | 'system'; featured?: boolean }) {
+  return (
+    <div className={cn('overflow-hidden rounded-2xl border p-4 sm:p-5', featured ? 'border-primary/20 bg-accent/10' : 'border-border bg-white')}>
+      <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-3">
+        <div>
+          <p className="text-sm font-extrabold text-primary">{title}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Estimated per day</p>
+        </div>
+        <p className="tnum whitespace-nowrap font-serif text-2xl font-bold leading-none text-primary">{money(total)}</p>
+      </div>
+      <div className="divide-y divide-border/60">
+        {rows.map((row) => {
+          const value = row[side];
+          const detail = side === 'bill' ? row.billDetail : row.systemDetail;
+          return (
+            <div key={row.label} className="flex items-start justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold leading-snug text-foreground sm:text-sm">{row.label}</p>
+                {detail && <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{detail}</p>}
+              </div>
+              <p className="tnum shrink-0 text-right text-sm font-bold text-primary">{money(value)}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, cl }: { t: Totals; billDaily: number; bill: BillParts; yearlySaving?: number; projectionLoading: boolean; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
   const net = netCost(t);
   const saved = billDaily - net;
   const savedPct = billDaily > 0 ? (saved / billDaily) * 100 : 0;
   const hasCl = bill.controlled > 0.005 || !!cl;
-  const clKwh = bill.controlledKwh ?? 0;
-  const rows: Row[] = [
-    ['Energy bought from grid', bill.energy, t.importCost - t.gridChargeCost, bill.energyKwh, t.gridHome],
-    ...(t.gridChargeCost > 0.005 ? [['Midday battery top-up', 0, t.gridChargeCost, 0, t.chargeGrid] as Row] : []),
-    ['Daily supply charge', bill.supply, t.supplyCost],
-    ...(hasCl ? [[cl === 'timer' ? 'Controlled load (now on a timer)' : 'Controlled load', bill.controlled, cl === 'overnight' ? t.clCost : 0, clKwh, cl === 'overnight' ? clKwh : 0] as Row] : []),
-    ['Export credit', -bill.credit, -t.exportCredit, bill.exportKwh, t.exportE],
+  const rows: CostRow[] = [
+    { label: 'Energy bought from grid', bill: bill.energy, system: t.importCost - t.gridChargeCost, billDetail: `${(bill.energyKwh ?? 0).toFixed(1)} kWh`, systemDetail: `${t.gridHome.toFixed(1)} kWh` },
+    ...(t.gridChargeCost > 0.005 ? [{ label: 'Midday battery top-up', bill: 0, system: t.gridChargeCost, billDetail: '—', systemDetail: `${t.chargeGrid.toFixed(1)} kWh` }] : []),
+    { label: 'Daily supply charge', bill: bill.supply, system: t.supplyCost },
+    ...(hasCl ? [{ label: cl === 'timer' ? 'Controlled load (on a timer)' : 'Controlled load', bill: bill.controlled, system: cl === 'overnight' ? t.clCost : 0, billDetail: `${(bill.controlledKwh ?? 0).toFixed(1)} kWh`, systemDetail: cl === 'overnight' ? `${(bill.controlledKwh ?? 0).toFixed(1)} kWh` : undefined }] : []),
+    { label: 'Export credit', bill: -bill.credit, system: -t.exportCredit, billDetail: `${(bill.exportKwh ?? 0).toFixed(1)} kWh exported · ${bill.exportRate}¢/kWh`, systemDetail: `${t.exportE.toFixed(1)} kWh exported · ${CALCULATOR_FEED_IN}¢/kWh` },
   ];
   const good = saved >= 0;
+  const yearlyLabel = yearlySaving === undefined ? projectionLoading ? 'Calculating annual estimate…' : 'Annual estimate unavailable' : yearlySaving >= 0 ? 'estimated saving per year' : 'estimated extra per year';
   return (
-    <div className="space-y-3">
-      <div className="overflow-hidden rounded-xl border-2 border-[#13204b]/15">
-        <table className="w-full table-fixed text-xs sm:text-sm tnum">
-          <thead>
-            <tr className="bg-muted/60 text-[11px] sm:text-xs uppercase tracking-wide text-muted-foreground">
-              <th className="px-2 py-2 text-left align-middle font-bold">Per day</th>
-              <th className="w-[28%] px-2 py-2 text-center align-middle font-bold leading-tight">Your bill now</th>
-              <th className="w-[28%] px-2 py-2 text-center align-middle font-bold leading-tight text-[#13204b]">With this system</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([k, a, b]) => (
-              <tr key={k} className="border-t border-border/60">
-                <td className="px-2 py-1.5">{k}</td>
-                <td className="px-2 py-1.5 text-center text-muted-foreground">{money(a)}</td>
-                <td className="px-2 py-1.5 text-center font-semibold">{money(b)}</td>
-              </tr>
-            ))}
-            <tr className="border-t-2 border-[#13204b] bg-muted/40 font-extrabold">
-              <td className="px-2 py-2">Total per day</td>
-              <td className="px-2 py-2 text-center">{money(billDaily)}</td>
-              <td className="px-2 py-2 text-center">{money(net)}</td>
-            </tr>
-          </tbody>
-        </table>
+    <div className="space-y-4">
+      <div className="flex flex-col justify-between gap-4 rounded-2xl bg-primary p-4 text-primary-foreground sm:flex-row sm:items-center sm:p-5">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary-foreground/65">Estimated bill impact</p>
+          <p className="mt-1 font-serif text-3xl font-bold leading-none sm:text-4xl">{good ? 'Save' : 'Extra'} {money(Math.abs(saved))}<span className="ml-1 font-sans text-sm font-semibold">/ day</span></p>
+          <p className="mt-2 text-xs text-primary-foreground/75">{good ? `${Math.round(Math.abs(savedPct))}% of your current daily bill` : 'compared with your current daily bill'}</p>
+        </div>
+        <div className="rounded-xl bg-white/10 px-4 py-3 sm:min-w-44 sm:text-right">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-primary-foreground/65">{yearlyLabel}</p>
+          <p className="mt-1 tnum font-serif text-2xl font-bold">{yearlySaving === undefined ? projectionLoading ? '…' : '—' : dollars(Math.abs(yearlySaving))}</p>
+          <p className="text-[11px] text-primary-foreground/70">Year-one projection</p>
+        </div>
       </div>
-      <div className={cn('grid grid-cols-3 gap-2 rounded-xl p-3 text-center', good ? 'bg-accent/10' : 'bg-amber-500/10')}>
-        {([
-          [good ? 'Saved per day' : 'Extra per day', money(Math.abs(saved)), good],
-          [yearlySaving === undefined ? projectionLoading ? 'Year-one projection' : 'Annual projection unavailable' : yearlySaving >= 0 ? 'Saved per year' : 'Extra per year', yearlySaving === undefined ? projectionLoading ? '…' : '—' : dollars(Math.abs(yearlySaving)), yearlySaving === undefined ? good : yearlySaving >= 0],
-          [good ? 'Of your bill saved' : 'Higher than now', `${Math.round(Math.abs(savedPct))}%`, good],
-        ] as [string, string, boolean][]).map(([l, v, positive]) => (
-          <div key={l}>
-            <p className={cn('font-serif text-lg sm:text-2xl font-bold leading-tight', positive ? 'text-accent' : 'text-amber-700')}>{v}</p>
-            <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight">{l}</p>
-          </div>
-        ))}
+      <div className="grid gap-3 md:grid-cols-2">
+        <CostColumn title="Your bill now" total={billDaily} rows={rows} side="bill" />
+        <CostColumn title="With this system" total={net} rows={rows} side="system" featured />
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">
-        {kwh(t.exportE)} exported{t.curtailed > 0.05 ? `, ${kwh(t.curtailed)} spilled by the 5 kW export limit` : ''}. The daily table matches the season represented by your bill; annual savings use the same average-year projection as the recommendation and Portal.
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        The daily estimate matches the season represented by your bill. System exports are credited at 3¢/kWh; annual savings use the same average-year projection as your recommendation and Portal.
+        {t.curtailed > 0.05 ? ` ${kwh(t.curtailed)} is spilled because it exceeds the export limit.` : ''}
       </p>
     </div>
   );

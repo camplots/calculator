@@ -3,7 +3,7 @@ import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, 
 import { controlledWords } from '../lib/controlled';
 import { chatBookingUrl } from '../lib/chat';
 import { REPORT_FONTS } from './reportFonts';
-import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, isTweaked, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo } from './sim';
+import { DT, NAVY, PERIOD_META, Period, SEASONS, STEPS, Settings, Step, Tariff, Totals, dollars, fmtTime, isTweaked, maxPv as pvLimit, milestones, netCost, simulate, totalsUpTo, withCalculatorFeedIn } from './sim';
 
 const n1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '0.0');
 const pct = (v: number) => `${Math.round(Number.isFinite(v) ? v : 0)}%`;
@@ -140,9 +140,9 @@ type Ctx = { bill: Bill; calib: Calibration; home: Home; prices: Prices; baseTar
 /** Everything the report needs to know about one system. */
 function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const { home, prices, calib } = ctx;
-  const s: Settings = s0;
+  const s: Settings = { ...s0, tariff: withCalculatorFeedIn(s0.tariff) };
   const sHome = { ...home, existingPv: s.existingPv };
-  const bt = ctx.baseTariff ?? s.tariff; // savings are measured against today's plan when the system runs on another
+  const bt = withCalculatorFeedIn(ctx.baseTariff ?? s.tariff); // system returns use a fixed 3¢/kWh export credit
   const R = evaluate(sHome, prices, cfg(s), s.tariff, bt);
   const o = R.o;
   const steps = simulate(s);

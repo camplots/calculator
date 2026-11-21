@@ -65,7 +65,7 @@ export function pvFromExports(b: Bill): number | null {
  * for sending to the server. Only used once the checks below have passed.
  */
 /** Typical retail solar feed-in rate (c/kWh), used when the bill has no solar so no rate was entered — new panels will still earn it. */
-export const DEFAULT_FEED_IN = 5;
+export const DEFAULT_FEED_IN = 3;
 
 export function solidBill(b: Bill): Bill {
   const z = (v: number) => (given(v) ? v : 0);
@@ -112,7 +112,7 @@ export function patternShape(p: Pattern, h: number) {
 
 export const DEFAULT_BILL: Bill = {
   days: 91, season: 'spring',
-  tariff: { mode: 'tou', flat: 33, peak: 45, shoulder: 30, offpeak: 22, hours: DEFAULT_HOURS, feedIn: 5, supply: 133 },
+  tariff: { mode: 'tou', flat: 33, peak: 45, shoulder: 30, offpeak: 22, hours: DEFAULT_HOURS, feedIn: 3, supply: 133 },
   use: { flat: 1800, peak: 640, shoulder: 760, offpeak: 420 },
   exported: 0, existingPv: 0, existingBatt: 0, invoiceTotal: null, pattern: 'balanced', hasSolar: null,
 };

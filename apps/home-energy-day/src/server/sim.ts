@@ -1,4 +1,6 @@
 import { sunShare, ShapeKey, productionHours } from '../lib/sunShape';
+import { CALCULATOR_FEED_IN } from '../lib/sim';
+export { CALCULATOR_FEED_IN } from '../lib/sim';
 
 export const STEPS = 480; // 3-minute steps
 const FULL_STEPS = STEPS;
@@ -13,6 +15,7 @@ export const EXPORT_LIMIT = 5;
  */
 export const INVERTER_AC_KW = 10;
 export const BATT_EFF = 0.977; // round-trip efficiency (2.3% lost), applied when charging
+export const withCalculatorFeedIn = (t: Tariff): Tariff => ({ ...t, feedIn: CALCULATOR_FEED_IN, feedInTier: undefined });
 
 export type Period = 'peak' | 'shoulder' | 'offpeak';
 
