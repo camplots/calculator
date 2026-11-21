@@ -94,11 +94,9 @@ export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase
   return { y1: annual(b, seasonal), y10: annual(year10(h, prices, b, 1), seasonal) };
 }
 
-/** Year-one savings follow the recommendation's average day; the ten-year baseline still averages all four seasons. */
+/** Use the same four-season model for year one and year ten so every system comparison uses one consistent basis. */
 export function projectionBaselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false): Baselines {
-  const averageDay = baselines(h, prices, tariff, threePhase, false);
-  const allSeasons = baselines(h, prices, tariff, threePhase, true);
-  return { y1: averageDay.y1, y10: allSeasons.y10 };
+  return baselines(h, prices, tariff, threePhase, true);
 }
 
 /**
@@ -146,7 +144,7 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   const tenYear = accumulatedSavings10 - upfront;
   return {
     ...r1, newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase, panelKw: panelKw(prices), upfront,
-    yearlySaving: s1, saving10: s10, cost10: r10.cost, years, tenYear, payback: paybackFrom(years, upfront),
+    selfPct: Math.min(r1.selfPct, r10.selfPct), yearlySaving: s1, saving10: s10, cost10: r10.cost, years, tenYear, payback: paybackFrom(years, upfront),
     roi: upfront > 0 ? (accumulatedSavings10 / upfront) * 100 : 0, cyclesYr, health10,
   };
 }
@@ -155,11 +153,10 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
 /** `baseTariff`: the plan the savings are measured against (default: the same plan). Pass today's plan when the system runs on a
  *  different one, so the saving includes the switch. */
 export function evaluate(h: Home, prices: Prices, c: Config, tariff: Tariff, baseTariff: Tariff = tariff) {
-  // Keep year-one savings on the same average-day basis used by the recommendation cards;
-  // retain all four seasons for the longer projection.
+  // Keep year-one and ten-year savings on the same four-season basis for every evaluated system.
   const base = projectionBaselines(h, prices, baseTariff, c.threePhase);
   const s: Settings = { ...baseSettings(h, tariff), ...c };
-  return { o: project(h, prices, base, s, annual(s, false), costOf(h, prices, c)), baseline: base.y1 };
+  return { o: project(h, prices, base, s, annual(s, true), costOf(h, prices, c), true), baseline: base.y1 };
 }
 
 /** What moving the controlled load to a daytime timer is worth with one particular system: the same system with the timer on, less with it off ($ a year, and over ten years). */
@@ -180,8 +177,8 @@ const compareScores = (a: number, b: number) => {
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
   const base = { ...baseSettings(h, h.tariff), exportLimit: threePhase ? 15 : 5, threePhase };
-  // the recommendation stage runs one average day of the year; the seasons are run for the full report
-  const bl = baselines(h, prices, h.tariff, threePhase, false);
+  // Evaluate every candidate against the same four-season baseline used across its full 10-year projection.
+  const bl = baselines(h, prices, h.tariff, threePhase, true);
   const night = nightUse(h);
   const exporting = h.existingPv > 0 && simulate({ ...base, cap: h.existingBatt }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
   // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
@@ -202,8 +199,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       if (exporting && newPv > 0 && cap === h.existingBatt) continue;
       // quick first pass in 30-minute blocks to rank every combination; the systems picked are re-run in 3-minute blocks below
       const s = { ...base, newPv, cap, inverter, gridCharge, coarse: true };
-      const r1 = annual(s, false);
-      all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), false));
+      const r1 = annual(s, true);
+      all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), true));
     }
   }
   all.sort((a, b) => b.tenYear - a.tenYear || a.upfront - b.upfront);
@@ -213,7 +210,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     let r = refined.get(o);
     if (!r) {
       const s: Settings = { ...base, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge };
-      r = project(h, prices, bl, s, annual(s, false), o.upfront, false);
+      r = project(h, prices, bl, s, annual(s, true), o.upfront, true);
       refined.set(o, r);
     }
     return r;
@@ -230,17 +227,20 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // 2. Fastest break even: the shortest time to pay itself off.
   const paying = all.filter((o) => o.yearlySaving > 0);
   const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
-  // 3. Most energy independent: covers the most of the home's own use (the cheaper system where two are level).
+  // 3. Most energy independent: covers the most of the home's own use across all four seasonal profiles.
+  // If a system reaches full modeled independence, extra capacity only adds exports; don't recommend a larger system as necessary.
   const independence = winner(all, (x, y) => compareScores(y.selfPct, x.selfPct) || x.upfront - y.upfront);
 
   // 4. Best overall: minimum projected household spend over ten years, including system outlay.
   // The no-upgrade household bill total is the same for every candidate, so this equals maximizing
-  // accumulated bill savings minus upfront cost (`tenYear`).
-  const best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
+  // accumulated bill savings minus upfront cost (`tenYear`). Once the smallest fully independent system is found,
+  // use it as the recommendation rather than selling extra capacity for 3¢/kWh exports.
+  let best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
+  if (independence.selfPct >= 100 - 1e-6) best = independence;
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
     { key: 'overall', label: 'Best overall', blurb: 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
     { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
-    { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the share of your household’s energy supplied by your system; lowest upfront cost breaks a tie.', o: independence },
+    { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the lowest self-powered share across four seasons and the 10-year projection; lowest upfront cost breaks a tie.', o: independence },
   ];
   // no duplicate cards: when one system fits several, show it once with every label
   const picks: Pick[] = [];

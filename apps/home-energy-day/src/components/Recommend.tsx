@@ -15,7 +15,7 @@ export const yrs = (p: number) => (p < 50 ? `${p.toFixed(1)} yrs` : '—');
 function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
   const m: [string, string][] = [
     ['Upfront', dollars(o.upfront)], ['Saves / yr', dollars(o.yearlySaving)], ['Payback', yrs(o.payback)],
-    ['10-yr net', dollars(o.tenYear)], ['10-yr ROI', `${Math.round(o.roi)}%`], ['Self-powered', `${Math.round(o.selfPct)}%`],
+    ['10-yr net', dollars(o.tenYear)], ['10-yr ROI', `${Math.round(o.roi)}%`], ['10-year minimum self-powered', `${Math.floor(o.selfPct + 1e-6)}%`],
   ];
   return (
     <div className="grid w-full min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 mt-3">

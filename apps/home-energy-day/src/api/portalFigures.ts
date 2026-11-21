@@ -136,7 +136,7 @@ export default createEndpoint({
         const t = plan === 'tou' ? tou : tariff;
         const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
         // measured against today's plan, so on the battery-friendly plan the switch itself is part of the saving
-        const o = project(home, prices, blCur, s, annual(s, false), costOf(home, prices, cfg));
+        const o = project(home, prices, blCur, s, annual(s, true), costOf(home, prices, cfg), true);
         const solarCost = Math.round(newPv * solarRate(prices, newPv) / 20) * 20;
         return {
           kwh: k,
