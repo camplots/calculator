@@ -1,5 +1,5 @@
 import { addedSolarToBattery, BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer, withCalculatorFeedIn } from './sim';
-import { Prices, Home, Year, Config, Option, PickKey, Pick, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
+import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
@@ -254,6 +254,27 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   }
   for (const p of picks) p.o = fine(p.o);
   return { best: fine(best), baseline: bl.y1, picks, roiTop3: roiTop3.map(fine), night, goals: { independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
+}
+
+/** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */
+export function profileSystems(h: Home, r: ReturnType<typeof optimise>, threePhase = false): SystemProfile[] {
+  const options: Option[] = [];
+  for (const o of [...r.roiTop3, ...r.picks.map((p) => p.o)]) {
+    if (!options.some((x) => sameSystem(x, o))) options.push(o);
+  }
+  return options.map((o) => {
+    const t = simulate({
+      ...baseSettings(h, h.tariff, o.threePhase ?? threePhase),
+      newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge,
+      exportLimit: o.exportLimit ?? (threePhase ? 15 : 5), threePhase: o.threePhase ?? threePhase,
+      loadScale: h.loadScale, sunHours: h.sunHours ?? SUN_HOURS, season: h.season,
+      tariff: withCalculatorFeedIn(h.tariff),
+    });
+    return {
+      newPv: o.newPv, cap: o.cap, inverter: o.inverter,
+      steps: t.map(({ hour, load, pv, sunHome, battSun, battOld, battGrid, gridHome, exportKw }) => ({ hour, load, pv, sunHome, battSun, battOld, battGrid, gridHome, exportKw })),
+    };
+  });
 }
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */

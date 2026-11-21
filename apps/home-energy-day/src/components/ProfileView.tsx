@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Area, AreaChart, CartesianGrid, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Bill, Calibration, billLines, tariffOf, useKeys } from '../lib/bill';
-import type { Option, Recommendation } from '../lib/types';
-import { dollars, DT, PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
-import { sunShare } from '../lib/sunShape';
+import type { Option, Recommendation, SystemProfile } from '../lib/types';
+import { dollars, PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
 const dollarsC = (v: number) => `$${v.toFixed(2)}`;
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -13,75 +12,79 @@ const QUARTER_DAYS = 91;
 
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
 
-type OverlaySystem = { id: string; label: string; option: Option };
+type OverlaySystem = { id: string; label: string; option: Option; profile: SystemProfile };
 const OVERLAY_COLORS = ['hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))', 'hsl(var(--accent))', 'hsl(var(--chart-1))'];
 const categoryName = (key: string) => key === 'overall' ? 'Best overall' : key === 'payback' ? 'Fastest break-even' : 'Most independent';
-function overlaySystems(r?: Recommendation): OverlaySystem[] {
+function overlaySystems(r?: Recommendation, profiles: SystemProfile[] = []): OverlaySystem[] {
   if (!r) return [];
   const out: OverlaySystem[] = [];
   const add = (id: string, label: string, option: Option) => {
     const same = out.find((x) => Math.abs(x.option.newPv - option.newPv) < 0.001 && Math.abs(x.option.cap - option.cap) < 0.001);
-    if (same) { if (!same.label.includes(label)) same.label += ` · ${label}`; }
-    else out.push({ id, label, option });
+    if (same) { if (!same.label.includes(label)) same.label += ` · ${label}`; return; }
+    const profile = profiles.find((p) => Math.abs(p.newPv - option.newPv) < 0.001 && Math.abs(p.cap - option.cap) < 0.001 && Math.abs(p.inverter - option.inverter) < 0.001);
+    if (profile) out.push({ id, label, option, profile });
   };
   r.roiTop3.forEach((o, i) => add(`roi-${i + 1}`, `ROI #${i + 1}`, o));
   r.picks.forEach((p) => add(`pick-${p.key}`, p.keys.map(categoryName).join(' · '), p.o));
   return out;
 }
 
-function ProfileChart({ b, c, cl, systems, selected, onToggle }: {
-  b: Bill; c: Calibration; cl: number; systems: OverlaySystem[]; selected: string[]; onToggle: (id: string) => void;
+function ProfileChart({ b, c, cl, systems, selected, onSelect }: {
+  b: Bill; c: Calibration; cl: number; systems: OverlaySystem[]; selected: string; onSelect: (id: string) => void;
 }) {
   const bands = b.tariff.mode === 'tou' ? b.tariff.hours.map((p, h) => ({ h, color: PERIOD_META[p].color })) : [];
-  const visible = systems.filter((s) => selected.includes(s.id));
-  const solarData = c.steps.map((step, i) => {
-    const row: Record<string, number> = { ...step };
-    visible.forEach((candidate) => {
-      const pv = b.existingPv + candidate.option.newPv;
-      row[`pv-${candidate.id}`] = pv * (c.settings.sunHours ?? 4.2) * sunShare(c.settings.season ?? 'spring', step.hour, step.hour + DT) / DT;
-    });
-    return row;
-  });
+  const active = systems.find((s) => s.id === selected) ?? systems[0];
+  const data = active
+    ? active.profile.steps.map((step) => ({ ...step, ownSupply: step.sunHome + step.battSun + step.battOld }))
+    : c.steps;
+  const color = OVERLAY_COLORS[Math.max(0, active ? systems.indexOf(active) : 0) % OVERLAY_COLORS.length];
   return (
     <>
       {systems.length > 0 && <div className="mb-3 flex flex-wrap gap-2">
         {systems.map((s, i) => {
-          const active = visible.some((x) => x.id === s.id), color = OVERLAY_COLORS[i % OVERLAY_COLORS.length];
-          const o = s.option;
-          return <button key={s.id} type="button" aria-pressed={active} onClick={() => onToggle(s.id)} className={`rounded-xl border-2 px-3 py-2 text-left transition ${active ? 'border-[#13204b] bg-background shadow-sm' : 'border-border bg-muted/50 opacity-75'}`}>
-            <span className="flex items-center gap-1.5 text-xs font-extrabold"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />{s.label}</span>
+          const isActive = active?.id === s.id, shade = OVERLAY_COLORS[i % OVERLAY_COLORS.length], o = s.option;
+          return <button key={s.id} type="button" aria-pressed={isActive} onClick={() => onSelect(s.id)} className={`rounded-xl border-2 px-3 py-2 text-left transition ${isActive ? 'border-[#13204b] bg-background shadow-sm' : 'border-border bg-muted/50 opacity-75'}`}>
+            <span className="flex items-center gap-1.5 text-xs font-extrabold"><i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: shade }} />{s.label}</span>
             <span className="mt-0.5 block text-[11px] text-muted-foreground">+{o.newPv.toFixed(2)} kW solar · {o.cap > 0 ? `${o.cap.toFixed(1)} kWh battery` : 'no battery'}</span>
             <span className="mt-0.5 block text-[11px] font-semibold">{Math.round(o.selfPct)}% modelled self-powered · {dollars(o.yearlySaving)}/yr modelled year-one saving</span>
           </button>;
         })}
       </div>}
       <ResponsiveContainer width="100%" height={240}>
-        <AreaChart data={solarData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           {bands.map((x) => <ReferenceArea key={x.h} x1={x.h} x2={x.h + 1} fill={x.color} fillOpacity={0.2} stroke="none" />)}
           <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
           <XAxis dataKey="hour" type="number" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} tickFormatter={tick} fontSize={11} stroke="hsl(var(--muted-foreground))" />
           <YAxis fontSize={11} stroke="hsl(var(--muted-foreground))" unit=" kW" width={52} />
           <Tooltip labelFormatter={(h) => fmtTime(Number(h))} formatter={(v: number) => `${v.toFixed(2)} kW`} />
-          {b.existingPv > 0 && <Area type="monotone" dataKey="pv" name="Existing solar" stroke="#13204b" strokeWidth={2} fill="#ffc93c" fillOpacity={0.45} isAnimationActive={false} />}
-          <Area type="monotone" dataKey="load" name={cl > 0 ? 'Home use (main meter)' : 'Home use'} stroke="#13204b" strokeWidth={3} fill="#13204b" fillOpacity={0.06} isAnimationActive={false} />
-          {visible.map((s) => <Line key={s.id} type="monotone" dataKey={`pv-${s.id}`} name={`${s.label} · panel generation`} stroke={OVERLAY_COLORS[systems.indexOf(s) % OVERLAY_COLORS.length]} strokeWidth={2.5} dot={false} isAnimationActive={false} />)}
+          <Area type="monotone" dataKey="load" name={cl > 0 ? 'Home use (main meter)' : 'Calibrated household use'} stroke="#13204b" strokeWidth={3} fill="#13204b" fillOpacity={0.06} isAnimationActive={false} />
+          {!active && b.existingPv > 0 && <Line type="monotone" dataKey="pv" name="Existing solar generation" stroke="#d99b00" strokeWidth={2.5} dot={false} isAnimationActive={false} />}
+          {active && <>
+            <Line type="monotone" dataKey="pv" name="System solar generation" stroke={color} strokeWidth={2.5} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="ownSupply" name="System supply to home (solar + battery)" stroke="hsl(var(--chart-3))" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="gridHome" name="Still bought from grid" stroke="hsl(var(--destructive))" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+          </>}
         </AreaChart>
       </ResponsiveContainer>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#13204b]" />Household use</span>
-        {visible.map((s) => <span key={s.id}><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: OVERLAY_COLORS[systems.indexOf(s) % OVERLAY_COLORS.length] }} />{s.label} panel generation</span>)}
-        {b.existingPv > 0 && <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#ffc93c]" />Existing solar</span>}
+        <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#13204b]" />Calibrated household use</span>
+        {active && <>
+          <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />Simulated panel output</span>
+          <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[hsl(var(--chart-3))]" />Solar/battery supplied to home</span>
+          <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border-t-2 border-dashed border-destructive" />Grid still needed</span>
+        </>}
+        {!active && b.existingPv > 0 && <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#ffc93c]" />Existing solar</span>}
       </div>
     </>
   );
 }
 
-export default function ProfileView({ b, c, recommendation, recommendationsLoading, recommendationsFailed }: {
-  b: Bill; c: Calibration; recommendation?: Recommendation; recommendationsLoading: boolean; recommendationsFailed: boolean;
+export default function ProfileView({ b, c, recommendation, systemProfiles, recommendationsLoading, recommendationsFailed }: {
+  b: Bill; c: Calibration; recommendation?: Recommendation; systemProfiles?: SystemProfile[]; recommendationsLoading: boolean; recommendationsFailed: boolean;
 }) {
-  const [selected, setSelected] = useState<string[]>(['roi-1']);
-  const systems = overlaySystems(recommendation);
-  const toggleSystem = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  const [selected, setSelected] = useState('roi-1');
+  const systems = overlaySystems(recommendation, systemProfiles);
+  const selectSystem = (id: string) => setSelected(id);
   const bill = billLines(b);
   const keys = useKeys(b.tariff);
   const modelDaily = netCost(c.totals);
@@ -129,10 +132,10 @@ export default function ProfileView({ b, c, recommendation, recommendationsLoadi
       </div>
       <section className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-2xl sm:text-3xl text-[#13204b]">Your average day</h3>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Your calibrated household demand, with each candidate’s panel-generation curve overlaid for the bill season. Toggle combinations below to compare. Self-powered share and savings come from the tariff-aware system model using your entered time-of-use periods; battery options include stored solar.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3">Each shortlisted system is simulated against this household’s calibrated profile and entered time-of-use tariff. Choose a combination to overlay its actual panel output, solar/battery supply to the home, and remaining grid demand against household use.{b.existingPv > 0 ? ' Existing solar is included.' : ''}{b.tariff.mode === 'tou' ? ' Your time brackets are shaded.' : ''}{cl > 0 ? ` Your controlled load (${clText} kWh a day) is on its own circuit and tariff, so it is included in the totals and bill breakdown but not in this chart.` : ''}</p>
         {systems.length === 0 && recommendationsLoading && <p className="mb-3 flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Testing system combinations against your profile…</p>}
         {systems.length === 0 && recommendationsFailed && <p className="mb-3 text-xs text-amber-800">System overlays couldn’t be loaded. Your profile is still matched to the bill; try Explore solutions to run the system search.</p>}
-        <ProfileChart b={b} c={c} cl={cl} systems={systems} selected={selected} onToggle={toggleSystem} />
+        <ProfileChart b={b} c={c} cl={cl} systems={systems} selected={selected} onSelect={selectSystem} />
       </section>
       <div className="rounded-2xl border bg-card p-4 lg:p-5">
         <h3 className="font-serif text-lg font-bold">Your bill, broken down</h3>
