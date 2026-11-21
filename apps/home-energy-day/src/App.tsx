@@ -62,7 +62,6 @@ export default function App() {
   const [lead, setLead] = useState<Lead | null>(null); // set once the visitor's details are saved to the CRM
   const [uplift, setUplift] = useState<Uplift | null>(null); // how much better a battery-friendly plan looks (the free visitor only sees the size of the gap)
   const [unlockOpen, setUnlockOpen] = useState(false);
-  const [intent, setIntent] = useState<'portal' | 'chat'>('portal'); // what opened the details form: unlocking the Portal, or scheduling a chat (which sets the Portal up first)
   const errors = billErrors(bill);
   // the energy profile is replicated on the server once the bill figures settle
   const [calib, setCalib] = useState<Calibration | null>(null);
@@ -102,21 +101,9 @@ export default function App() {
   const unlock = (o: Option, tariff: Tariff, p: Prices) => {
     setPrices(p);
     if (!chosen) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
-    setIntent('portal');
     setUnlockOpen(true);
   };
-  const openPortal = () => { setIntent('portal'); setUnlockOpen(true); };
-  /**
-   * "Schedule 15-min Chat" from anywhere: the calendar opens first. A visitor who already has a Portal just picks a time and confirms.
-   * One who doesn't picks a time, then confirms their details, and the lead, the Portal and the booking are all made together, so a chat is
-   * never booked with no lead or Portal behind it. The last screen confirms the time and opens the Portal.
-   */
-  const scheduleChat = (o?: Option, tariff?: Tariff, p?: Prices) => {
-    if (p) setPrices(p);
-    if (!chosen && o && tariff) { const st = settingsFor(o, tariff); setChosen(st); setSim(st); }
-    setIntent('chat');
-    setUnlockOpen(true);
-  };
+  const openPortal = () => setUnlockOpen(true);
   /** Take the visitor to what still needs an answer and shake it, rather than sitting there greyed out. */
   const nudge = (message: string) => {
     const el = document.querySelector<HTMLElement>('[data-needs-answer]');
@@ -252,11 +239,11 @@ export default function App() {
         )}
         {stage === 3 && sim && chosen && home && prices && (
           <Explorer s={sim} setS={(f) => setSim((p) => f(p!))} onReset={() => setSim(chosen)} onTimer={setTimer} rec={chosen} home={home} prices={prices}
-            billDaily={total / Math.max(1, solid.days)} billParts={(() => { const L = billLines(solid), d = Math.max(1, solid.days); return { energy: L.energy / d, supply: L.supply / d, controlled: (L.controlled?.cost ?? 0) / d, credit: L.credit / d, energyKwh: L.kWh / d, controlledKwh: (L.controlled?.kWh ?? 0) / d, exportKwh: solid.exported / d }; })()} onSchedule={() => scheduleChat()}
-            lead={lead} uplift={uplift} onUnlock={openPortal} />
+            billDaily={total / Math.max(1, solid.days)} billParts={(() => { const L = billLines(solid), d = Math.max(1, solid.days); return { energy: L.energy / d, supply: L.supply / d, controlled: (L.controlled?.cost ?? 0) / d, credit: L.credit / d, energyKwh: L.kWh / d, controlledKwh: (L.controlled?.kWh ?? 0) / d, exportKwh: solid.exported / d }; })()}
+            lead={lead} onUnlock={openPortal} />
         )}
 
-        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent={intent} lead={lead} onLead={setLead} getPayload={leadPayload} plannerInputs={plannerInputs} />}
+        {calib && home && chosen && <PortalDialog open={unlockOpen} onOpenChange={setUnlockOpen} intent="portal" lead={lead} onLead={setLead} getPayload={leadPayload} plannerInputs={plannerInputs} />}
 
         {stage < 3 && (
           <div className="fixed sm:static inset-x-0 bottom-0 z-20 border-t-4 border-[#13204b] sm:border-0 bg-[#c9e8ff] sm:bg-transparent px-4 sm:px-0 py-3 sm:py-8 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-8">

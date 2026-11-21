@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2 } from 'lucide-react';
 import CompareReport from './CompareReport';
-import { Home, Prices, Uplift, panelKw } from '../lib/types';
+import { Home, Prices, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
 import { calculateDay, compareSystems, timerWorth as fetchTimerWorth } from 'zitejs/api';
 import type { CalculateDayOutputType } from 'zitejs/api';
@@ -16,7 +16,6 @@ import SystemControls from './SystemControls';
 import OptimisePanel, { ChargeIndicator } from './OptimisePanel';
 import { Timeline, CostCard, type BillParts } from './Panels';
 import LiveStats from './LiveStats';
-import NextStep from './NextStep';
 import CompareSolutions from './CompareSolutions';
 import UnlockReport from './UnlockReport';
 import type { Lead } from './PortalPanel';
@@ -65,9 +64,7 @@ type ExplorerProps = {
   billDaily: number;
   billParts: BillParts;
   lead: Lead | null;
-  uplift: Uplift | null;
   onUnlock: () => void;
-  onSchedule: () => void;
 };
 
 export default function Explorer(props: ExplorerProps) {
@@ -88,7 +85,7 @@ export default function Explorer(props: ExplorerProps) {
   return <ExplorerContent {...props} calculation={result.data} />;
 }
 
-function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, uplift, onUnlock, onSchedule, calculation }: ExplorerProps & { calculation: CalculateDayOutputType }) {
+function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, onUnlock, calculation }: ExplorerProps & { calculation: CalculateDayOutputType }) {
   const [report, setReport] = useState(false);
   const tweaked = isTweaked(rec, s);
   const START = Math.round(7 / DT); // 7:00 am
@@ -247,7 +244,6 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             </div>
             <CompareSolutions onCustomize={() => setTab('setup')} />
             <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
-            <NextStep onSchedule={onSchedule} uplift={uplift} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           </>}
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>
