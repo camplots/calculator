@@ -58,6 +58,9 @@ function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'f
   );
 }
 
+type ExplorerTab = 'live' | 'setup' | 'results';
+type ExplorerView = 'flow' | 'house';
+
 type ExplorerProps = {
   s: Settings; setS: (f: (p: Settings) => Settings) => void; onReset: () => void; rec: Settings; home: Home; prices: Prices;
   onTimer: (on: boolean) => void;
@@ -72,6 +75,8 @@ export default function Explorer(props: ExplorerProps) {
   const requestKey = JSON.stringify(settled);
   const [result, setResult] = useState<{ key: string; data: CalculateDayOutputType } | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [tab, setTab] = useState<ExplorerTab>('live');
+  const [view, setView] = useState<ExplorerView>('flow');
   useEffect(() => {
     let active = true;
     calculateDay({ settings: settled }).then((data) => {
@@ -79,13 +84,22 @@ export default function Explorer(props: ExplorerProps) {
     }).catch(() => { if (active) setErrorKey(requestKey); });
     return () => { active = false; };
   }, [requestKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!result || result.key !== requestKey) return <div className="min-h-[40vh] grid place-items-center text-sm text-muted-foreground" role={errorKey === requestKey ? 'alert' : 'status'}>
+  const recalculating = !result || result.key !== requestKey;
+  if (recalculating && (!result || tab !== 'setup')) return <div className="min-h-[40vh] grid place-items-center text-sm text-muted-foreground" role={errorKey === requestKey ? 'alert' : 'status'}>
     {errorKey === requestKey ? 'Couldn’t calculate this day. Please check the system settings and try again.' : <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Calculating your energy day…</span>}
   </div>;
-  return <ExplorerContent {...props} calculation={result.data} />;
+  return <ExplorerContent {...props} calculation={result!.data} tab={tab} setTab={setTab} view={view} setView={setView} recalculating={recalculating} calculationError={errorKey === requestKey} />;
 }
 
-function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, onUnlock, calculation }: ExplorerProps & { calculation: CalculateDayOutputType }) {
+function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, onUnlock, calculation, tab, setTab, view, setView, recalculating, calculationError }: ExplorerProps & {
+  calculation: CalculateDayOutputType;
+  tab: ExplorerTab;
+  setTab: React.Dispatch<React.SetStateAction<ExplorerTab>>;
+  view: ExplorerView;
+  setView: React.Dispatch<React.SetStateAction<ExplorerView>>;
+  recalculating: boolean;
+  calculationError: boolean;
+}) {
   const [report, setReport] = useState(false);
   const tweaked = isTweaked(rec, s);
   const START = Math.round(7 / DT); // 7:00 am
@@ -97,9 +111,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
   useEffect(() => { if (playing) setMomentsOpen(true); else if (ended) setMomentsOpen(false); }, [playing, ended]);
   const [part, setPart] = useState<Part>('home');
   useEffect(() => { if (s.cap <= 0) setPart((p) => (p === 'battery' ? 'home' : p)); }, [s.cap]);
-  const [tab, setTab] = useState<'live' | 'setup' | 'results'>('live'); // 'live' shows the day and the results on one page
   // the Energy Flow view only draws this simulated day — every number comes from the same calculator
-  const [view, setView] = useState<'flow' | 'house'>('flow');
   const flow = view === 'flow';
   const [jump, setJump] = useState<{ h: number; k: number }>();
   const [compactChart, setCompactChart] = useState(false);
@@ -249,7 +261,10 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
           <div className={cn('grid md:grid-cols-2 gap-4 lg:gap-6', show('setup'))}>
             <Section tone="chart-5" title="Optimise" note="Pick a goal and we’ll find the best combination. You can then fine-tune it with the sliders."><OptimisePanel home={home} s={s} set={set} /></Section>
             <Section tone="chart-4" title="System size" note="Try different solar and battery sizes.">
-              <div className="space-y-4"><ChargeIndicator steps={steps} cap={s.cap} /><SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} /></div>
+              <div className="space-y-4">
+                {recalculating ? <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">{calculationError ? 'Couldn’t refresh the energy estimate. Try another adjustment.' : <><Loader2 className="h-3.5 w-3.5 animate-spin" />Updating energy estimate…</>}</p> : <ChargeIndicator steps={steps} cap={s.cap} />}
+                <SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} />
+              </div>
             </Section>
           </div>
           <div className={cn('flex justify-end', show('setup'))}><Button variant="outline" onClick={onReset}>Reset to recommended</Button></div>
