@@ -23,7 +23,7 @@ export default function CompareSolutions({ onCustomize }: { onCustomize: () => v
         <Button
           type="button"
           onClick={onCustomize}
-          className="group h-12 w-full shrink-0 justify-center gap-2 rounded-full bg-accent px-5 text-primary sm:w-auto"
+          className="group h-12 w-full shrink-0 justify-center gap-2 rounded-full bg-[hsl(var(--chart-3))] px-5 text-primary transition-colors hover:bg-[hsl(var(--solution-payback))] sm:w-auto"
         >
           <SlidersHorizontal className="h-4 w-4" />
           Adjust system
