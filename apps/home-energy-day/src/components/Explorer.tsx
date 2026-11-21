@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2 } from 'lucide-react';
 import CompareReport from './CompareReport';
-import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
+import { Home, Prices, Uplift, panelKw } from '../lib/types';
 import { useDebounce } from 'use-debounce';
 import { calculateDay, compareSystems, timerWorth as fetchTimerWorth } from 'zitejs/api';
 import type { CalculateDayOutputType } from 'zitejs/api';
@@ -68,9 +68,6 @@ type ExplorerProps = {
   uplift: Uplift | null;
   onUnlock: () => void;
   onSchedule: () => void;
-  recommendations: RecommendedPick[];
-  selectedPickKey: string;
-  onSelectRecommendation: (pick: RecommendedPick) => void;
 };
 
 export default function Explorer(props: ExplorerProps) {
@@ -91,7 +88,7 @@ export default function Explorer(props: ExplorerProps) {
   return <ExplorerContent {...props} calculation={result.data} />;
 }
 
-function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, uplift, onUnlock, onSchedule, recommendations, selectedPickKey, onSelectRecommendation, calculation }: ExplorerProps & { calculation: CalculateDayOutputType }) {
+function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDaily, billParts, lead, uplift, onUnlock, onSchedule, calculation }: ExplorerProps & { calculation: CalculateDayOutputType }) {
   const [report, setReport] = useState(false);
   const tweaked = isTweaked(rec, s);
   const START = Math.round(7 / DT); // 7:00 am
@@ -248,7 +245,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             <div>
               <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} yearlySaving={yearSaving?.key === projectionKey ? yearSaving.value ?? undefined : undefined} projectionLoading={yearSaving?.key !== projectionKey} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
             </div>
-            <CompareSolutions picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} onCustomize={() => setTab('setup')} system={{ newPv: s.newPv, cap: s.cap, inverter: s.inverter }} />
+            <CompareSolutions onCustomize={() => setTab('setup')} />
             <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
             <NextStep onSchedule={onSchedule} uplift={uplift} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
