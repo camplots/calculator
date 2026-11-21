@@ -167,8 +167,6 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
   return { yearly: on.yearlySaving - off.yearlySaving, ten: on.tenYear - off.tenYear };
 }
 
-/** "Best overall" may step up to a bigger battery while it stays within this share of the best 10-year return. */
-export const BIGGER_BATTERY_MARGIN = 0.02;
 /** Best overall, heavy overnight use: the battery covers the night's use plus this much room for usage growth and battery fade. */
 export const OVERNIGHT_HEADROOM = 1.1;
 
@@ -230,19 +228,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // 3. Most energy independent: covers the most of the home's own use (the cheaper system where two are level).
   const independence = winner(all, (x, y) => (Math.abs(y.selfPct - x.selfPct) > 0.05 ? y.selfPct - x.selfPct : x.upfront - y.upfront));
 
-  // Best overall is its own pick and doesn't have to be any of the three. It starts from the best return, then looks wider:
-  // the battery rebate only comes once, a battery that cycles less lasts longer, spare capacity adds independence, and the
-  // electricity plan is worked through with the customer after this stage. Its figures here are still on the current plan,
-  // so its return can look weaker than the best-return system. That is expected.
+  // Best overall starts from the best-return system. It is not allowed to trade away return for a larger battery.
   let best = roi;
-  if (roi.cap > h.existingBatt + 1e-6) {
-    const floor = roi.tenYear - Math.abs(roi.tenYear) * BIGGER_BATTERY_MARGIN;
-    const bigger = all.filter((o) => Math.abs(o.newPv - roi.newPv) < 1e-6 && o.cap > roi.cap + 1e-6 && o.gridCharge === roi.gridCharge).sort((x, y) => x.cap - y.cap);
-    for (const o of bigger) {
-      if (o.tenYear < floor) break;
-      best = o;
-    }
-  }
   // heavy overnight use with solar already at the maximum: the battery is sized to carry the night (with room for usage growth
   // and battery fade), because the right plan and grid charging will fill what solar can't.
   const maxNew = pvWithBatt[pvWithBatt.length - 1] ?? 0;
