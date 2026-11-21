@@ -265,3 +265,17 @@ describe('through the real simulation (the path the optimiser takes)', () => {
     });
   }
 });
+
+describe('combined solar serves household load before grid import', () => {
+  test('added panels do not get reserved for the battery while the home buys grid power', () => {
+    const scale = Array.from({ length: 24 }, (_, h) => h >= 10 && h < 15 ? 6 : h >= 8 && h < 16 ? 0.1 : 1);
+    const system: Settings = { existingPv: 3, newPv: 8, cap: 16, gridCharge: false, inverter: 10, loadScale: scale, sunHours: 5, season: 'summer', tariff: tariff() };
+    const existingOnly = simulate({ ...system, newPv: 0, cap: 0 });
+    expect(totalsUpTo(existingOnly, existingOnly.length - 1, system.tariff).exportE).toBeGreaterThan(0.5);
+
+    const steps = simulate(system);
+    const midday = steps.find((s) => s.hour === 12)!;
+    expect(midday.pv).toBeGreaterThan(midday.load + 1);
+    expect(midday.gridHome).toBeCloseTo(0, DOLLARS);
+  });
+});

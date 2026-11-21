@@ -1,4 +1,4 @@
-import { addedSolarToBattery, BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer, withCalculatorFeedIn } from './sim';
+import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer, withCalculatorFeedIn } from './sim';
 import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
@@ -82,8 +82,7 @@ function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Set
   const wear = Math.pow(PANEL_WEAR, 9);
   const newCap = Math.max(0, s.cap - h.existingBatt);
   return {
-    // decided on today's home, so it can't flip part-way through the ten years
-    ...s, newToBatt: addedSolarToBattery(s), loadScale: h.loadScale.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
+    ...s, loadScale: h.loadScale.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
     cap: Math.min(s.cap, h.existingBatt) * OLD_BATT_HEALTH + newCap * newCapHealth,
   };
 }
