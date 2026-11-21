@@ -268,7 +268,7 @@ export default function App() {
               {stage === 0 && wizard && !lastScreen && (
                 <Button className={cn('btn-go', screenErrors.length > 0 && 'btn-wait')} aria-disabled={screenErrors.length > 0} onClick={nextScreen}>Next: {SCREEN_TITLES[screens[si + 1]]}<ArrowRight className="w-4 h-4 ml-1" /></Button>
               )}
-              {stage < 2 && !(stage === 0 && wizard && !lastScreen) && <Button className={cn('btn-go sm:h-11 sm:px-8', errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Explore solutions'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Explore solutions'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
+              {stage < 2 && !(stage === 0 && wizard && !lastScreen) && <Button className={cn('sm:h-11 sm:px-8', stage === 0 && !bill.invoiceChoice ? 'bg-muted text-primary border-2 border-primary/25 shadow-none hover:bg-muted/80' : 'btn-go', !(stage === 0 && !bill.invoiceChoice) && errors.length > 0 && 'btn-wait')} aria-disabled={errors.length > 0} onClick={next}><span className="sm:hidden">{stage === 0 ? 'My Energy Profile' : 'Explore solutions'}</span><span className="hidden sm:inline">{stage === 0 ? 'My Energy Profile' : 'Explore solutions'}</span><ArrowRight className="w-4 h-4 ml-1" /></Button>}
             </div>
           </div>
         )}
