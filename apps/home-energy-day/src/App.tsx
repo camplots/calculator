@@ -240,7 +240,7 @@ export default function App() {
           </div>
         )}
         {stage === 0 && <BillForm b={bill} set={setBill} source={source} onUploadAgain={() => setEntry('upload')} screen={wizard ? screen : undefined} />}
-        {stage === 1 && (calib ? <ProfileView b={solid} c={calib} recommendation={recommendationSeed?.result} systemProfiles={recommendationSeed?.profiles} recommendationsLoading={recommendationBusy || (!recommendationSeed && !recommendationFailed)} recommendationsFailed={recommendationFailed} />
+        {stage === 1 && (calib ? <ProfileView b={solid} c={calib} />
           : calibFailed ? <p className="text-sm text-destructive py-10">Couldn’t replicate your energy profile. Please go back, check your figures and try again.</p>
           : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
         {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
