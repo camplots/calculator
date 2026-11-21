@@ -261,9 +261,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.label = `${dup.label} · ${p.label}`;
     } else picks.push({ ...p, keys: [p.key] });
   }
-  const savingsQuick = [...all].sort((x, y) => compareDollars(y.yearlySaving, x.yearlySaving) || x.upfront - y.upfront)[0] ?? best;
   for (const p of picks) p.o = fine(p.o);
-  return { best: fine(best), baseline: bl.y1, picks, night, goals: { savings: fine(savingsQuick), independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
+  return { best: fine(best), baseline: bl.y1, picks, night, goals: { independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
 }
 
 /** kWh the home uses from 3pm to 7am on an average day — what a battery has to carry. */

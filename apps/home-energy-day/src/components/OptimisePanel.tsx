@@ -9,7 +9,6 @@ import { fmtTime } from '../lib/sim';
 import type { GoalKey, Home } from '../lib/types';
 
 const GOALS: { key: GoalKey; label: string }[] = [
-  { key: 'savings', label: 'Greatest bill reduction' },
   { key: 'independence', label: 'Most energy independent' },
   { key: 'payback', label: 'Fastest break even' },
   { key: 'roi', label: 'Best return over 10 years' },
