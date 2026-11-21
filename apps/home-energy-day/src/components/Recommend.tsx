@@ -34,8 +34,8 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
     <div className={cn('box-border w-full min-w-0 max-w-full rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3 sm:p-4', tone)}>
       <div className="flex flex-col items-center text-center gap-3">
         <div className="min-w-0">
-          <p className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3 py-1 font-serif text-xs font-black uppercase leading-tight tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', pickBadgeTone(title))}>{title}</p>
-          <p className="font-serif text-base sm:text-lg font-bold mt-0.5 leading-snug">
+          <p className={cn('mx-auto mb-2 inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', pickBadgeTone(title))}>{title}</p>
+          <p className="font-serif text-base sm:text-lg font-bold leading-snug">
             {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'} · {fmtKw(o.cap)} kWh battery{o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -97,10 +97,10 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
               <button type="button" onClick={() => setOpen(key)} aria-expanded={false}
                 className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', tone)}>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3 py-1 font-serif text-xs font-black uppercase leading-tight tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
+                  <div className="mb-2 flex items-center gap-1.5 flex-wrap">
+                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
                   </div>
-                  <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug mt-0.5">
+                  <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug">
                     {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
                   </p>
                   <p className="text-xs tnum mt-0.5"><b>{dollars(o.upfront)}</b> upfront · saves <b>{dollars(o.yearlySaving)}</b>/yr · payback <b>{yrs(o.payback)}</b></p>

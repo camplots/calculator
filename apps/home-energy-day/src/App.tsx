@@ -228,9 +228,9 @@ export default function App() {
       {uploading && <UploadStart b={bill} set={setBill} onResult={(r) => toForm(r)} onManual={() => toForm(null)} onBack={visitedForm ? () => setEntry('manual') : undefined} />}
 
       {!uploading && <main className={cn('max-w-6xl mx-auto px-4', stage < 3 && 'pb-24 sm:pb-0')}>
-        <div className="pt-3 pb-3 sm:pt-6 sm:pb-5 lg:pt-8 lg:pb-6">
-          <h1 className="font-serif h-3d text-2xl sm:text-4xl md:text-5xl text-[#13204b]">{cur.title}</h1>
-          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-1.5 sm:mt-2', !showNote && !wizard && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
+        <div className="pt-3 pb-5 sm:pt-6 sm:pb-6 lg:pt-8">
+          <h1 className="font-serif h-3d text-2xl sm:text-4xl md:text-5xl tracking-wide text-[#13204b]">{cur.title}</h1>
+          {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-3 sm:mt-4', !showNote && !wizard && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
         </div>
 
         {stage === 0 && wizard && (
