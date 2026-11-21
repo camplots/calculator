@@ -18,8 +18,8 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
     ['10-yr net', dollars(o.tenYear)], ['10-yr ROI', `${Math.round(o.roi)}%`], ['Self-powered', `${Math.round(o.selfPct)}%`],
   ];
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 sm:gap-2 mt-3">
-      {m.map(([k, v]) => <div key={k} className="rounded-xl border-2 border-[#13204b]/15 bg-background/80 px-1.5 py-2 text-center flex flex-col items-center justify-center min-h-[58px]"><div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-tight">{k}</div><div className="font-bold tnum text-base mt-0.5 leading-tight">{v}</div></div>)}
+    <div className="grid w-full min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 mt-3">
+      {m.map(([k, v]) => <div key={k} className="min-w-0 rounded-xl border-2 border-[#13204b]/15 bg-background/80 px-1.5 py-2 text-center flex flex-col items-center justify-center min-h-[58px]"><div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-tight">{k}</div><div className="max-w-full break-words font-bold tnum text-sm sm:text-base mt-0.5 leading-tight">{v}</div></div>)}
       <p className="col-span-full text-[11px] text-muted-foreground tnum text-center leading-relaxed mt-1">
         Bill drops from {dollars(baseCost)} to {dollars(o.cost)} a year. Saving grows to {dollars(o.saving10)}/yr by year 10 (today’s prices) as usage rises.
         {o.cap > 0 && ` Battery ~${Math.round(o.cyclesYr)} cycles/yr → ~${Math.round(o.health10 * 100)}% capacity at year 10${o.health10 <= WARRANTY_HEALTH + 0.001 ? ' (warranty floor)' : ''}.`}
@@ -31,7 +31,7 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
 function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; tone: string; onPick: () => void }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
-    <div className={cn('rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4 w-full', tone)}>
+    <div className={cn('box-border w-full min-w-0 max-w-full rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3 sm:p-4', tone)}>
       <div className="flex flex-col items-center text-center gap-3">
         <div className="min-w-0">
           <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wide text-accent">{title}</p>
@@ -72,7 +72,7 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const picks = [...r.picks].sort((x, y) => Number(y.keys.includes('overall')) - Number(x.keys.includes('overall')));
   return (
-    <div className="space-y-2.5">
+    <div className="w-full min-w-0 space-y-2.5">
       {picks.map((p: Rec) => {
         const key = p.keys.join('-');
         const tone = pickTone(p);
