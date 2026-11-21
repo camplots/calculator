@@ -62,9 +62,9 @@ function pickHeading(p: Rec) {
 }
 
 function pickBadgeTone(title: string) {
-  if (title.includes('Most Energy Independent')) return 'bg-[hsl(var(--chart-4))]';
-  if (title.includes('Fastest Break Even')) return 'bg-[hsl(var(--chart-1))]';
-  return 'bg-[hsl(var(--chart-2))]';
+  if (title.includes('Most Energy Independent')) return 'bg-[hsl(var(--heading-blue))]';
+  if (title.includes('Fastest Break Even')) return 'bg-[hsl(var(--heading-orange))]';
+  return 'bg-[hsl(var(--heading-yellow))]';
 }
 
 function pickTone(p: Rec) {

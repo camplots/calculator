@@ -229,7 +229,7 @@ export default function App() {
 
       {!uploading && <main className={cn('max-w-6xl mx-auto px-4', stage < 3 && 'pb-24 sm:pb-0')}>
         <div className="pt-3 pb-5 sm:pt-6 sm:pb-6 lg:pt-8">
-          <h1 className="font-serif h-3d text-2xl sm:text-4xl md:text-5xl tracking-wide text-[#13204b]">{cur.title}</h1>
+          <h1 className={cn('font-serif h-3d text-2xl sm:text-4xl md:text-5xl tracking-wide text-[#13204b]', stage === 2 && "after:mt-2 after:block after:h-1.5 after:w-16 after:rounded-full after:bg-[hsl(var(--heading-lavender))] after:content-['']")}>{cur.title}</h1>
           {cur.note && <p className={cn('text-sm sm:text-lg text-[#13204b]/80 font-semibold max-w-2xl mt-3 sm:mt-4', !showNote && !wizard && 'line-clamp-1 sm:line-clamp-none')} onClick={() => setShowNote(true)}>{cur.note}</p>}
         </div>
 
