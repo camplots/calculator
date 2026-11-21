@@ -278,7 +278,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
               <CostCard t={day} billDaily={billDaily} bill={billParts} yearlySaving={yearSaving?.key === projectionKey ? yearSaving.value ?? undefined : undefined} projectionLoading={yearSaving?.key !== projectionKey} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} />
             </section>
             <CompareSolutions onCustomize={() => setTab('setup')} />
-            <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
+            <UnlockReport onUnlock={onUnlock} />
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
           </>}
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>

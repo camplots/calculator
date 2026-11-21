@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Check, ExternalLink, Loader2, UserRound } from 'lucide-react';
+import { Check, ExternalLink, FileText, Loader2, UserRound } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -203,6 +203,9 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
   const portalButton = (primary: boolean) => lead?.portalUrl
     ? <Button asChild variant={primary ? 'default' : 'outline'} className={primary ? 'btn-go w-full' : 'w-full'}><a href={lead.portalUrl} target="_blank" rel="noopener noreferrer"><UserRound className="w-4 h-4 mr-2" />Open my Portal<ExternalLink className="w-3.5 h-3.5 ml-2 opacity-70" /></a></Button>
     : <p className="text-sm font-semibold">Your Portal is being set up — we’ll email you when it’s ready.</p>;
+  const reportButton = lead?.reportUrl
+    ? <Button asChild variant="outline" className="w-full"><a href={lead.reportUrl} target="_blank" rel="noopener noreferrer"><FileText className="w-4 h-4 mr-2" />View your report (PDF)<ExternalLink className="w-3.5 h-3.5 ml-2 opacity-70" /></a></Button>
+    : null;
 
   return (
     <Dialog open={open} onOpenChange={change}>
@@ -214,8 +217,9 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
               <DialogDescription>Your 15-min Chat is set for <b>{slotDay(chatAt)}</b> at <b>{slotTime(chatAt)}</b> (Brisbane time). We’ve emailed the confirmation, with your Portal link, to {lead.email}.</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
+              {reportButton}
               {portalButton(true)}
-              <p className="text-xs text-muted-foreground text-center">Your Portal shows your chat time, your energy profile and your report. Need a different time? Use the reschedule button in your confirmation email.</p>
+              <p className="text-xs text-muted-foreground text-center">Need a different time? Use the reschedule button in your confirmation email.</p>
               <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </>
@@ -225,9 +229,10 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
           <>
             <DialogHeader>
               <DialogTitle className="font-serif flex items-center gap-2"><span className="grid place-items-center w-8 h-8 rounded-lg bg-emerald-500 text-white"><Check className="w-5 h-5" /></span>Your Portal is ready, {first}</DialogTitle>
-              <DialogDescription className="sr-only">Your Portal link</DialogDescription>
+              <DialogDescription>{lead.reportUrl ? 'Your report is ready. View the PDF now, or continue to your Portal.' : 'Your Portal is ready.'}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
+              {reportButton}
               {portalButton(true)}
               {lead.emailSent && <p className="text-sm text-center text-muted-foreground">(We’ve emailed you a link as well)</p>}
               <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>Close</Button>
