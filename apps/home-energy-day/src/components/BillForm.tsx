@@ -422,7 +422,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
         </div>
         <p className="font-semibold text-center pt-1">Does this match your bill?</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button size="sm" className={cn('border-2 border-[#13204b] bg-[#ff8a3d] text-[#13204b] font-extrabold hover:bg-[#ff8a3d] hover:brightness-105', answer === 'yes' ? 'ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary' : 'animate-pulse shadow-[0_0_0_5px_rgba(255,201,60,0.6)] hover:animate-none')} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}>{answer === 'yes' ? '✓ ' : ''}Yes, looks right</Button>
+          <Button size="sm" aria-pressed={answer === 'yes'} className={cn('border-2 border-[#13204b] bg-[#6fe0b0] text-[#13204b] font-extrabold hover:bg-[#6fe0b0] hover:brightness-105', answer === 'yes' ? 'ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary' : 'animate-pulse shadow-[0_0_0_5px_rgba(111,224,176,0.55)] hover:animate-none')} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}><CheckCircle2 className="w-4 h-4 mr-1.5" />Yes, looks right</Button>
           <Button size="sm" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'no'} onClick={() => { setAnswer('no'); up({ invoiceChoice: undefined }); }}>No, let me check</Button>
         </div>
         {answer === 'yes' && <p className="text-xs text-center opacity-80">✓ Great — continue to build your energy profile.</p>}
