@@ -188,8 +188,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // a battery can't be installed without solar: with no existing solar, every battery comes with at least the minimum new system
   const pvNoBatt = [0, ...pvSizes(h.existingPv, prices, false)];
   const pvWithBatt = [...(h.existingPv > 0 ? [0] : []), ...pvSizes(h.existingPv, prices, true)];
-  // Evaluate every valid combination through the same full projection used to show its savings.
-  // A short-list based on year-one estimates can miss a system that wins after usage growth, price rises, wear and battery fade.
+  // Run every valid system combination against the calibrated hourly load profile using the full 3-minute,
+  // four-season model, then carry that same resolution through the 10-year projection.
   const all: Option[] = [];
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
@@ -197,32 +197,15 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       if (newPv === 0 && cap === h.existingBatt) continue;
       // already exporting: extra panels alone would mostly export at the low feed-in rate — only offer them with a battery
       if (exporting && newPv > 0 && cap === h.existingBatt) continue;
-      // quick first pass in 30-minute blocks to rank every combination; the systems picked are re-run in 3-minute blocks below
-      const s = { ...base, newPv, cap, inverter, gridCharge, coarse: true };
+      const s: Settings = { ...base, newPv, cap, inverter, gridCharge };
       const r1 = annual(s, true);
       all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), true));
     }
   }
-  all.sort((a, b) => b.tenYear - a.tenYear || a.upfront - b.upfront);
-  // every figure shown comes from the detailed 3-minute model; the quick pass above only narrows the field
-  const refined = new Map<Option, Option>();
-  const fine = (o: Option) => {
-    let r = refined.get(o);
-    if (!r) {
-      const s: Settings = { ...base, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge };
-      r = project(h, prices, bl, s, annual(s, true), o.upfront, true);
-      refined.set(o, r);
-    }
-    return r;
-  };
-  /** The winner on one measure: the quick pass short-lists the leaders, the detailed model decides between them. */
-  const winner = (pool: Option[], better: (a: Option, b: Option) => number) =>
-    [...pool].sort(better).slice(0, 12).sort((x, y) => better(fine(x), fine(y)))[0];
-
-  // The three categories. Each is decided on its own measure and nothing else, on the home's current plan.
-  // 1. Return on investment: accumulated 10-year savings divided by upfront outlay; lower cost breaks a true tie.
+  /** Choose the winner from the complete set; no coarse-resolution shortlist. */
+  const winner = (pool: Option[], better: (a: Option, b: Option) => number) => [...pool].sort(better)[0];
   const byRoi = (x: Option, y: Option) => compareScores(y.roi, x.roi) || x.upfront - y.upfront;
-  const roiTop3 = [...all].sort(byRoi).slice(0, 12).map(fine).sort(byRoi).slice(0, 3);
+  const roiTop3 = [...all].sort(byRoi).slice(0, 3);
   const roi = roiTop3[0];
   // 2. Fastest break even: the shortest time to pay itself off.
   const paying = all.filter((o) => o.yearlySaving > 0);
@@ -237,6 +220,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // use it as the recommendation rather than selling extra capacity for 3¢/kWh exports.
   let best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
   if (independence.selfPct >= 100 - 1e-6) best = independence;
+
+  // The categories are ranked independently from every fully evaluated candidate.
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
     { key: 'overall', label: 'Best overall', blurb: 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
     { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
@@ -251,8 +236,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.label = `${dup.label} · ${p.label}`;
     } else picks.push({ ...p, keys: [p.key] });
   }
-  for (const p of picks) p.o = fine(p.o);
-  return { best: fine(best), baseline: bl.y1, picks, roiTop3: roiTop3.map(fine), night, goals: { independence: fine(independence), payback: fine(fastest), roi: fine(roi), overall: fine(best) } };
+  return { best, baseline: bl.y1, picks, roiTop3, night, goals: { independence, payback: fastest, roi, overall: best } };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */
