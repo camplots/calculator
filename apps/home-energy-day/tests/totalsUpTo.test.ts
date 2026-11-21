@@ -23,7 +23,7 @@
  *   Export credit:       2 kW for 24 h = 48 kWh x 5 c/kWh                         = $2.40
  */
 import { describe, expect, test } from 'bun:test';
-import { netCost, simulate, totalsUpTo, withCalculatorFeedIn } from '../src/server/sim';
+import { netCost, SEASONS, simulate, totalsUpTo, withCalculatorFeedIn } from '../src/server/sim';
 import type { Settings, Step, Tariff } from '../src/server/sim';
 import { annual, optimise, pvSizes } from '../src/server/optimise';
 import { BATTERY_SIZES, type Home, type Prices } from '../src/lib/types';
@@ -278,6 +278,22 @@ describe('combined solar serves household load before grid import', () => {
     const midday = steps.find((s) => s.hour === 12)!;
     expect(midday.pv).toBeGreaterThan(midday.load + 1);
     expect(midday.gridHome).toBeCloseTo(0, DOLLARS);
+  });
+});
+
+describe('the export cap limits grid export, not solar production', () => {
+  test('a 14 kW array can produce above 5 kW while export stays capped at 5 kW', () => {
+    const winter = SEASONS.find((s) => s.key === 'winter')!;
+    const steps = simulate({
+      existingPv: 14, newPv: 0, cap: 22.4, gridCharge: false, inverter: 10,
+      exportLimit: 5, threePhase: false, sunHours: winter.sun, season: winter.key, tariff: tariff(),
+    });
+    const peakSolar = Math.max(...steps.map((s) => s.pv));
+    const peakExport = Math.max(...steps.map((s) => s.exportKw));
+
+    expect(peakSolar).toBeGreaterThan(5);
+    expect(peakExport).toBeLessThanOrEqual(5);
+    expect(steps.some((s) => s.curtailed > 0)).toBe(true);
   });
 });
 

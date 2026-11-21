@@ -192,12 +192,16 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, exportLi
   steps: Step[]; tariff: Tariff; t: number; hasSolar: boolean; hasBattery: boolean; exportLimit?: number;
   onSeek: (h: number) => void; compact: boolean; startHour: number;
 }) {
+  const peakSolar = Math.max(0, ...steps.map((step) => step.pv));
+  const peakExport = Math.max(0, ...steps.map((step) => step.exportKw));
+  const exportSpill = steps.reduce((sum, step) => sum + step.curtailed * DT, 0);
   return (
     <div className="nb-card bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
-        <p className="text-xs text-muted-foreground">Tap or drag the chart to jump to a time.</p>
+        <p className="max-w-sm text-xs text-muted-foreground">Tap or drag to jump to a time. The dashed line caps grid export only; solar can still serve the home or charge the battery above it.</p>
       </div>
+      <p className="mb-2 text-[11px] font-semibold tabular-nums text-muted-foreground">Peak solar {peakSolar.toFixed(1)} kW · peak grid export {peakExport.toFixed(1)} / {exportLimit} kW · spilled at export cap {exportSpill.toFixed(1)} kWh</p>
       <KwChart steps={steps} tariff={tariff} t={t} hasBattery={hasBattery} exportLimit={exportLimit} onSeek={onSeek} compact={compact} startHour={startHour} />
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs sm:text-sm">
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 h-1.5 rounded bg-[#13204b]" />Home use</span>
@@ -205,7 +209,7 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, exportLi
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: GRID }} />Bought from grid</span>
         {hasBattery && <span className="inline-flex items-center gap-1.5"><i className="inline-block w-3.5 h-3.5 rounded-sm border-2 border-[#13204b]" style={{ background: BATT }} />Battery</span>}
         <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-[3px]" style={{ borderColor: '#8b52d6' }} />Solar export</span>
-        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: '#8b52d6' }} />Export ceiling · {exportLimit} kW</span>
+        <span className="inline-flex items-center gap-1.5"><i className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: '#8b52d6' }} />Max grid export · {exportLimit} kW</span>
         {tariff.mode === 'tou' && (['peak', 'shoulder', 'offpeak'] as const).map((p) => <span key={p} className="inline-flex items-center gap-1.5 text-muted-foreground"><i className="inline-block w-3.5 h-3.5 rounded-sm" style={{ background: PERIOD_META[p].color, opacity: 0.45 }} />{PERIOD_META[p].label}</span>)}
       </div>
     </div>
