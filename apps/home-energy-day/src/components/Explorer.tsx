@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, SlidersHorizontal, ArrowLeft, Loader2 } from 'lucide-react';
+import { Pause, Play, RotateCcw, FileBarChart, Workflow, Home as HouseIcon, ArrowLeft, Loader2 } from 'lucide-react';
 import { ChevronDown, CalendarClock } from 'lucide-react';
 import CompareReport from './CompareReport';
 import { Home, Pick as RecommendedPick, Prices, Uplift, panelKw } from '../lib/types';
@@ -18,7 +18,7 @@ import OptimisePanel, { ChargeIndicator } from './OptimisePanel';
 import { Timeline, CostCard, type BillParts } from './Panels';
 import LiveStats from './LiveStats';
 import NextStep from './NextStep';
-import SolutionAlternatives from './SolutionAlternatives';
+import CompareSolutions from './CompareSolutions';
 import UnlockReport from './UnlockReport';
 import type { Lead } from './PortalPanel';
 
@@ -273,8 +273,8 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             <div>
               <Section tone="chart-1" title="Your bill vs this system" note="Compare your current bill with the estimated daily cost and savings."><CostCard t={day} billDaily={billDaily} bill={billParts} yearlySaving={yearSaving?.key === projectionKey ? yearSaving.value ?? undefined : undefined} projectionLoading={yearSaving?.key !== projectionKey} cl={s.tariff.controlled ? (s.tariff.controlled.timer ? 'timer' : 'overnight') : undefined} /></Section>
             </div>
+            <CompareSolutions picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} onCustomize={() => setTab('setup')} system={{ newPv: s.newPv, cap: s.cap, inverter: s.inverter }} />
             <UnlockReport onUnlock={onUnlock} portalUrl={lead?.portalUrl ?? undefined} />
-            <SolutionAlternatives picks={recommendations} selectedKey={selectedPickKey} onSelect={onSelectRecommendation} system={{ newPv: s.newPv, cap: s.cap }} />
             <PlanCard uplift={uplift} lead={lead} onUnlock={onUnlock} />
             <NextStep lead={lead} onUnlock={onUnlock} />
             {!lead && (
@@ -286,13 +286,6 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
               </section>
             )}
             <CompareReport open={report} onOpenChange={setReport} home={home} prices={prices} rec={rec} cur={s} />
-            <div className="flex flex-col items-center text-center gap-3 rounded-2xl border-2 border-primary/20 bg-card p-4">
-              <div>
-                <p className="font-bold">Want to try a different system?</p>
-                <p className="text-sm text-muted-foreground">Adjust solar and battery size, or optimise for your goal, and compare the results.</p>
-              </div>
-              <Button onClick={() => setTab('setup')} className="shrink-0"><SlidersHorizontal className="w-4 h-4 mr-2" />Adjust system capacity</Button>
-            </div>
           </>}
           <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-3', show('setup'))}>
             <div><h2 className="font-serif text-xl font-bold">Adjust system capacity</h2><p className="text-sm text-muted-foreground">Make changes, then go back to see the results.</p></div>
