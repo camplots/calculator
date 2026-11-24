@@ -18,6 +18,7 @@ import { Loader2 } from 'lucide-react';
 import { Settings, Tariff, withTimer } from './lib/sim';
 import type { Home, Option, Prices, Uplift } from './lib/types';
 import { leadPayload as fetchLeadPayload, calibrateBill, recommend, type RecommendOutputType } from 'zitejs/api';
+import { useWebMCP } from './lib/webmcp';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -47,6 +48,7 @@ function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go:
 }
 
 export default function App() {
+  useWebMCP();
   // `bill` is what the form shows (blank until entered); `solid` is the same bill with blanks as 0, for the sums and the server
   const [bill, setBill] = useState<Bill>(START_BILL);
   const solid = useMemo(() => solidBill(bill), [bill]);
