@@ -3,8 +3,8 @@ import { BillCheck, BillFields, MODEL_INSTRUCTIONS, MODEL_TOOL, ModelOutput, int
 
 /** Server side only (it needs the OpenAI key). The bill-reading steps shared by the endpoint and its tests. */
 
-/** Models to try, best first. gpt-5.5 runs without a reasoning step so a bill reads in a few seconds. */
-const MODELS: { model: string; effort?: string }[] = [{ model: 'gpt-5.5', effort: 'none' }, { model: 'gpt-4.1' }];
+/** Models to try, best first. Luna is the lower-cost first pass; keep gpt-4.1 as a fallback. */
+const MODELS: { model: string; effort?: string }[] = [{ model: 'gpt-6-luna' }, { model: 'gpt-4.1' }];
 
 export const UNREADABLE = 'We couldn’t read that bill. Try a clearer PDF or photo of each page, or enter the figures manually.';
 
