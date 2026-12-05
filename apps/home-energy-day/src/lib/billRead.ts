@@ -1,32 +1,54 @@
-import OpenAI from 'openai';
 import { BillCheck, BillFields, MODEL_INSTRUCTIONS, MODEL_TOOL, ModelOutput, interpret, modelOutputSchema } from './billScan';
 
-/** Server side only (it needs the OpenAI key). The bill-reading steps shared by the endpoint and its tests. */
-
-/** Models to try, best first. Luna is the lower-cost first pass; keep gpt-4.1 as a fallback. */
-const MODELS: { model: string; effort?: string }[] = [{ model: 'gpt-6-luna' }, { model: 'gpt-4.1' }];
+/** Start with the economical Flash-Lite model; retry with Hydrogen if extraction fails. */
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
 export const UNREADABLE = 'We couldn’t read that bill. Try a clearer PDF or photo of each page, or enter the figures manually.';
 
-/** Sends the bill's pages to the AI and returns what it read, or null if no model could read them. */
+type GeminiStep = { type?: string; name?: string; arguments?: unknown };
+type GeminiInteraction = { steps?: GeminiStep[] };
+
+function toGeminiContent(page: any) {
+  const dataUrl: string = page.type === 'file' ? page.file.file_data : page.image_url.url;
+  const comma = dataUrl.indexOf(',');
+  if (!dataUrl.startsWith('data:') || comma < 0) throw new Error('Unsupported bill page data.');
+  const mimeType = dataUrl.slice(5, comma).split(';')[0];
+  const data = dataUrl.slice(comma + 1);
+  return mimeType === 'application/pdf'
+    ? { type: 'document', mime_type: mimeType, data }
+    : { type: 'image', mime_type: mimeType, data };
+}
+
+/** Sends uploaded bill pages to Gemini and returns the validated extraction, or null if no model could read them. */
 export async function askModel(apiKey: string, pages: any[]): Promise<ModelOutput | null> {
-  const content = [{ type: 'text', text: `Read this electricity bill. The ${pages.length === 1 ? 'file is' : `${pages.length} files are the pages of one bill. They are`} attached.` }, ...pages];
-  const client = new OpenAI({ apiKey });
-  for (const { model, effort } of MODELS) {
+  const input = [
+    ...pages.map(toGeminiContent),
+    { type: 'text', text: `Read this electricity bill. The ${pages.length === 1 ? 'file is' : `${pages.length} files are the pages of one bill. They are`} attached.` },
+  ];
+  for (const model of MODELS) {
     try {
-      const r = await client.chat.completions.create({
-        model,
-        ...(effort ? { reasoning_effort: effort } : {}),
-        messages: [{ role: 'system', content: MODEL_INSTRUCTIONS }, { role: 'user', content }],
-        tools: [{ type: 'function', function: { name: MODEL_TOOL.name, description: MODEL_TOOL.description, parameters: MODEL_TOOL.input_schema as unknown as Record<string, unknown> } }],
-        tool_choice: { type: 'function', function: { name: MODEL_TOOL.name } },
-      } as any);
-      const call = (r.choices[0]?.message?.tool_calls ?? [])[0] as { function?: { arguments?: string } } | undefined;
-      const parsed = modelOutputSchema.safeParse(JSON.parse(call?.function?.arguments ?? 'null'));
+      const response = await fetch(GEMINI_INTERACTIONS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          model,
+          store: false,
+          system_instruction: MODEL_INSTRUCTIONS,
+          input,
+          tools: [{ type: 'function', name: MODEL_TOOL.name, description: MODEL_TOOL.description, parameters: MODEL_TOOL.input_schema }],
+          generation_config: { tool_choice: { allowed_tools: { mode: 'any', tools: [MODEL_TOOL.name] } } },
+        }),
+      });
+      if (!response.ok) throw new Error(`Gemini API returned HTTP ${response.status}`);
+      const result = await response.json() as GeminiInteraction;
+      const call = result.steps?.find((step) => step.type === 'function_call' && step.name === MODEL_TOOL.name);
+      const args = typeof call?.arguments === 'string' ? JSON.parse(call.arguments) : call?.arguments;
+      const parsed = modelOutputSchema.safeParse(args ?? null);
       if (parsed.success) return parsed.data;
-      console.error('parseBill: unexpected model output', model, parsed.error.message.slice(0, 300));
-    } catch (e) {
-      console.error('parseBill: model call failed', model, e instanceof Error ? e.message.slice(0, 300) : e);
+      console.error('parseBill: unexpected Gemini output', model, parsed.error.message.slice(0, 300));
+    } catch (error) {
+      console.error('parseBill: Gemini model call failed', model, error instanceof Error ? error.message.slice(0, 300) : 'Unknown error');
     }
   }
   return null;

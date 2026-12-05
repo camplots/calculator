@@ -115,6 +115,7 @@ declare global {
     interface ProcessEnv {
       "ZITE_APP_URL": string;
       "ZITE_CRM_API_KEY": string;
+      "ZITE_GEMINI_API_KEY": string;
     }
   }
 }

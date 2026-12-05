@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { createEndpoint } from 'zitejs/backend';
-import { integrations } from 'zitejs/integrations';
 import { checkSchema, fieldsSchema } from '../lib/billScan';
 import { UNREADABLE, askModel, summarise } from '../lib/billRead';
 
@@ -26,11 +25,11 @@ const toBase64 = (buf: ArrayBuffer) => {
 };
 
 /**
- * Reads an uploaded electricity bill (one or more PDFs or photos, all pages of the same bill) with the workspace's OpenAI connection.
- * Returns the figures for the bill form, plus any figures the visitor should confirm first. Nothing from the bill is stored or logged.
+ * Reads uploaded bill pages with the app's Gemini API key and returns extracted figures for the bill form.
+ * The app does not store or log bill contents; bill pages are sent to Google Gemini for extraction.
  */
 export default createEndpoint({
-  description: 'Reads the uploaded pages of an electricity bill and extracts the figures to fill in the form, flagging any it is unsure of',
+  description: 'Reads uploaded electricity bill pages with Gemini and extracts figures for the form, flagging any it is unsure of',
   inputSchema: z.object({
     files: z.array(z.object({ fileUrl: z.string().url(), fileName: z.string().max(300), mimeType: z.string().max(100) })).min(1).max(8),
   }),
@@ -42,13 +41,7 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input }) => {
-    let apiKey: string;
-    try {
-      apiKey = (await integrations.get('openai')).accessToken;
-    } catch (e) {
-      console.error('parseBill: OpenAI connection unavailable', e instanceof Error ? e.message : e);
-      return { configured: false, message: 'Your bill was uploaded, but automatic reading isn’t switched on yet. Please enter the figures on the following pages for now.' };
-    }
+    const apiKey = process.env.ZITE_GEMINI_API_KEY;
 
     // fetch the uploaded pages
     const parts: any[] = [];
