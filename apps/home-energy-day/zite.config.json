@@ -22,6 +22,9 @@
   "envVars": {
     "ZITE_CRM_API_KEY": {
       "description": "API key for CRM"
+    },
+    "ZITE_GEMINI_API_KEY": {
+      "description": "Google AI Studio Gemini API key used by the bill reader to extract electricity bill figures."
     }
   }
 }

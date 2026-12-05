@@ -9,6 +9,8 @@ declare namespace NodeJS {
     ZITE_OPENAI_ACCESS_TOKEN: string;
     /** API key for CRM */
     ZITE_CRM_API_KEY: string;
+    /** Google AI Studio Gemini API key used by the bill reader to extract electricity bill figures. */
+    ZITE_GEMINI_API_KEY: string;
     [key: string]: string | undefined;
   }
 }
