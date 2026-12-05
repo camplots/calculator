@@ -12,6 +12,7 @@ export function apply(b: Bill, f: Fields): Bill {
   const r = f.rates ?? {};
   const days = f.days ?? b.days;
   const startDate = f.startDate ?? null;
+  const mode = f.tariffMode ?? b.tariff.mode;
   // solar exports on the bill answer "Do you have solar?" (only the system size is left to ask); none means we check with the visitor
   const solar: Partial<Bill> = f.hasSolarExport === true ? { hasSolar: true, solarFromBill: 'found' }
     : f.hasSolarExport === false ? { hasSolar: null, solarFromBill: 'none', exported: 0 } : {};
@@ -28,9 +29,11 @@ export function apply(b: Bill, f: Fields): Bill {
     controlled: f.controlled === undefined ? b.controlled : f.controlled === null ? null : { ...(b.controlled ?? DEFAULT_CONTROLLED(f.days ?? b.days)), ...f.controlled },
     tariff: {
       ...b.tariff,
-      mode: f.tariffMode ?? b.tariff.mode,
+      mode,
+      hours: mode === 'tou' && f.brackets && !f.brackets.includes('shoulder') ? b.tariff.hours.map((period) => period === 'shoulder' ? 'offpeak' : period) : b.tariff.hours,
       supply: f.supply ?? b.tariff.supply,
       feedIn: f.feedIn ?? b.tariff.feedIn,
+      feedInTier: f.feedInTier === undefined ? b.tariff.feedInTier : f.feedInTier?.firstKwh !== undefined && f.feedInTier.rate2 !== undefined ? { firstKwh: f.feedInTier.firstKwh, rate2: f.feedInTier.rate2 } : undefined,
       flat: r.flat ?? b.tariff.flat, peak: r.peak ?? b.tariff.peak,
       shoulder: r.shoulder ?? b.tariff.shoulder, offpeak: r.offpeak ?? b.tariff.offpeak,
     },

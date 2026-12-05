@@ -212,7 +212,10 @@ function UsageBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; u
           <TabsTrigger value="flat">Single rate</TabsTrigger>
         </TabsList>
       </Tabs>
-      {b.tariff.mode === 'tou' && <div className="mb-4"><HourGrid hours={b.tariff.hours} onChange={(hours) => upT({ hours })} /></div>}
+      {b.tariff.mode === 'tou' && <div className="mb-4 space-y-2"><HourGrid hours={b.tariff.hours} onChange={(hours) => upT({ hours })} />
+        {b.tariff.hours.includes('shoulder') ? <Button type="button" size="sm" variant="outline" onClick={() => upT({ hours: b.tariff.hours.map((period) => period === 'shoulder' ? 'offpeak' : period) })}>No shoulder on my bill — move those hours to off-peak</Button>
+          : <p className="text-xs text-muted-foreground">No shoulder period: those hours are now counted as off-peak. The clock still covers all 24 hours.</p>}
+      </div>}
       {b.tariff.mode === 'flat' && (
         <div className="mb-4">
           <p className="text-sm font-semibold mb-2">When does your household mostly use power?</p>

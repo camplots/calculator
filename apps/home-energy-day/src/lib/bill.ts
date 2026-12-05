@@ -126,7 +126,8 @@ export const START_BILL: Bill = {
   startDate: null, endDate: null, solarFromBill: null, pvSizeEstimated: false,
 };
 
-export const useKeys = (t: Tariff): UseKey[] => (t.mode === 'flat' ? ['flat'] : ['peak', 'shoulder', 'offpeak']);
+export const useKeys = (t: Tariff): UseKey[] =>
+  t.mode === 'flat' ? ['flat'] : (['peak', 'shoulder', 'offpeak'] as const).filter((period) => t.hours.includes(period));
 const rateOf = (t: Tariff, k: UseKey) => t[k];
 
 /** $ earned for one day's exports, honouring a two-stage feed-in. */

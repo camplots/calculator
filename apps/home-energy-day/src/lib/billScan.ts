@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 
 export const FIGURE_KEYS = [
-  'days', 'supply', 'feedIn',
+  'days', 'supply', 'feedIn', 'feedInFirstKwh', 'feedInRate2',
   'rate_flat', 'rate_peak', 'rate_shoulder', 'rate_offpeak',
   'use_flat', 'use_peak', 'use_shoulder', 'use_offpeak',
   'exported', 'invoiceTotal',
@@ -25,6 +25,8 @@ export const FIGURE_META: Record<FigureKey, { label: string; unit: string; lo: n
   days: { label: 'Days on the bill', unit: 'days', lo: 25, hi: () => 100 },
   supply: { label: 'Daily supply charge', unit: 'c/day', lo: 40, hi: () => 300 },
   feedIn: { label: 'Solar feed-in rate', unit: 'c/kWh', lo: 0, hi: () => 25 },
+  feedInFirstKwh: { label: 'Solar feed-in first-stage allowance', unit: 'kWh/day', lo: 0.1, hi: () => 100 },
+  feedInRate2: { label: 'Solar feed-in rate after first stage', unit: 'c/kWh', lo: 0, hi: () => 25 },
   rate_flat: { label: 'Usage price (single rate)', unit: 'c/kWh', lo: 8, hi: () => 80 },
   rate_peak: { label: 'Peak price', unit: 'c/kWh', lo: 8, hi: () => 90 },
   rate_shoulder: { label: 'Shoulder price', unit: 'c/kWh', lo: 8, hi: () => 80 },
@@ -47,8 +49,10 @@ export const fieldsSchema = z.object({
   days: z.number().optional(),
   startDate: z.string().optional(),
   tariffMode: z.enum(['tou', 'flat']).optional(),
+  brackets: z.array(z.enum(BRACKETS)).optional(),
   supply: z.number().optional(), // c/day
   feedIn: z.number().optional(), // c/kWh
+  feedInTier: z.object({ firstKwh: z.number().optional(), rate2: z.number().optional() }).nullable().optional(),
   rates: periodRate.optional(), // c/kWh
   use: periodRate.optional(), // kWh
   exported: z.number().optional(),
@@ -77,6 +81,7 @@ export const modelOutputSchema = z.object({
   period_start: z.string().nullish(),
   brackets: z.array(z.enum(BRACKETS)),
   has_solar_export: z.boolean(),
+  has_two_stage_feed_in: z.boolean(),
   has_controlled_load: z.boolean().nullish(),
   prices_include_gst: z.boolean().nullish(),
   different_bills: z.boolean().nullish(),
@@ -105,6 +110,7 @@ export const MODEL_TOOL = {
       period_start: { type: ['string', 'null'], description: 'First day of the billing period, YYYY-MM-DD' },
       brackets: { type: 'array', items: { type: 'string', enum: [...BRACKETS] }, description: 'The usage price brackets on the bill. ["flat"] for a single rate; otherwise the time-of-use ones that appear (peak, shoulder, offpeak)' },
       has_solar_export: { type: 'boolean', description: 'true if the bill shows solar exports or a feed-in credit' },
+      has_two_stage_feed_in: { type: 'boolean', description: 'true only when the solar feed-in credit has a first-stage allowance and a different rate after it; otherwise false' },
       has_controlled_load: { type: ['boolean', 'null'], description: 'true if the bill charges a controlled load tariff (a separate cheaper tariff for a dedicated circuit, usually hot water; may be called off-peak 2, CL1, CL2, tariff 31 or 33); false if it clearly has none; null if you cannot tell' },
       prices_include_gst: { type: ['boolean', 'null'], description: 'true if the usage prices and supply charge as printed include GST, false if they are printed without GST, null if you cannot tell' },
       different_bills: { type: ['boolean', 'null'], description: 'true if the files clearly come from different bills (different billing periods or issue dates, or different accounts). Do not repeat any of those details' },
@@ -139,7 +145,7 @@ export const MODEL_TOOL = {
         },
       },
     },
-    required: ['is_electricity_bill', 'brackets', 'has_solar_export', 'figures'],
+    required: ['is_electricity_bill', 'brackets', 'has_solar_export', 'has_two_stage_feed_in', 'figures'],
   },
 } as const;
 
@@ -150,7 +156,7 @@ Figures to report, each in the unit shown:
 - supply: the daily supply charge, in cents per day, exactly as printed.
 - use_flat / use_peak / use_shoulder / use_offpeak: kWh bought from the grid over the whole billing period in that price bracket. Add up lines that belong to the same bracket.
 - rate_flat / rate_peak / rate_shoulder / rate_offpeak: usage price in cents per kWh, exactly as printed.
-- exported: kWh sent back to the grid (solar export) over the period. feedIn: the feed-in rate paid for exports, in cents per kWh.
+- exported: kWh sent back to the grid (solar export) over the period. feedIn: the first-stage feed-in rate in cents per kWh. If a bill has a two-stage feed-in rate, also report feedInFirstKwh as the amount covered by the first stage in kWh/day and feedInRate2 as the rate after that threshold in cents per kWh.
 - invoiceTotal: dollars charged for this period, GST included. Not the amount due including earlier balances, and not a credit or rebate figure.
 
 Rules:
@@ -161,7 +167,7 @@ Rules:
 - Convert dollars to cents (0.31 per kWh is 31 c/kWh) and do no other arithmetic on prices. Do NOT add or remove GST yourself: report prices as printed and say in prices_include_gst whether they include GST.
 - If the usage price of a bracket steps with volume, or the price changes part-way through the bill (a price change or plan change, with a separate block of charges for each part of the period), list every step or part in tiers (kWh used in it and its price as printed). Give use_<bracket> as the total kWh and leave rate_<bracket> null.
 - days is the whole billing period. supply is the daily supply charge; if it changed part-way through the bill, give the latest one, set sure to false and say so in the note.
-- If the feed-in rate has two stages, report the first-stage rate, set sure to false and say so. Feed-in rates have no GST added.
+- Set has_two_stage_feed_in to true only when the bill explicitly shows a first-stage feed-in allowance and a different rate after that allowance; otherwise false. For a two-stage feed-in, report feedIn as the first-stage rate, feedInFirstKwh as the first-stage threshold in kWh/day (divide a whole-bill-period threshold by days if needed), and feedInRate2 as the following rate. Set sure false for any unclear figure and explain in its note. Feed-in rates have no GST added.
 - Set sure to false whenever you had to guess, the print is blurry or cut off, pages disagree, or the unit or GST basis is unclear. Use sure true only when the figure is printed plainly.
 - Never guess a missing number: use null and explain in the note.
 - has_solar_export is false when the bill shows no solar exports or feed-in credit; in that case you do not need exported or feedIn.
@@ -175,6 +181,7 @@ const requiredKeys = (m: ModelOutput): FigureKey[] => {
   const keys: FigureKey[] = ['days', 'supply'];
   m.brackets.forEach((k) => keys.push(`rate_${k}` as FigureKey, `use_${k}` as FigureKey));
   if (m.has_solar_export) keys.push('exported', 'feedIn');
+  if (m.has_two_stage_feed_in) keys.push('feedInFirstKwh', 'feedInRate2');
   if (m.has_controlled_load === true) keys.push('use_cl', 'rate_cl', 'supply_cl');
   return keys;
 };
@@ -305,8 +312,13 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
     ...(days !== null && days > 0 ? { days: Math.round(days) } : {}),
     ...(startDate ? { startDate } : {}),
     tariffMode: tou ? 'tou' : 'flat',
+    brackets: m.brackets,
     ...(supply !== null && supply >= 0 ? { supply: round2(supply) } : {}),
     ...(feedIn !== null && feedIn >= 0 ? { feedIn: round2(feedIn) } : {}),
+    feedInTier: m.has_two_stage_feed_in ? {
+      ...(value('feedInFirstKwh') !== null ? { firstKwh: round2(value('feedInFirstKwh')!) } : {}),
+      ...(value('feedInRate2') !== null ? { rate2: round2(value('feedInRate2')!) } : {}),
+    } : null,
     ...(Object.keys(rates).length ? { rates } : {}),
     ...(Object.keys(use).length ? { use } : {}),
     ...(exported !== null && exported >= 0 ? { exported: round2(exported) } : {}),
@@ -322,6 +334,9 @@ export function withFigure(f: BillFields, key: FigureKey, v: number): BillFields
   }
   if (key === 'days') return { ...f, days: Math.max(1, Math.round(v)) };
   if (key === 'supply' || key === 'feedIn' || key === 'exported' || key === 'invoiceTotal') return { ...f, [key]: v };
+  if (key === 'feedInFirstKwh' || key === 'feedInRate2') {
+    return { ...f, feedInTier: { ...(f.feedInTier ?? {}), [key === 'feedInFirstKwh' ? 'firstKwh' : 'rate2']: v } };
+  }
   const [kind, bracket] = key.split('_') as ['rate' | 'use', BracketKey];
   const group = kind === 'rate' ? 'rates' : 'use';
   return { ...f, [group]: { ...(f[group] ?? {}), [bracket]: v } };
