@@ -72,17 +72,17 @@ export default function UploadStart({ b, set, onResult, onManual, onBack }: {
               ) : (
                 <div className="mt-4 flex flex-col sm:flex-row gap-2.5 justify-center">
                   <button type="button" onClick={read} disabled={working} className="nb-btn bg-[#ffc93c] h-12 px-8 text-base disabled:opacity-60">
-                    {working ? <><Loader2 className="animate-spin" />Reading your bill…</> : <><FileUp />Read my bill{files.length > 1 ? ` (${files.length} pages)` : ''}</>}
+                    {working ? <><Loader2 className="animate-spin" />Reading your bill…</> : <><FileUp />Read my bill{files.length > 1 ? ` (${files.length} files)` : ''}</>}
                   </button>
                   {files.length < MAX_FILES && (
                     <button type="button" onClick={choose} disabled={working} className="nb-btn bg-white h-12 px-6 text-base disabled:opacity-60">
-                      <Plus />Add another page or photo
+                      <Plus />Add another file or photo
                     </button>
                   )}
                 </div>
               )}
-              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">Upload a PDF, take photos of your bill, upload images of your bill, or enter figures using the section below</p>
-              <input ref={ref} type="file" accept="application/pdf,image/*" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+              <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#13204b]/65 mt-3">Add up to 8 PDFs or bill photos (JPG, PNG, WebP, HEIC or HEIF). A PDF can include multiple pages.</p>
+              <input ref={ref} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple className="hidden" onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
               <ConfirmFigures pending={pending} onConfirm={confirm} onSkip={skip} />
             </div>
           </div>

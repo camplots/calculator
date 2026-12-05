@@ -51,7 +51,11 @@ const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 /** Up to this many unsure figures are put to the visitor one by one; more than this and the form is filled in with them flagged. */
 const MAX_CONFIRM = 2;
 
-const isReadable = (f: File) => f.type === 'application/pdf' || f.type.startsWith('image/');
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+const FILE_EXTENSIONS = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']);
+const extensionOf = (f: File) => f.name.toLowerCase().split('.').pop() ?? '';
+const isPdf = (f: File) => f.type.toLowerCase() === 'application/pdf' || extensionOf(f) === 'pdf';
+const isReadable = (f: File) => isPdf(f) || IMAGE_TYPES.has(f.type.toLowerCase()) || FILE_EXTENSIONS.has(extensionOf(f));
 const keyOf = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
 
 /** Phone photos can be many megabytes. Shrink big ones to a sharp, smaller JPEG (this also drops any location data in the photo). */
@@ -101,7 +105,7 @@ export function useBillUpload(b: Bill, set: (b: Bill) => void, onResult: (r: Upl
     let wrongType = false, tooBig = false, full = false;
     for (const file of incoming) {
       if (!isReadable(file)) { wrongType = true; continue; }
-      if (file.size > (file.type === 'application/pdf' ? MAX_PDF_BYTES : MAX_IMAGE_BYTES)) { tooBig = true; continue; }
+      if (file.size > (isPdf(file) ? MAX_PDF_BYTES : MAX_IMAGE_BYTES)) { tooBig = true; continue; }
       if (have.has(keyOf(file))) continue;
       if (filesRef.current.length + next.length >= MAX_FILES) { full = true; break; }
       have.add(keyOf(file));
@@ -109,7 +113,7 @@ export function useBillUpload(b: Bill, set: (b: Bill) => void, onResult: (r: Upl
     }
     if (wrongType) toast.error('Please choose PDFs or photos of your bill.');
     if (tooBig) toast.error('That file is too large. Try a smaller PDF or photo.');
-    if (full) toast.error(`You can add up to ${MAX_FILES} pages.`);
+    if (full) toast.error(`You can add up to ${MAX_FILES} files.`);
     if (next.length) { setFiles((prev) => [...prev, ...next]); setNotice(null); }
   };
 

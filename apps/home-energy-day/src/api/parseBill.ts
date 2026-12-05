@@ -3,7 +3,7 @@ import { createEndpoint } from 'zitejs/backend';
 import { checkSchema, fieldsSchema } from '../lib/billScan';
 import { UNREADABLE, askModel, summarise } from '../lib/billRead';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 const MAX_TOTAL_BYTES = 28 * 1024 * 1024;
 
 const typeOf = (f: { fileName: string; mimeType: string }) => {
@@ -14,6 +14,8 @@ const typeOf = (f: { fileName: string; mimeType: string }) => {
   if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
   if (ext === 'png') return 'image/png';
   if (ext === 'webp') return 'image/webp';
+  if (ext === 'heic') return 'image/heic';
+  if (ext === 'heif') return 'image/heif';
   return null;
 };
 
@@ -66,7 +68,7 @@ export default createEndpoint({
         : { type: 'image_url', image_url: { url: data, detail: 'high' } });
     }
     if (parts.length === 0) {
-      return { configured: true, message: 'We can read PDFs and JPG, PNG or WebP photos. Please upload one of those, or enter the figures manually.' };
+      return { configured: true, message: 'We can read PDFs and JPG, PNG, WebP, HEIC or HEIF photos. Please upload one of those, or enter the figures manually.' };
     }
 
     const output = await askModel(apiKey, parts);

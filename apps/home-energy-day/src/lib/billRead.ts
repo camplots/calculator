@@ -23,8 +23,8 @@ function toGeminiContent(page: any) {
 /** Sends uploaded bill pages to Gemini and returns the validated extraction, or null if no model could read them. */
 export async function askModel(apiKey: string, pages: any[]): Promise<ModelOutput | null> {
   const input = [
+    { type: 'text', text: `Read all ${pages.length === 1 ? 'attached file' : `${pages.length} attached files`} as one Australian household electricity bill. A PDF may contain multiple pages. Inspect every page, avoid counting duplicate/overlapping pages twice, and do not combine clearly different bills. Extract only the requested bill figures; do not guess.` },
     ...pages.map(toGeminiContent),
-    { type: 'text', text: `Read this electricity bill. The ${pages.length === 1 ? 'file is' : `${pages.length} files are the pages of one bill. They are`} attached.` },
   ];
   for (const model of MODELS) {
     try {
