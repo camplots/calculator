@@ -95,10 +95,26 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const rank = (p: Rec) => p.keys.includes('independence') ? 0 : p.keys.includes('payback') ? 1 : 2;
-  const picks = [...r.picks].sort((x, y) => rank(x) - rank(y));
+  const benchmark = r.picks.find((pick) => pick.keys.includes('overall'))?.o;
+  const keepsCurrent = benchmark?.isNoUpgrade ?? false;
+  const candidates = r.evaluatedSystems
+    .filter(({ option }) => !option.isNoUpgrade)
+    .sort((a, b) => b.option.tenYear - a.option.tenYear
+      || a.option.upfront - b.option.upfront || a.option.cap - b.option.cap || a.option.newPv - b.option.newPv
+      || Number(a.option.gridCharge) - Number(b.option.gridCharge) || a.option.inverter - b.option.inverter)
+    .slice(0, 3);
+  const labels = ['Highest 10-year net upgrade', '2nd-highest 10-year net upgrade', '3rd-highest 10-year net upgrade'];
+  const picks: Rec[] = candidates.map(({ option: o }, index) => ({
+    key: 'alternative', keys: ['alternative'], label: labels[index],
+    blurb: `Projected 10-year net: ${dollars(o.tenYear)} after upfront cost.${o.tenYear < 0 ? ' This upgrade does not beat keeping your current system over ten years.' : ''}`,
+    o,
+  }));
   return (
     <div className="w-full min-w-0 space-y-2.5">
+      <p className="rounded-xl border border-[#13204b]/20 bg-white/70 px-3 py-2 text-xs leading-relaxed text-[#13204b]/80">
+        These are the three highest-ranked upgrades from the calculated systems below, using the same 10-year-net sort. {keepsCurrent ? 'Keeping your current system remains the financial benchmark; an upgrade with negative 10-year net does not beat it.' : 'Only upgrade systems are shown here; keeping your current system is not an upgrade.'}
+      </p>
+      {picks.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No eligible upgrade systems were calculated for these inputs.</p>}
       {picks.map((p: Rec) => {
         const o = p.o;
         const key = `${p.keys.join('-')}-${o.newPv}-${o.cap}-${o.inverter}`;
@@ -124,9 +140,9 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
                     <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug">
-                    {o.isNoUpgrade ? 'Keep your current system' : `${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}${o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}`}
+                    {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
                   </p>
-                  <p className="text-xs tnum mt-0.5"><b>{dollars(o.upfront)}</b> upfront · saves <b>{dollars(o.yearlySaving)}</b>/yr · payback <b>{yrs(o.payback)}</b></p>
+                  <p className="text-xs tnum mt-0.5"><b>{dollars(o.tenYear)}</b> 10-year net · <b>{dollars(o.upfront)}</b> upfront · saves <b>{dollars(o.yearlySaving)}</b>/yr · payback <b>{yrs(o.payback)}</b></p>
                 </div>
                 <span className="shrink-0 inline-flex items-center gap-1 rounded-full border-2 border-[#13204b] bg-white px-2.5 py-1 text-xs font-extrabold">Details <ChevronDown className="w-3.5 h-3.5" /></span>
               </button>
