@@ -95,6 +95,12 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
       {picks.map((p: Rec) => {
         const o = p.o;
         const key = `${p.keys.join('-')}-${o.newPv}-${o.cap}-${o.inverter}`;
+        if (o.isNoUpgrade) return (
+          <div key={key} className="rounded-xl border-2 border-[#13204b]/20 bg-background/70 p-3 sm:p-4">
+            <p className="font-serif text-sm font-bold sm:text-base">{p.label}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{p.blurb}</p>
+          </div>
+        );
         const tone = pickTone(p);
         const isOpen = open === key;
         const profile = r.evaluatedSystems.find(({ option }) => option.isNoUpgrade === o.isNoUpgrade

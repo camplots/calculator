@@ -220,7 +220,9 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.goals?.overall?.upfront).toBe(0);
     expect(result.goals?.payback?.upfront).toBe(0);
     expect(result.goals?.roi?.upfront).toBe(0);
+    expect(result.goalPicks.find((item) => item.key === 'overall')?.label).toBe('No upgrade improves 10-year costs');
     expect(result.goalPicks.find((item) => item.key === 'roi')?.label).toBe('No profitable upgrade in 10 years');
+    expect(result.goalPicks.find((item) => item.key === 'independence')?.o.isNoUpgrade).not.toBe(true);
     for (const key of ['overall', 'payback', 'roi'] as const) {
       const pick = result.goalPicks.find((item) => item.key === key);
       expect(pick?.o.isNoUpgrade).toBe(true);
