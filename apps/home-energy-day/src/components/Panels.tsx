@@ -1,5 +1,5 @@
 import { Sun, BatteryFull, BatteryLow, Sunset, Zap, PlugZap, Home, AlertTriangle } from 'lucide-react';
-import { CALCULATOR_FEED_IN, Milestone, fmtTime, Totals, dollars, kwh, money, netCost, Settings } from '../lib/sim';
+import { Milestone, fmtTime, Totals, dollars, kwh, money, netCost, Settings } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
 
 function iconFor(m: Milestone) {
@@ -38,7 +38,7 @@ export function Timeline({ items, hour, onJump }: { items: Milestone[]; hour: nu
   );
 }
 
-export type BillParts = { energy: number; supply: number; controlled: number; credit: number; energyKwh?: number; controlledKwh?: number; exportKwh?: number; exportRate: number };
+export type BillParts = { energy: number; supply: number; controlled: number; credit: number; energyKwh?: number; controlledKwh?: number; exportKwh?: number; exportRate: number; exportRate2?: number; exportFirstKwh?: number };
 type CostRow = { label: string; bill: number; system: number; billDetail?: string; systemDetail?: string };
 
 export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, cl }: { t: Totals; billDaily: number; bill: BillParts; yearlySaving?: number; projectionLoading: boolean; /** How a controlled load is run, if the home has one. */ cl?: 'overnight' | 'timer' }) {
@@ -46,12 +46,16 @@ export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, 
   const saved = billDaily - net;
   const savedPct = billDaily > 0 ? Math.round((saved / billDaily) * 100) : 0;
   const hasCl = bill.controlled > 0.005 || !!cl;
+  const billFeedIn = bill.exportRate2 == null
+    ? `${bill.exportRate}¢/kWh`
+    : `${bill.exportFirstKwh?.toFixed(2) ?? '—'} kWh/day at ${bill.exportRate}¢, then ${bill.exportRate2}¢/kWh`;
+  const systemFeedIn = t.exportE > 0 ? `${t.exportE.toFixed(1)} kWh · ${(t.exportCredit / t.exportE * 100).toFixed(1)}¢/kWh weighted` : 'No exports in this estimate';
   const rows: CostRow[] = [
     { label: 'Energy from grid', bill: bill.energy, system: t.importCost - t.gridChargeCost, billDetail: `${(bill.energyKwh ?? 0).toFixed(1)} kWh`, systemDetail: `${t.gridHome.toFixed(1)} kWh` },
     ...(t.gridChargeCost > 0.005 ? [{ label: 'Battery top-up from grid', bill: 0, system: t.gridChargeCost, billDetail: '—', systemDetail: `${t.chargeGrid.toFixed(1)} kWh` }] : []),
     { label: 'Daily supply charge', bill: bill.supply, system: t.supplyCost },
     ...(hasCl ? [{ label: cl === 'timer' ? 'Controlled load (timer)' : 'Controlled load', bill: bill.controlled, system: cl === 'overnight' ? t.clCost : 0, billDetail: `${(bill.controlledKwh ?? 0).toFixed(1)} kWh`, systemDetail: cl === 'overnight' ? `${(bill.controlledKwh ?? 0).toFixed(1)} kWh` : undefined }] : []),
-    { label: 'Export credit', bill: -bill.credit, system: -t.exportCredit, billDetail: `${(bill.exportKwh ?? 0).toFixed(1)} kWh · ${bill.exportRate}¢/kWh`, systemDetail: `${t.exportE.toFixed(1)} kWh · ${CALCULATOR_FEED_IN}¢/kWh` },
+    { label: 'Export credit', bill: -bill.credit, system: -t.exportCredit, billDetail: `${(bill.exportKwh ?? 0).toFixed(1)} kWh · ${billFeedIn}`, systemDetail: systemFeedIn },
   ];
   const annual = yearlySaving === undefined ? projectionLoading ? 'Calculating…' : 'Unavailable' : dollars(Math.abs(yearlySaving));
   const yearlyType = yearlySaving === undefined ? '' : yearlySaving >= 0 ? 'estimated saving' : 'estimated extra';
@@ -84,7 +88,7 @@ export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, 
             <div className="min-w-0"><p className="text-xs font-medium">{row.label}</p>{(row.billDetail || row.systemDetail) && <p className="text-[10px] text-muted-foreground">{row.billDetail || '—'} / {row.systemDetail || '—'}</p>}</div>
             <p className="tnum text-right text-xs font-semibold">{money(row.bill)}</p><p className="tnum text-right text-xs font-semibold">{money(row.system)}</p>
           </div>)}
-          <p className="pt-2 text-[10px] leading-relaxed text-muted-foreground">Daily estimate matches the season represented by your bill. System exports are credited at 3¢/kWh; the annual estimate uses the same average-year projection as your recommendation and Portal.{t.curtailed + t.clipped > 0.05 ? ` ${kwh(t.curtailed + t.clipped)} of available solar was curtailed by export limits or clipped by the inverter, so it is not counted as generated.` : ''}</p>
+          <p className="pt-2 text-[10px] leading-relaxed text-muted-foreground">Daily estimate matches the season represented by your bill. Both the bill and system estimate use the feed-in tariff entered above, including its second-stage rate when present; the annual estimate uses the same average-year projection as your recommendation and Portal.{t.curtailed + t.clipped > 0.05 ? ` ${kwh(t.curtailed + t.clipped)} of available solar was curtailed by export limits or clipped by the inverter, so it is not counted as generated.` : ''}</p>
         </div>
       </details>
     </div>

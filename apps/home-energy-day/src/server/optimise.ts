@@ -1,4 +1,4 @@
-import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer, withCalculatorFeedIn } from './sim';
+import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
 import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
@@ -40,8 +40,8 @@ export function batteryHealth(cyclesYr: number, years: number) {
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
 /** `seasonal` false is an optional average-day mode for explicit callers; production recommendations use all four seasons. */
 export function annual(s: Settings, seasonal = true): Year {
-  const modelTariff = withCalculatorFeedIn(s.tariff);
-  const modelSettings = { ...s, tariff: modelTariff };
+  const modelTariff = s.tariff;
+  const modelSettings = s;
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
   const days: { sun: number; key?: (typeof SEASONS)[number]['key'] }[] = seasonal ? SEASONS : [{ sun: SUN_HOURS }];
   const w = 1 / days.length;
@@ -151,7 +151,7 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
 
 /** A three-minute simulation of one candidate on the visitor's exact bill-season profile. */
 function profileDayResult(s: Settings): ProfileDayResult {
-  const tariff = withCalculatorFeedIn(s.tariff);
+  const tariff = s.tariff;
   const steps = simulate({ ...s, coarse: false, tariff });
   const t = totalsUpTo(steps, steps.length - 1, tariff);
   return {
@@ -231,23 +231,21 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const paying = all.filter((o) => o.yearlySaving > 0);
   const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
   // 3. Most energy independent: covers the most of the home's own use across all four seasonal profiles.
-  // If a system reaches full modeled independence, extra capacity only adds exports; don't recommend a larger system as necessary.
   const independence = winner(all, (x, y) => compareScores(y.selfPct, x.selfPct) || x.upfront - y.upfront);
 
   // 4. Best overall: minimum projected household spend over ten years, including system outlay.
   // The no-upgrade household bill total is the same for every candidate, so this equals maximizing
-  // accumulated bill savings minus upfront cost (`tenYear`). Once the smallest fully independent system is found,
-  // use it as the recommendation rather than selling extra capacity for 3¢/kWh exports.
-  let best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
-  if (independence.selfPct >= 100 - 1e-6) best = independence;
+  // accumulated bill savings minus upfront cost (`tenYear`) across every evaluated system.
+  const best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
 
   // The categories are ranked independently from every fully evaluated candidate.
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
     { key: 'overall', label: 'Best overall', blurb: 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
     { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
     { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the lowest self-powered share across four seasons and the 10-year projection; lowest upfront cost breaks a tie.', o: independence },
+    { key: 'roi', label: 'Best return on investment', blurb: 'The highest 10-year return on the upfront system cost.', o: roi },
   ];
-  // no duplicate cards: when one system fits several, show it once with every label
+  // Keep a system once when it wins multiple goals, while showing all the reasons it stands out.
   const picks: Pick[] = [];
   for (const p of raw) {
     const dup = picks.find((x) => sameSystem(x.o, p.o));
@@ -255,6 +253,18 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.keys.push(p.key);
       dup.label = `${dup.label} · ${p.label}`;
     } else picks.push({ ...p, keys: [p.key] });
+  }
+  // If several goals select the same one or two systems, include distinct high-return alternatives as well.
+  let alternative = 0;
+  while (picks.length < Math.min(3, all.length)) {
+    const next = [...all].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
+    if (!next) break;
+    alternative++;
+    picks.push({
+      key: 'alternative', keys: ['alternative'],
+      label: alternative === 1 ? 'High-return alternative' : `High-return alternative ${alternative}`,
+      blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
+    });
   }
   return { best, baseline: bl.y1, picks, roiTop3, night, profileEvaluations, goals: { independence, payback: fastest, roi, overall: best } };
 }
@@ -271,7 +281,7 @@ export function profileSystems(h: Home, r: ReturnType<typeof optimise>, threePha
       newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge,
       exportLimit: o.exportLimit ?? (threePhase ? 15 : 5), threePhase: o.threePhase ?? threePhase,
       loadScale: h.loadScale, sunHours: h.sunHours ?? SUN_HOURS, season: h.season,
-      tariff: withCalculatorFeedIn(h.tariff),
+      tariff: h.tariff,
     });
     return {
       newPv: o.newPv, cap: o.cap, inverter: o.inverter,
@@ -288,17 +298,17 @@ export function nightUse(h: Home) {
 
 /** Plain-language reasons why allowing a midday grid top-up changes the recommendation. */
 export function explainGridCharge(a: Option, b: Option, t: Tariff, windowSaving = 0, solarPerKw = DEFAULT_PRICES.solarPerKw) {
-  t = withCalculatorFeedIn(t);
   const rate = chargeRate(t);
   const win = windowLabel(t);
   const w = windowOf(t);
   const peak = t.mode === 'flat' ? t.flat : t.peak;
+  const exportRate = t.feedInTier ? `${t.feedIn}c for the first ${t.feedInTier.firstKwh} kWh/day, then ${t.feedInTier.rate2}c` : `${t.feedIn}c`;
   const out: string[] = [];
   if (windowSaving > 1) out.push(`The ${rate === 0 ? '$0' : `${rate}c`} ${win} window alone is worth about $${Math.round(windowSaving)} a year on your current usage, before any upgrade. Savings below are measured on top of that.`);
   if (t.freeCapKwh) out.push(`$0 power is capped at ${t.freeCapKwh} kWh a day — your home’s use and the battery’s top-up share that allowance, and anything above it is billed at your normal rate.`);
   if (b.gridChargeKwh < 0.5) {
     out.push(`The recommended solar array already fills the battery before ${hourLabel(w.end)} on most days, so grid charging only kicks in occasionally (about ${b.gridChargeKwh.toFixed(1)} kWh a day, ~$${Math.round(b.gridChargeCost)} a year).`);
-    out.push(`Your own solar is effectively worth only your ${t.feedIn}c feed-in rate, which is cheaper than ${rate}c from the grid — so panels remain the cheaper way to fill the battery.`);
+    out.push(`Your own solar earns ${exportRate} on exports, compared with ${rate}c for grid charging — so the comparison uses your bill’s actual feed-in rates.`);
     out.push('Grid charging becomes valuable if you can’t fit or afford more panels, if your roof is shaded, or if your plan offers a very low or $0 midday rate — try a lower window price above.');
     return out;
   }

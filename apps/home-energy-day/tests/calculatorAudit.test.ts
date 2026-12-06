@@ -1,0 +1,115 @@
+import { describe, expect, test } from 'bun:test';
+import { billLines, feedInCredit } from '../src/lib/bill';
+import type { Bill } from '../src/lib/bill';
+import { BATTERY_SIZES, type Home, type Prices } from '../src/lib/types';
+import { DEFAULT_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
+import { calibrate } from '../src/server/calibrate';
+import { DEFAULT_PRICES, optimise } from '../src/server/optimise';
+import { buildExplorerDay, buildPlannerReplay } from '../src/server/replay';
+
+const tou = (over: Partial<Tariff> = {}): Tariff => ({
+  mode: 'tou', flat: 30, peak: 28.5, shoulder: 30, offpeak: 14.5,
+  hours: [...DEFAULT_HOURS], feedIn: 3, supply: 89, ...over,
+});
+const settings = (coarse = false): Settings => ({
+  existingPv: 8, newPv: 2.85, cap: 12.8, gridCharge: false, inverter: 10,
+  loadScale: Array(24).fill(1), sunHours: 3.36, season: 'winter', tariff: tou(), coarse,
+});
+const close = (a: number, b: number, digits = 7) => expect(a).toBeCloseTo(b, digits);
+
+describe('energy accounting', () => {
+  test('each interval accounts for all household demand and all available solar', () => {
+    const s = settings();
+    const steps = simulate(s);
+    for (const x of steps) {
+      close(x.load, x.sunHome + x.battSun + x.battOld + x.battGrid + x.gridHome);
+      close(x.solarPotential, x.solarMade + x.curtailed + x.clipped);
+      close(x.solarMade, x.sunHome + x.chargeSun + x.exportKw);
+    }
+    const day = totalsUpTo(steps, steps.length - 1, s.tariff);
+    close(day.pv + day.curtailed + day.clipped, (s.existingPv + s.newPv) * s.sunHours!);
+  });
+
+  test('system simulation applies the entered two-stage feed-in rate to exports', () => {
+    const tariff = tou({ mode: 'flat', feedIn: 60, feedInTier: { firstKwh: 0.25, rate2: 6 }, supply: 0 });
+    const system: Settings = {
+      existingPv: 1, newPv: 0, cap: 0, gridCharge: false, inverter: 5,
+      loadScale: Array(24).fill(0), sunHours: 3.36, season: 'winter', tariff,
+    };
+    const steps = simulate(system);
+    const totals = totalsUpTo(steps, steps.length - 1, tariff);
+    close(totals.exportE, 3.36, 2);
+    close(totals.exportCredit, 0.25 * 0.60 + (3.36 - 0.25) * 0.06, 5);
+  });
+
+  test('bill values from the supplied EnergyAustralia example reproduce daily bracket costs', () => {
+    const bill: Bill = {
+      days: 94, season: 'winter', tariff: tou({
+        hours: Array.from({ length: 24 }, (_, h) => h >= 16 && h < 21 ? 'peak' : 'offpeak'),
+        peak: 28.5, offpeak: 14.5, supply: 83.66 / 94, feedIn: 60,
+        feedInTier: { firstKwh: 0.70213, rate2: 6 },
+      }),
+      use: { flat: 0, peak: 526, shoulder: 0, offpeak: 413 },
+      exported: 66, existingPv: 8, existingBatt: 0, invoiceTotal: null, hasSolar: true,
+    };
+    const lines = billLines(bill);
+    const peak = lines.lines.find((x) => x.key === 'peak')!;
+    const offpeak = lines.lines.find((x) => x.key === 'offpeak')!;
+    close(peak.cost / bill.days, (526 / 94 * 28.5) / 100);
+    close(offpeak.cost / bill.days, (413 / 94 * 14.5) / 100);
+    close(lines.supply / bill.days, 83.66 / 94 / 100);
+    const exportedPerDay = bill.exported / bill.days;
+    close(feedInCredit(bill.tariff, exportedPerDay), Math.min(exportedPerDay, 0.70213) * 0.60 + Math.max(0, exportedPerDay - 0.70213) * 0.06);
+  });
+
+  test('the bill calibration preserves the bracket kWh and makes panel energy destinations inspectable', () => {
+    const bill: Bill = {
+      days: 94, season: 'winter', tariff: tou({
+        hours: Array.from({ length: 24 }, (_, h) => h >= 16 && h < 21 ? 'peak' : 'offpeak'),
+        feedIn: 60, feedInTier: { firstKwh: 0.70213, rate2: 6 },
+      }),
+      use: { flat: 0, peak: 526, shoulder: 0, offpeak: 413 },
+      exported: 66, existingPv: 8, existingBatt: 0, invoiceTotal: null, hasSolar: true,
+    };
+    const calibrated = calibrate(bill);
+    close(calibrated.model.peak, 526 / 94, 2);
+    close(calibrated.model.offpeak, 413 / 94, 2);
+    close(netCost(calibrated.totals), billLines(bill).total / bill.days, 2);
+    const dt = 24 / calibrated.steps.length;
+    const solarPotential = calibrated.steps.reduce((sum, s) => sum + s.solarPotential * dt, 0);
+    close(solarPotential, 8 * calibrated.settings.sunHours!, 2);
+  });
+});
+
+describe('resolution-safe replay and recommendation coverage', () => {
+  test('30-minute totals, playback and replay agree with the full-day bill', () => {
+    const s = settings(true);
+    const steps = simulate(s);
+    const series = totalsSeries(steps, s.tariff);
+    expect(steps).toHaveLength(48);
+    close(series[48].supplyCost, s.tariff.supply / 100);
+    close(series[48].clCost, 0);
+    close(series[48].importCost, totalsUpTo(steps, 47, s.tariff).importCost);
+    const replay = buildExplorerDay(s);
+    close(replay.daily.supplyCost, s.tariff.supply / 100);
+    expect(replay.playbackTotals).toHaveLength(49);
+    const planner = buildPlannerReplay(s);
+    expect(planner.steps).toHaveLength(48);
+    expect(planner.version).toBe(1);
+    expect(planner.stepMinutes).toBe(30);
+    expect(planner.steps[0].hour).toBe(7);
+  });
+
+  test('recommendations retain four goal categories and offer three distinct systems when available', () => {
+    const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000 };
+    const home: Home = { existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(1), tariff: tou() };
+    const result = optimise(home, prices, false, false);
+    const distinct = new Set(result.picks.map((p) => `${p.o.newPv}|${p.o.cap}|${p.o.inverter}`));
+    expect(result.picks.some((p) => p.keys.includes('overall'))).toBe(true);
+    expect(result.picks.some((p) => p.keys.includes('payback'))).toBe(true);
+    expect(result.picks.some((p) => p.keys.includes('independence'))).toBe(true);
+    expect(result.picks.some((p) => p.keys.includes('roi'))).toBe(true);
+    expect(distinct.size).toBeGreaterThanOrEqual(Math.min(3, result.profileEvaluations.length));
+    expect(result.profileEvaluations.length).toBeGreaterThanOrEqual(BATTERY_SIZES.length);
+  });
+});

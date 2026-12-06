@@ -1,6 +1,4 @@
 import { sunShare, ShapeKey, productionHours } from '../lib/sunShape';
-import { CALCULATOR_FEED_IN } from '../lib/sim';
-export { CALCULATOR_FEED_IN } from '../lib/sim';
 
 export const STEPS = 480; // 3-minute steps
 const FULL_STEPS = STEPS;
@@ -15,7 +13,6 @@ export const EXPORT_LIMIT = 5;
  */
 export const INVERTER_AC_KW = 10;
 export const BATT_EFF = 0.977; // round-trip efficiency (2.3% lost), applied when charging
-export const withCalculatorFeedIn = (t: Tariff): Tariff => ({ ...t, feedIn: CALCULATOR_FEED_IN, feedInTier: undefined });
 
 export type Period = 'peak' | 'shoulder' | 'offpeak';
 
@@ -267,7 +264,7 @@ export { runDay };
 export function simulate(s: Settings): Step[] {
   // warm up until the overnight battery level settles, so a bigger battery isn't credited/penalised by its starting charge
   let start = s.cap * 0.3;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 20; i++) {
     const day = runDay(s, start);
     const last = day[day.length - 1];
     const next = last.socOld + last.socSun + last.socGrid;
@@ -309,7 +306,7 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
       r.exportCredit += (first * t.feedIn + (e - first) * t.feedInTier.rate2) / 100;
     } else r.exportCredit += (e * t.feedIn) / 100;
     // "no solar" is today's arrangement: the home's own load bought from the grid, with the controlled load on its own tariff (added below)
-    r.noSolarCost += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour)) * DT, noSolar) / 100;
+    r.noSolarCost += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour, DT)) * DT, noSolar) / 100;
     r.byPeriod[periodAt(t, s.hour)] += (s.gridHome + s.chargeGrid) * DT;
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
   }
@@ -350,11 +347,12 @@ export function totalsSeries(steps: Step[], t: Tariff): Totals[] {
       const first = Math.max(0, Math.min(e, t.feedInTier.firstKwh - r.exportE + e));
       r.exportCredit += (first * t.feedIn + (e - first) * t.feedInTier.rate2) / 100;
     } else r.exportCredit += (e * t.feedIn) / 100;
-    noSolarEnergy += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour)) * dt, noSolar) / 100;
+    noSolarEnergy += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour, dt)) * dt, noSolar) / 100;
     r.byPeriod[periodAt(t, s.hour)] += (s.gridHome + s.chargeGrid) * dt;
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
-    r.supplyCost = (t.supply / 100) * (n / STEPS);
-    const clToday = clTariffDay(t) * (n / STEPS);
+    const elapsedDayFraction = steps.length > 0 ? n / steps.length : 0;
+    r.supplyCost = (t.supply / 100) * elapsedDayFraction;
+    const clToday = clTariffDay(t) * elapsedDayFraction;
     r.clCost = t.controlled?.timer ? 0 : clToday;
     r.noSolarCost = noSolarEnergy + r.supplyCost + clToday;
     snapshots.push(copy());
@@ -372,6 +370,7 @@ export type Milestone = { hour: number; label: string; tone: 'sun' | 'battery' |
  */
 export function milestones(steps: Step[], cap: number, t?: Tariff, season?: SeasonKey): Milestone[] {
   const m: Milestone[] = [];
+  const stepHours = steps.length ? 24 / steps.length : 0;
   const timerWindow = t?.controlled?.timer ? clWindow(t) : null;
   if (timerWindow) {
     m.push({ hour: timerWindow.from, label: 'Controlled load timer starts (hot water on solar)', tone: 'sun' });
@@ -393,16 +392,16 @@ export function milestones(steps: Step[], cap: number, t?: Tariff, season?: Seas
   if (cap > 0) {
     const full = steps.findIndex((s) => soc(s) >= cap * 0.995);
     m.push(full >= 0
-      ? { hour: steps[full].hour + DT, label: 'Battery reaches full charge', tone: 'battery' }
+      ? { hour: steps[full].hour + stepHours, label: 'Battery reaches full charge', tone: 'battery' }
       : { hour: -1, label: 'Battery never reaches full today', tone: 'battery' });
   }
-  if (lastIdx >= 0 && first >= 0) m.push({ hour: prod ? prod.end : steps[lastIdx].hour + DT, label: 'Solar production finishes', tone: 'sun' });
+  if (lastIdx >= 0 && first >= 0) m.push({ hour: prod ? prod.end : steps[lastIdx].hour + stepHours, label: 'Solar production finishes', tone: 'sun' });
   const startDis = steps.findIndex((s, i) => i > (first < 0 ? 0 : first) && s.battSun + s.battOld + s.battGrid > 0.05 && s.solarMade < s.load);
   if (startDis >= 0 && steps[startDis].hour > 12) m.push({ hour: steps[startDis].hour, label: 'Battery takes over the evening load', tone: 'battery' });
   if (cap > 0) {
     const empty = steps.findIndex((s, i) => i > 0 && soc(s) < 0.05 && soc(steps[i - 1]) >= 0.05);
     m.push(empty >= 0
-      ? { hour: steps[empty].hour + DT, label: 'Battery fully depleted — grid takes over', tone: 'night' }
+      ? { hour: steps[empty].hour + stepHours, label: 'Battery fully depleted — grid takes over', tone: 'night' }
       : null as unknown as Milestone);
     if (empty < 0) {
       // the reading just before the day restarts at 7am: the battery's lowest point of the night

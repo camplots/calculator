@@ -6,6 +6,22 @@ Current implementation update (2026-11-21): `optimise()` evaluates every eligibl
 
 The historical sections below are retained as an audit record; they are not a statement of current behavior.
 
+## Focused calculator review (2026-12-06)
+
+**Scope:** bill import/calibration → average-day profile → system recommendation ranking → result energy/cost breakdown. This review uses the supplied EnergyAustralia example values as a regression fixture; it does not claim to reproduce a customer's site-specific solar output or interval-meter data.
+
+| Finding | Resolution / status |
+|---|---|
+| The profile shaded tariff hours and showed the full household-use curve, but did not draw the bill-measured grid imports per bracket. A peak-heavy import mix could therefore be invisible in the profile. | The chart now overlays peak/shoulder/off-peak grid-purchase traces and prints each bracket's calibrated kWh/day. It also separates total household use from grid purchases. |
+| Existing solar energy and limits were not explained alongside that curve. | The profile now shows panel energy available, direct solar to home, solar sent to the battery, battery-to-home energy, exports, and curtailed/clipped energy. Per-step tests verify household balance and solar allocation. |
+| The 30-minute replay path used 480-step assumptions for time rotation, fixed charges, and controlled-load calculations. | `totalsSeries`, replay rotation/metadata, milestone step durations, and controlled-load cost accounting now use the actual step count and interval duration. |
+| Recommendation cards could collapse to one or two systems when category winners overlapped; ROI was calculated but not a displayed goal. | Results now represent best overall, fastest break-even, most energy independent, and best return on investment. Distinct high-return alternatives fill the list to at least three systems when three viable combinations exist. The same system is still shown once if it wins multiple goals, with its labels combined. |
+| Battery settling in the general day simulation stopped after four passes while the annual projection allowed twenty. | Both paths now allow the same twenty-pass convergence ceiling (and stop early when settled). |
+| Proposed-system exports previously replaced the bill's feed-in tariff with a fixed 3¢/kWh, and the best-overall category could override the calculated 10-year winner once a system reached 100% modeled self-sufficiency. | All bill, replay, report, and recommendation calculations now preserve the entered single- or two-stage feed-in tariff. Best overall is the actual highest 10-year net outcome among evaluated systems; high export rates can therefore affect rankings. The result breakdown displays the weighted export credit. |
+| Example-bill arithmetic and generated energy flows needed repeatable checks. | Regression tests confirm the supplied 526 kWh peak / 413 kWh off-peak values reproduce their daily charges, the calibrated daily bill total matches, the supplied two-stage feed-in is applied to system exports, all modeled energy is allocated, coarse replay works, and recommendations are distinct. **71 tests pass; production build passes.** |
+
+**Important model boundary:** the calculator reconstructs an estimated hourly household shape from bill-period bracket totals; a bill does not contain the home's actual minute-by-minute demand. Solar yield is a seasonal estimate. The selected feed-in rate is applied to all modeled exports, as requested; where an installer or retailer changes the export plan after system expansion, that change must be reflected in the tariff inputs.
+
 ---
 
 ## 1. Source and version

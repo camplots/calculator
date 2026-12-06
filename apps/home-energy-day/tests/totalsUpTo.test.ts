@@ -23,7 +23,7 @@
  *   Export credit:       2 kW for 24 h = 48 kWh x 5 c/kWh                         = $2.40
  */
 import { describe, expect, test } from 'bun:test';
-import { netCost, SEASONS, simulate, totalsUpTo, withCalculatorFeedIn } from '../src/server/sim';
+import { netCost, SEASONS, simulate, totalsUpTo } from '../src/server/sim';
 import type { Settings, Step, Tariff } from '../src/server/sim';
 import { annual, optimise, pvSizes } from '../src/server/optimise';
 import { BATTERY_SIZES, type Home, type Prices } from '../src/lib/types';
@@ -325,7 +325,7 @@ describe('the optimiser evaluates every eligible system on the exact profile at 
   test('profile metrics match a direct 3-minute run for the visitor-selected season', () => {
     const result = optimise(home, prices, false, false);
     const candidate = result.profileEvaluations[0];
-    const modelTariff = withCalculatorFeedIn(home.tariff);
+    const modelTariff = home.tariff;
     const direct = simulate({
       existingPv: home.existingPv, newPv: candidate.newPv, cap: candidate.cap, gridCharge: false,
       inverter: candidate.inverter, exportLimit: 5, threePhase: false,

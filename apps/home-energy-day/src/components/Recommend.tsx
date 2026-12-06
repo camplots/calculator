@@ -54,9 +54,11 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
  * Each recommendation type has its own soft pastel background.
  */
 function pickHeading(p: Rec) {
+  if (p.keys.includes('alternative')) return p.label;
   const names: string[] = [];
   if (p.keys.includes('independence')) names.push('Most Energy Independent');
   if (p.keys.includes('payback')) names.push('Fastest Break Even');
+  if (p.keys.includes('roi')) names.push('Best Return on Investment');
   if (p.keys.includes('overall')) names.push('Recommended System');
   return names.join(' & ');
 }
@@ -80,10 +82,10 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   return (
     <div className="w-full min-w-0 space-y-2.5">
       {picks.map((p: Rec) => {
-        const key = p.keys.join('-');
+        const o = p.o;
+        const key = `${p.keys.join('-')}-${o.newPv}-${o.cap}-${o.inverter}`;
         const tone = pickTone(p);
         const isOpen = open === key;
-        const o = p.o;
         return (
           <div key={key}>
             {isOpen ? (
