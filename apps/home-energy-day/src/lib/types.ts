@@ -16,6 +16,11 @@ export type ProfileDayResult = {
 export type CandidateProfileEvaluation = {
   newPv: number; cap: number; inverter: number; year1: ProfileDayResult; year10: ProfileDayResult;
 };
+export type EvaluatedSystem = {
+  option: Option;
+  year1Profile: ProfileDayResult;
+  year10Profile: ProfileDayResult;
+};
 
 export type Year = {
   cost: number; selfPct: number; gridChargeKwh: number; gridChargeCost: number;
@@ -32,6 +37,8 @@ export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string
 export type GoalKey = 'independence' | 'payback' | 'roi' | 'overall';
 export type Recommendation = {
   best: Option; baseline: Year; picks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option>;
+  /** Every eligible system plus the year-one/year-ten exact-season profile outputs used by the calculator. */
+  evaluatedSystems: EvaluatedSystem[];
   /** Every eligible candidate evaluated on the visitor's exact calibrated season profile at 3-minute resolution. */
   profileEvaluations: CandidateProfileEvaluation[];
 };

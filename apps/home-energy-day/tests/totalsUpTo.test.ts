@@ -318,6 +318,13 @@ describe('the optimiser evaluates every eligible system on the exact profile at 
 
     expect(expectedCandidateCount).toBeGreaterThan(250);
     expect(result.profileEvaluations).toHaveLength(expectedCandidateCount);
+    expect(result.evaluatedSystems).toHaveLength(expectedCandidateCount + 1); // includes the current-system baseline
+    expect(result.evaluatedSystems.filter(({ option }) => !option.isNoUpgrade)).toHaveLength(expectedCandidateCount);
+    expect(result.evaluatedSystems[0].option.isNoUpgrade).toBe(true);
+    for (const candidate of result.evaluatedSystems) {
+      expect(candidate.year1Profile.stepCount).toBe(480);
+      expect(candidate.year10Profile.stepCount).toBe(480);
+    }
     for (const candidate of result.profileEvaluations) {
       expect(candidate.year1.stepCount).toBe(480);
       expect(candidate.year10.stepCount).toBe(480);

@@ -1,5 +1,5 @@
 import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
-import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
+import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, EvaluatedSystem, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
@@ -206,6 +206,14 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // four-season model, then carry that same resolution through the 10-year projection.
   const all: Option[] = [];
   const profileEvaluations: CandidateProfileEvaluation[] = [];
+  const evaluatedSystems: EvaluatedSystem[] = [];
+  const noUpgrade = { ...project(h, prices, bl, base, bl.y1, 0, true), isNoUpgrade: true };
+  const baseProfile = { ...base, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
+  evaluatedSystems.push({
+    option: noUpgrade,
+    year1Profile: profileDayResult(baseProfile),
+    year10Profile: profileDayResult(year10(h, prices, baseProfile, 1)),
+  });
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
     for (const newPv of cap > 0 ? pvWithBatt : pvNoBatt) {
@@ -214,19 +222,18 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       if (exporting && newPv > 0 && cap === 0) continue;
       const s: Settings = { ...base, newPv, cap, inverter, gridCharge };
       const r1 = annual(s, true);
-      all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), true));
+      const option = project(h, prices, bl, s, r1, costOf(h, prices, s), true);
+      all.push(option);
       const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
       const profileBase: Settings = { ...s, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
-      profileEvaluations.push({
-        newPv, cap, inverter,
-        year1: profileDayResult(profileBase),
-        year10: profileDayResult(year10(h, prices, profileBase, batteryHealth(cyclesYr, 9))),
-      });
+      const year1Profile = profileDayResult(profileBase);
+      const year10Profile = profileDayResult(year10(h, prices, profileBase, batteryHealth(cyclesYr, 9)));
+      profileEvaluations.push({ newPv, cap, inverter, year1: year1Profile, year10: year10Profile });
+      evaluatedSystems.push({ option, year1Profile, year10Profile });
     }
   }
   /** Every eligible equipment combination is scored at 3-minute resolution; keep the current system as a real zero-cost candidate. */
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
-  const noUpgrade = { ...project(h, prices, bl, base, bl.y1, 0, true), isNoUpgrade: true };
   const profitable = all.filter((o) => o.tenYear > 0);
   const roi = profitable.length ? winner(profitable, byRoi) : noUpgrade;
   // A system that cannot recover its cost within the modelled horizon is not called a break-even recommendation.
@@ -263,7 +270,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
     });
   }
-  return { best, baseline: bl.y1, picks, roiTop3, night, profileEvaluations, goals: { independence, payback: fastest, roi, overall: best } };
+  return { best, baseline: bl.y1, picks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */
