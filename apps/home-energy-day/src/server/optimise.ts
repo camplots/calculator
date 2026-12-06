@@ -180,21 +180,12 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 }
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
-// Ignore floating-point representation noise in scores, then impose a complete, stable order on distinct systems.
-const compareScores = (a: number, b: number) => {
-  const delta = a - b;
-  const precisionNoise = Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)) * 4;
-  return Math.abs(delta) <= precisionNoise ? 0 : delta;
-};
-export const compareRecommendationTieBreak = (a: Option, b: Option) =>
-  a.upfront - b.upfront || a.cap - b.cap || a.newPv - b.newPv || a.inverter - b.inverter || Number(a.gridCharge) - Number(b.gridCharge);
-
-const compareBestFirst = (scoreDelta: (a: Option, b: Option) => number) => (a: Option, b: Option) =>
-  scoreDelta(a, b) || compareRecommendationTieBreak(a, b);
-const byRoi = compareBestFirst((a, b) => compareScores(b.roi, a.roi));
-const byPayback = compareBestFirst((a, b) => compareScores(a.payback, b.payback));
-const byIndependence = compareBestFirst((a, b) => compareScores(b.selfPct, a.selfPct));
-const byOverall = compareBestFirst((a, b) => compareScores(b.tenYear, a.tenYear));
+// Each category ranks only by its own declared objective. Exact score matches remain equal;
+// the stable sort preserves candidate-generation order rather than applying secondary preferences.
+const byRoi = (a: Option, b: Option) => b.roi - a.roi;
+const byPayback = (a: Option, b: Option) => a.payback - b.payback;
+const byIndependence = (a: Option, b: Option) => b.selfPct - a.selfPct;
+const byOverall = (a: Option, b: Option) => b.tenYear - a.tenYear;
 const winner = (pool: Option[], better: (a: Option, b: Option) => number) => [...pool].sort(better)[0];
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
@@ -248,7 +239,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
     { key: 'overall', label: best.upfront === 0 ? 'Keep your current system' : 'Best overall', blurb: best.upfront === 0 ? 'None of the tested upgrades lowers projected household costs over the next 10 years after its upfront cost.' : 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
     { key: 'payback', label: fastest.upfront === 0 ? 'No upgrade breaks even in 10 years' : 'Fastest break even', blurb: fastest.upfront === 0 ? 'No tested upgrade recovers its upfront cost within the 10-year projection.' : 'The shortest time to recover the system cost within the 10-year projection.', o: fastest },
-    { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the lowest self-powered share across four seasons and the 10-year projection; lowest upfront cost breaks a tie.', o: independence },
+    { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the lowest self-powered share across four seasons and the 10-year projection.', o: independence },
     { key: 'roi', label: roi.upfront === 0 ? 'No profitable upgrade in 10 years' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No tested upgrade produces a positive net return over 10 years.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
   ];
   // Keep a system once when it wins multiple goals, while showing all the reasons it stands out.

@@ -138,20 +138,4 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.goals?.roi?.upfront).toBe(0);
   });
 
-  test('exactly tied candidates still receive one deterministic recommendation order', () => {
-    const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000, solarPerKw: 0, battPerKwh: 0 };
-    const home: Home = {
-      existingPv: 0, loadScale: Array(24).fill(0),
-      tariff: tou({ feedIn: 0, supply: 0, flat: 0, peak: 0, shoulder: 0, offpeak: 0 }),
-    };
-    const result = optimise(home, prices, false, false);
-    expect(result.best.upfront).toBe(0);
-    expect(result.best.newPv).toBe(0);
-    expect(result.best.cap).toBe(0);
-    expect(result.roiTop3.map((o) => `${o.cap}|${o.newPv}`)).toEqual(['9.6|5', '9.6|10', '9.6|15']);
-    expect(result.goals?.overall).toEqual(result.best);
-    expect(result.goals?.payback?.upfront).toBe(0);
-    expect(result.goals?.independence?.cap).toBe(BATTERY_SIZES[0]);
-    expect(result.goals?.roi?.upfront).toBe(0);
-  });
 });
