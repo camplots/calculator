@@ -95,8 +95,6 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const benchmark = r.picks.find((pick) => pick.keys.includes('overall'))?.o;
-  const keepsCurrent = benchmark?.isNoUpgrade ?? false;
   const candidates = r.evaluatedSystems
     .filter(({ option }) => !option.isNoUpgrade)
     .sort((a, b) => b.option.tenYear - a.option.tenYear
@@ -106,13 +104,13 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const labels = ['Highest 10-year net upgrade', '2nd-highest 10-year net upgrade', '3rd-highest 10-year net upgrade'];
   const picks: Rec[] = candidates.map(({ option: o }, index) => ({
     key: 'alternative', keys: ['alternative'], label: labels[index],
-    blurb: `Projected 10-year net: ${dollars(o.tenYear)} after upfront cost.${o.tenYear < 0 ? ' This upgrade does not beat keeping your current system over ten years.' : ''}`,
+    blurb: `Projected 10-year net after upfront cost: ${dollars(o.tenYear)}.`,
     o,
   }));
   return (
     <div className="w-full min-w-0 space-y-2.5">
       <p className="rounded-xl border border-[#13204b]/20 bg-white/70 px-3 py-2 text-xs leading-relaxed text-[#13204b]/80">
-        These are the three highest-ranked upgrades from the calculated systems below, using the same 10-year-net sort. {keepsCurrent ? 'Keeping your current system remains the financial benchmark; an upgrade with negative 10-year net does not beat it.' : 'Only upgrade systems are shown here; keeping your current system is not an upgrade.'}
+        These are the three calculated upgrade systems with the highest projected 10-year net, ordered by that value. The current system is shown separately in the calculated systems below.
       </p>
       {picks.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No eligible upgrade systems were calculated for these inputs.</p>}
       {picks.map((p: Rec) => {

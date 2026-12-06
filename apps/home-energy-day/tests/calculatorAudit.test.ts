@@ -213,6 +213,10 @@ describe('resolution-safe replay and recommendation coverage', () => {
     const result = optimise(home, prices, false, false);
     expect(result.best.upfront).toBe(0);
     expect(result.best.tenYear).toBe(0);
+    const currentSystem = result.evaluatedSystems.find(({ option }) => option.isNoUpgrade)?.option;
+    expect(currentSystem).toBeDefined();
+    expect(currentSystem?.upfront).toBe(0);
+    expect(currentSystem?.tenYear).toBe(0);
     expect(result.goals?.overall?.upfront).toBe(0);
     expect(result.goals?.payback?.upfront).toBe(0);
     expect(result.goals?.roi?.upfront).toBe(0);
