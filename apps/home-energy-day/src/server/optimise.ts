@@ -179,12 +179,22 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 }
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
-// Ignore only floating-point representation noise; business rankings use their stated score, then upfront cost for a true tie.
+// Ignore floating-point representation noise in scores, then impose a complete, stable order on distinct systems.
 const compareScores = (a: number, b: number) => {
   const delta = a - b;
   const precisionNoise = Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b)) * 4;
   return Math.abs(delta) <= precisionNoise ? 0 : delta;
 };
+export const compareRecommendationTieBreak = (a: Option, b: Option) =>
+  a.upfront - b.upfront || a.cap - b.cap || a.newPv - b.newPv || a.inverter - b.inverter || Number(a.gridCharge) - Number(b.gridCharge);
+
+const compareBestFirst = (scoreDelta: (a: Option, b: Option) => number) => (a: Option, b: Option) =>
+  scoreDelta(a, b) || compareRecommendationTieBreak(a, b);
+const byRoi = compareBestFirst((a, b) => compareScores(b.roi, a.roi));
+const byPayback = compareBestFirst((a, b) => compareScores(a.payback, b.payback));
+const byIndependence = compareBestFirst((a, b) => compareScores(b.selfPct, a.selfPct));
+const byOverall = compareBestFirst((a, b) => compareScores(b.tenYear, a.tenYear));
+const winner = (pool: Option[], better: (a: Option, b: Option) => number) => [...pool].sort(better)[0];
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
@@ -223,20 +233,18 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     }
   }
   /** Choose the winner from the complete set; no coarse-resolution shortlist. */
-  const winner = (pool: Option[], better: (a: Option, b: Option) => number) => [...pool].sort(better)[0];
-  const byRoi = (x: Option, y: Option) => compareScores(y.roi, x.roi) || x.upfront - y.upfront;
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
   const roi = roiTop3[0];
   // 2. Fastest break even: the shortest time to pay itself off.
   const paying = all.filter((o) => o.yearlySaving > 0);
-  const fastest = paying.length ? winner(paying, (x, y) => x.payback - y.payback || x.upfront - y.upfront) : roi;
+  const fastest = paying.length ? winner(paying, byPayback) : roi;
   // 3. Most energy independent: covers the most of the home's own use across all four seasonal profiles.
-  const independence = winner(all, (x, y) => compareScores(y.selfPct, x.selfPct) || x.upfront - y.upfront);
+  const independence = winner(all, byIndependence);
 
   // 4. Best overall: minimum projected household spend over ten years, including system outlay.
   // The no-upgrade household bill total is the same for every candidate, so this equals maximizing
   // accumulated bill savings minus upfront cost (`tenYear`) across every evaluated system.
-  const best = winner(all, (x, y) => compareScores(y.tenYear, x.tenYear) || x.upfront - y.upfront);
+  const best = winner(all, byOverall);
 
   // The categories are ranked independently from every fully evaluated candidate.
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
