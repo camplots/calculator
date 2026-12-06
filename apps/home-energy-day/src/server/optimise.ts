@@ -257,22 +257,20 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       evaluatedSystems.push({ option, year1Profile, year10Profile, year1AnnualProfile, year10AnnualProfile });
     }
   }
-  /** Every eligible equipment combination is scored at 3-minute resolution; keep the current system as a real zero-cost candidate. */
+  /** Every category ranks all tested equipment combinations, even when none clears a profitability or payback threshold. */
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
-  const profitable = all.filter((o) => o.tenYear > 0);
-  const roi = profitable.length ? winner(profitable, byRoi) : noUpgrade;
-  // A system that cannot recover its cost within the modelled horizon is not called a break-even recommendation.
-  const paying = profitable.filter((o) => o.payback < 10);
-  const fastest = paying.length ? winner(paying, byPayback) : noUpgrade;
-  const independence = winner(all, byIndependence);
-  // Include no change in the same objective: an upgrade that costs more than it saves must lose to the $0 baseline.
+  const roi = all.length ? winner(all, byRoi) : noUpgrade;
+  const fastest = all.length ? winner(all, byPayback) : noUpgrade;
+  const independence = all.length ? winner(all, byIndependence) : noUpgrade;
+  const bestCombo = all.length ? winner(all, byOverall) : noUpgrade;
+  // Keep the no-change choice for the actual lowest-cost outcome, while recommendation categories rank upgrade combos.
   const best = winner([...all, noUpgrade], byOverall);
 
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
-    { key: 'overall', label: best.upfront === 0 ? 'No upgrade improves 10-year costs' : 'Best overall', blurb: best.upfront === 0 ? 'None of the tested upgrades lowers projected household costs over the next 10 years after its upfront cost.' : 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
-    { key: 'payback', label: fastest.upfront === 0 ? 'No upgrade breaks even in 10 years' : 'Fastest break even', blurb: fastest.upfront === 0 ? 'No tested upgrade recovers its upfront cost within the 10-year projection.' : 'The shortest time to recover the system cost within the 10-year projection.', o: fastest },
+    { key: 'overall', label: bestCombo.upfront === 0 ? 'No upgrade systems available' : bestCombo.tenYear <= 0 ? 'Best available upgrade (higher 10-year cost)' : 'Best overall', blurb: bestCombo.upfront === 0 ? 'No eligible upgrade combinations were available for these inputs.' : bestCombo.tenYear <= 0 ? `This is the tested upgrade with the lowest 10-year cost. Keeping your current system is still estimated to cost $${Math.round(-bestCombo.tenYear).toLocaleString()} less over 10 years.` : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.', o: bestCombo },
+    { key: 'payback', label: fastest.upfront === 0 ? 'No upgrade systems available' : fastest.payback >= 10 ? 'Shortest payback (over 10 years)' : 'Fastest break even', blurb: fastest.upfront === 0 ? 'No eligible upgrade combinations were available for these inputs.' : fastest.payback >= 10 ? `This tested upgrade has the shortest estimated payback, at ${fastest.payback.toFixed(1)} years; it does not recover its upfront cost within the 10-year projection.` : 'The tested upgrade with the shortest time to recover its upfront cost.', o: fastest },
     { key: 'independence', label: 'Most solar-supplied use', blurb: 'Ranks by the lower of the Year 1 and Year 10 annual-average solar-supplied shares; unknown battery carry-in is not credited.', o: independence },
-    { key: 'roi', label: roi.upfront === 0 ? 'No profitable upgrade in 10 years' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No tested upgrade produces a positive net return over 10 years.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
+    { key: 'roi', label: roi.upfront === 0 ? 'No upgrade systems available' : roi.tenYear <= 0 ? 'Best available return (negative over 10 years)' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No eligible upgrade combinations were available for these inputs.' : roi.tenYear <= 0 ? 'The tested upgrade with the strongest return, although its projected 10-year savings do not recover the upfront cost.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
   ];
   // Keep an independent, exact result for each goal before deduplicating systems for other consumers.
   const goalPicks: Pick[] = raw.map((p) => ({ ...p, keys: [p.key] }));
@@ -288,7 +286,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // If several goals select the same one or two systems, include distinct high-return alternatives as well.
   let alternative = 0;
   while (picks.length < Math.min(3, all.length)) {
-    const next = [...profitable].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
+    const next = [...all].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
     if (!next) break;
     alternative++;
     picks.push({
@@ -297,7 +295,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
     });
   }
-  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };
+  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: bestCombo } };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */

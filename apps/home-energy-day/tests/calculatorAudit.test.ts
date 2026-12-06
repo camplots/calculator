@@ -217,15 +217,19 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(currentSystem).toBeDefined();
     expect(currentSystem?.upfront).toBe(0);
     expect(currentSystem?.tenYear).toBe(0);
-    expect(result.goals?.overall?.upfront).toBe(0);
-    expect(result.goals?.payback?.upfront).toBe(0);
-    expect(result.goals?.roi?.upfront).toBe(0);
-    expect(result.goalPicks.find((item) => item.key === 'overall')?.label).toBe('No upgrade improves 10-year costs');
-    expect(result.goalPicks.find((item) => item.key === 'roi')?.label).toBe('No profitable upgrade in 10 years');
-    expect(result.goalPicks.find((item) => item.key === 'independence')?.o.isNoUpgrade).not.toBe(true);
+    expect(result.best.upfront).toBe(0);
+    expect(result.best.tenYear).toBe(0);
+    expect(result.goalPicks.find((item) => item.key === 'overall')?.label).toBe('Best available upgrade (higher 10-year cost)');
+    expect(result.goalPicks.find((item) => item.key === 'roi')?.label).toBe('Best available return (negative over 10 years)');
+    expect(result.goalPicks.find((item) => item.key === 'payback')?.label).toBe('Shortest payback (over 10 years)');
+    const candidates = result.evaluatedSystems.map(({ option }) => option).filter((option) => !option.isNoUpgrade);
+    const bestBy = (key: 'overall' | 'payback' | 'roi') => result.goalPicks.find((item) => item.key === key)?.o;
+    expect(bestBy('overall')?.tenYear).toBe(Math.max(...candidates.map((option) => option.tenYear)));
+    expect(bestBy('roi')?.roi).toBe(Math.max(...candidates.map((option) => option.roi)));
+    expect(bestBy('payback')?.payback).toBe(Math.min(...candidates.map((option) => option.payback)));
     for (const key of ['overall', 'payback', 'roi'] as const) {
       const pick = result.goalPicks.find((item) => item.key === key);
-      expect(pick?.o.isNoUpgrade).toBe(true);
+      expect(pick?.o.isNoUpgrade).not.toBe(true);
       expect(pick?.o).toBe(result.goals?.[key]);
     }
   });
