@@ -43,7 +43,11 @@ export function annual(s: Settings, seasonal = true): Year {
   const modelTariff = s.tariff;
   const modelSettings = s;
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
-  const days: { sun: number; key?: (typeof SEASONS)[number]['key'] }[] = seasonal ? SEASONS : [{ sun: SUN_HOURS }];
+  const anchorSun = s.season ? SEASONS.find((x) => x.key === s.season)!.sun : SUN_HOURS;
+  const solarMultiplier = s.sunHours === undefined ? 1 : s.sunHours / anchorSun;
+  const days: { sun: number; key?: (typeof SEASONS)[number]['key'] }[] = seasonal
+    ? SEASONS.map((x) => ({ key: x.key, sun: x.sun * solarMultiplier }))
+    : [{ sun: (s.sunHours ?? SUN_HOURS) }];
   const w = 1 / days.length;
   for (const season of days) {
     const day = { ...modelSettings, sunHours: season.sun, season: season.key };
@@ -74,7 +78,7 @@ export function annual(s: Settings, seasonal = true): Year {
 type Baselines = { y1: Year; y10: Year };
 
 const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
-  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, tariff });
+  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
 
 /** Year-10 household: usage has grown, panels have worn, and batteries have faded. */
 function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Settings {
@@ -82,7 +86,7 @@ function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Set
   const wear = Math.pow(PANEL_WEAR, 9);
   const newCap = Math.max(0, s.cap - h.existingBatt);
   return {
-    ...s, loadScale: h.loadScale.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
+    ...s, loadScale: h.loadScale.map((x) => x * g), loadProfileKw: h.loadProfileKw?.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
     cap: Math.min(s.cap, h.existingBatt) * OLD_BATT_HEALTH + newCap * newCapHealth,
   };
 }
@@ -145,7 +149,7 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   return {
     ...r1, newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase, panelKw: panelKw(prices), upfront,
     selfPct: Math.min(r1.selfPct, r10.selfPct), yearlySaving: s1, saving10: s10, cost10: r10.cost, years, tenYear, payback: paybackFrom(years, upfront),
-    roi: upfront > 0 ? (accumulatedSavings10 / upfront) * 100 : 0, cyclesYr, health10,
+    roi: upfront > 0 ? (tenYear / upfront) * 100 : 0, cyclesYr, health10,
   };
 }
 
@@ -232,26 +236,23 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       });
     }
   }
-  /** Choose the winner from the complete set; no coarse-resolution shortlist. */
+  /** Every eligible equipment combination is scored at 3-minute resolution; keep the current system as a real zero-cost candidate. */
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
-  const roi = roiTop3[0];
-  // 2. Fastest break even: the shortest time to pay itself off.
-  const paying = all.filter((o) => o.yearlySaving > 0);
-  const fastest = paying.length ? winner(paying, byPayback) : roi;
-  // 3. Most energy independent: covers the most of the home's own use across all four seasonal profiles.
+  const noUpgrade = { ...project(h, prices, bl, base, bl.y1, 0, true), isNoUpgrade: true };
+  const profitable = all.filter((o) => o.tenYear > 0);
+  const roi = profitable.length ? winner(profitable, byRoi) : noUpgrade;
+  // A system that cannot recover its cost within the modelled horizon is not called a break-even recommendation.
+  const paying = profitable.filter((o) => o.payback < 10);
+  const fastest = paying.length ? winner(paying, byPayback) : noUpgrade;
   const independence = winner(all, byIndependence);
+  // Include no change in the same objective: an upgrade that costs more than it saves must lose to the $0 baseline.
+  const best = winner([...all, noUpgrade], byOverall);
 
-  // 4. Best overall: minimum projected household spend over ten years, including system outlay.
-  // The no-upgrade household bill total is the same for every candidate, so this equals maximizing
-  // accumulated bill savings minus upfront cost (`tenYear`) across every evaluated system.
-  const best = winner(all, byOverall);
-
-  // The categories are ranked independently from every fully evaluated candidate.
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
-    { key: 'overall', label: 'Best overall', blurb: 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
-    { key: 'payback', label: 'Fastest break even', blurb: 'Pays itself off in the shortest time.', o: fastest },
+    { key: 'overall', label: best.upfront === 0 ? 'Keep your current system' : 'Best overall', blurb: best.upfront === 0 ? 'None of the tested upgrades lowers projected household costs over the next 10 years after its upfront cost.' : 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
+    { key: 'payback', label: fastest.upfront === 0 ? 'No upgrade breaks even in 10 years' : 'Fastest break even', blurb: fastest.upfront === 0 ? 'No tested upgrade recovers its upfront cost within the 10-year projection.' : 'The shortest time to recover the system cost within the 10-year projection.', o: fastest },
     { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the lowest self-powered share across four seasons and the 10-year projection; lowest upfront cost breaks a tie.', o: independence },
-    { key: 'roi', label: 'Best return on investment', blurb: 'The highest 10-year return on the upfront system cost.', o: roi },
+    { key: 'roi', label: roi.upfront === 0 ? 'No profitable upgrade in 10 years' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No tested upgrade produces a positive net return over 10 years.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
   ];
   // Keep a system once when it wins multiple goals, while showing all the reasons it stands out.
   const picks: Pick[] = [];
@@ -265,7 +266,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // If several goals select the same one or two systems, include distinct high-return alternatives as well.
   let alternative = 0;
   while (picks.length < Math.min(3, all.length)) {
-    const next = [...all].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
+    const next = [...profitable].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
     if (!next) break;
     alternative++;
     picks.push({
@@ -288,7 +289,7 @@ export function profileSystems(h: Home, r: ReturnType<typeof optimise>, threePha
       ...baseSettings(h, h.tariff, o.threePhase ?? threePhase),
       newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: o.gridCharge,
       exportLimit: o.exportLimit ?? (threePhase ? 15 : 5), threePhase: o.threePhase ?? threePhase,
-      loadScale: h.loadScale, sunHours: h.sunHours ?? SUN_HOURS, season: h.season,
+      loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours ?? SUN_HOURS, season: h.season,
       tariff: h.tariff,
     });
     return {

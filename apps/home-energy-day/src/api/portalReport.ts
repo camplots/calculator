@@ -72,7 +72,7 @@ export default createEndpoint({
     const calib = calibrate(bill);
     const r = saved.data.rec;
     const today = r.tariff as Tariff;
-    const home: Home = { existingPv: r.existingPv, existingBatt: saved.data.home.existingBatt, loadScale: calib.loadScale, tariff: today };
+    const home: Home = { existingPv: r.existingPv, existingBatt: saved.data.home.existingBatt, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: today };
     const tp = r.threePhase === true;
     const exportLimit = r.exportLimit ?? (tp ? 15 : 5);
     const base0: Prices = { ...DEFAULT_PRICES, ...(saved.data.prices ?? {}) };
@@ -85,7 +85,7 @@ export default createEndpoint({
       const cap = home.existingBatt + newKwh;
       return {
         existingPv: r.existingPv, newPv, cap, inverter: inverterFor(cap, tp), gridCharge: t !== today && cap > 0, exportLimit, threePhase: tp,
-        loadScale: calib.loadScale, sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: t,
+        loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: t,
       };
     };
     const cfg = (s: Settings) => ({ newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase });

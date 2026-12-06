@@ -20,7 +20,7 @@ const profileSchema = z.object({
   exportToGridKwh: n, // kWh/day
 });
 
-type Saved = { bill?: Bill; home?: { existingPv: number; loadScale: number[]; tariff: Tariff }; rec?: { existingPv: number; tariff: Tariff }; cur?: { existingPv: number; tariff: Tariff } };
+type Saved = { bill?: Bill; home?: { existingPv: number; loadScale: number[]; loadProfileKw?: number[]; sunHours?: number; season?: Bill['season']; tariff: Tariff }; rec?: { existingPv: number; tariff: Tariff }; cur?: { existingPv: number; tariff: Tariff } };
 
 // the Portal keeps rates in $/kWh and the supply charge in $/day; a figure typed in cents by mistake is taken as cents
 const cents = (dollars: number, centsAbove: number) => Math.round((dollars > centsAbove ? dollars : dollars * 100) * 100) / 100;
@@ -77,7 +77,7 @@ export default createEndpoint({
     const next = {
       ...saved,
       bill,
-      home: { ...saved.home, existingPv, loadScale: calib.loadScale.map((x) => Math.round(x * 10000) / 10000), tariff: follow(saved.home.tariff) },
+      home: { ...saved.home, existingPv, loadScale: calib.loadScale.map((x) => Math.round(x * 10000) / 10000), loadProfileKw: calib.loadProfileKw.map((x) => Math.round(x * 10000) / 10000), sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: follow(saved.home.tariff) },
       rec: { ...saved.rec, existingPv, tariff: follow(saved.rec.tariff) },
       ...(saved.cur ? { cur: { ...saved.cur, existingPv, tariff: follow(saved.cur.tariff) } } : {}),
     };

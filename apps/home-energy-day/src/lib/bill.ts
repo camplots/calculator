@@ -201,12 +201,15 @@ export function billErrors(b: Bill): string[] {
 }
 
 export type Calibration = {
-  loadScale: number[]; steps: Step[]; totals: Totals; settings: Settings;
-  target: Record<UseKey, number>; model: Record<UseKey, number>; // kWh/day bought
-  /** Brackets (or 'exports') that a smooth profile couldn't match, so the fit had to get peaky to honour the bill figures. */
-  stretched: string[];
-  /** Brackets (or 'exports') still off after that — only when the figures are physically impossible (e.g. exports above what the panels make). */
-  unmatched: string[];
+  /** 24 hourly scale values retained for older saved plans and integrations. */
+  loadScale: number[];
+  /** The calibrated household demand, sampled as average kW in each of 480 three-minute intervals. */
+  loadProfileKw: number[];
+  steps: Step[]; totals: Totals; settings: Settings;
+  target: Record<UseKey, number>; model: Record<UseKey, number>; // grid imports in kWh/day by bill bracket
+  exportTarget: number; exportModel: number; // kWh/day; exports are checked against the seasonal solar model, not forced by distorting household use
+  unmatched: string[]; // bill import brackets or export totals the bounded profile could not reproduce
+  modelNotes: string[]; // limits that cannot be resolved from a bill-period total
 };
 
 /** Rough daily output of the existing solar in the bill's season. */

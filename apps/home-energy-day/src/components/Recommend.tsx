@@ -36,13 +36,13 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
         <div className="min-w-0">
           <p className={cn('mx-auto mb-2 inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', pickBadgeTone(title))}>{title}</p>
           <p className="font-serif text-base sm:text-lg font-bold leading-snug">
-            {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'} · {fmtKw(o.cap)} kWh battery{o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}
+            {o.isNoUpgrade ? 'Keep your current system' : `${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'} · ${fmtKw(o.cap)} kWh battery${o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}`}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             {o.newPv > 0 ? `${panels} × ${Math.round(o.panelKw * 1000)} W panels. ` : ''}{blurb}
           </p>
         </div>
-        <Button size="default" variant="default" className="btn-go h-12 w-full sm:w-auto shrink-0 px-6 text-base font-extrabold hover:brightness-105" onClick={onPick}>Explore <ArrowRight className="ml-1 h-5 w-5" /></Button>
+        <Button size="default" variant="default" className="btn-go h-12 w-full sm:w-auto shrink-0 px-6 text-base font-extrabold hover:brightness-105" onClick={onPick}>{o.isNoUpgrade ? 'Explore current system' : 'Explore'} <ArrowRight className="ml-1 h-5 w-5" /></Button>
       </div>
       <Metrics o={o} baseCost={baseCost} />
     </div>
@@ -55,6 +55,7 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
  */
 function pickHeading(p: Rec) {
   if (p.keys.includes('alternative')) return p.label;
+  if (p.o.isNoUpgrade) return 'Keep current system';
   const names: string[] = [];
   if (p.keys.includes('independence')) names.push('Most Energy Independent');
   if (p.keys.includes('payback')) names.push('Fastest Break Even');
@@ -103,7 +104,7 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
                     <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug">
-                    {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
+                    {o.isNoUpgrade ? 'Keep your current system' : `${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}${o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}`}
                   </p>
                   <p className="text-xs tnum mt-0.5"><b>{dollars(o.upfront)}</b> upfront · saves <b>{dollars(o.yearlySaving)}</b>/yr · payback <b>{yrs(o.payback)}</b></p>
                 </div>

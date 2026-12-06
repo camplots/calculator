@@ -17,6 +17,7 @@ const settings = z.object({
   existingPv: z.number().finite().min(0).max(30), newPv: z.number().finite().min(0).max(30),
   cap: z.number().finite().min(0).max(100), gridCharge: z.boolean(), inverter: z.number().finite().min(0).max(100),
   loadScale: z.array(z.number().finite().min(0).max(100)).length(24).optional(),
+  loadProfileKw: z.array(z.number().finite().min(0).max(200)).length(480).optional(),
   sunHours: z.number().finite().min(0).max(24).optional(),
   season: z.enum(['summer', 'autumn', 'winter', 'spring']).optional(), tariff,
   exportLimit: z.number().finite().min(0).max(100).optional(), threePhase: z.boolean().optional(), coarse: z.boolean().optional(),

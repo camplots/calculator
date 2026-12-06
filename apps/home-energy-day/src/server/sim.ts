@@ -110,7 +110,8 @@ export type Settings = {
   cap: number;
   gridCharge: boolean;
   inverter: number; // kW, battery charge/discharge rate
-  loadScale?: number[]; // 24 hourly multipliers calibrated from the bill
+  loadScale?: number[]; // legacy 24 hourly multipliers
+  loadProfileKw?: number[]; // calibrated power demand at each three-minute sample (480 values)
   sunHours?: number; // kWh per kW for the simulated day
   season?: SeasonKey; // which season's day shape to use (when the solar arrives); omitted = an average day of the year
   tariff: Tariff;
@@ -196,7 +197,14 @@ export function scaleAt(sc: number[] | undefined, h: number) {
   const b = sc[(((i0 + 1) % 24) + 24) % 24];
   return a + (b - a) * f;
 }
-const loadFor = (s: Settings, h: number) => loadAt(h) * scaleAt(s.loadScale, h);
+const loadFor = (s: Settings, h: number) => {
+  if (!s.loadProfileKw?.length) return loadAt(h) * scaleAt(s.loadScale, h);
+  const x = (h / 24) * s.loadProfileKw.length - 0.5;
+  const lo = Math.floor(x), f = x - lo;
+  const a = s.loadProfileKw[((lo % s.loadProfileKw.length) + s.loadProfileKw.length) % s.loadProfileKw.length];
+  const b = s.loadProfileKw[(((lo + 1) % s.loadProfileKw.length) + s.loadProfileKw.length) % s.loadProfileKw.length];
+  return a + (b - a) * f;
+};
 
 function runDay(s: Settings, startOld: number) {
   const STEPS = s.coarse ? 48 : FULL_STEPS;

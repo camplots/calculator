@@ -80,7 +80,7 @@ export default function App() {
     return () => { live = false; };
   }, [settledBill]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
-  const home = useMemo(() => calib && { existingPv: solid.existingPv, existingBatt: solid.existingBatt, loadScale: calib.loadScale, tariff: tariffOf(solid, clTimer), sunHours: calib.settings.sunHours, season: calib.settings.season }, [calib, solid, clTimer]);
+  const home = useMemo(() => calib && { existingPv: solid.existingPv, existingBatt: solid.existingBatt, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, tariff: tariffOf(solid, clTimer), sunHours: calib.settings.sunHours, season: calib.settings.season }, [calib, solid, clTimer]);
   useEffect(() => {
     if (!home) return;
     let live = true;
@@ -110,7 +110,7 @@ export default function App() {
     return () => cancelAnimationFrame(id);
   }, [stage]);
   // a system as the day explorer and the report want it: on the visitor's own plan, battery filled from their own panels
-  const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: solid.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
+  const settingsFor = (o: Option, tariff: Tariff): Settings => ({ existingPv: solid.existingPv, newPv: o.newPv, cap: o.cap, inverter: o.inverter, gridCharge: false, exportLimit: o.exportLimit, threePhase: o.threePhase, loadScale: calib!.loadScale, loadProfileKw: calib!.loadProfileKw, sunHours: calib!.settings.sunHours, season: calib!.settings.season, tariff });
   // everything saved with the visitor's Portal
   const plannerInputs = () => ({ bill: solid, calib: calib!, home: home!, prices: prices!, rec: chosen!, cur: sim ?? chosen!, uplift });
   const leadPayload = () => fetchLeadPayload(plannerInputs());

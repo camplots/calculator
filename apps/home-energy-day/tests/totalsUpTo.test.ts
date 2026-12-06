@@ -306,15 +306,17 @@ describe('solar output is limited to energy the system can actually use, store o
 });
 
 describe('the optimiser evaluates every eligible system on the exact profile at full resolution', () => {
-  const prices: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 5000 };
+  const prices: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
   const home: Home = {
     existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(1), tariff: tariff(), sunHours: 3.1, season: 'winter',
   };
 
   test('every generated candidate has a year-one and year-ten 480-step profile evaluation', () => {
-    const expectedCandidateCount = BATTERY_SIZES.length * pvSizes(home.existingPv, prices, true).length;
+    const expectedCandidateCount = BATTERY_SIZES.length * pvSizes(home.existingPv, prices, true).length
+      + pvSizes(home.existingPv, prices, false).length;
     const result = optimise(home, prices, false, false);
 
+    expect(expectedCandidateCount).toBeGreaterThan(250);
     expect(result.profileEvaluations).toHaveLength(expectedCandidateCount);
     for (const candidate of result.profileEvaluations) {
       expect(candidate.year1.stepCount).toBe(480);

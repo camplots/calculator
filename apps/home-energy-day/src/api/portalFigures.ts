@@ -30,7 +30,7 @@ const systemInputSchema = z.object({
   exportLimit: z.number().optional(), threePhase: z.boolean().optional(), tariff: tariffSchema,
 });
 const inputsSchema = z.object({
-  home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), tariff: tariffSchema }),
+  home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), loadProfileKw: z.array(z.number()).length(480).optional(), sunHours: z.number().optional(), season: z.enum(['summer', 'autumn', 'winter', 'spring']).optional(), tariff: tariffSchema }),
   prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
   rec: systemInputSchema,
   /** The system the visitor ended with in the planner (saved since tweaks were carried over; older results only have rec) */
@@ -134,7 +134,7 @@ export default createEndpoint({
         const cfg = { newPv, cap, inverter, gridCharge: plan === 'tou' && cap > 0, exportLimit, threePhase: tp };
         // Year-one and ten-year values use the same four-season model as the planner and its candidate rankings.
         const t = plan === 'tou' ? tou : tariff;
-        const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, tariff: t, ...cfg };
+        const s: Settings = { existingPv: home.existingPv, loadScale: home.loadScale, loadProfileKw: home.loadProfileKw, tariff: t, ...cfg };
         // measured against today's plan, so on the battery-friendly plan the switch itself is part of the saving
         const o = project(home, prices, blCur, s, annual(s, true), costOf(home, prices, cfg), true);
         const solarCost = Math.round(newPv * solarRate(prices, newPv) / 20) * 20;

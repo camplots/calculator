@@ -19,7 +19,7 @@ export type Tariff = {
 };
 export type Settings = {
   existingPv: number; newPv: number; cap: number; gridCharge: boolean; inverter: number;
-  loadScale?: number[]; sunHours?: number; season?: SeasonKey; tariff: Tariff;
+  loadScale?: number[]; loadProfileKw?: number[]; sunHours?: number; season?: SeasonKey; tariff: Tariff;
   exportLimit?: number; threePhase?: boolean; coarse?: boolean;
 };
 export type Step = {

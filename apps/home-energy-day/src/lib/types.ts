@@ -6,7 +6,7 @@ import type { SeasonKey, Tariff } from './sim';
  * and only run in backend endpoints.
  */
 export type Prices = { solarPerKw: number; battPerKwh: number; escalation: number; usageGrowth: number; panelW: number };
-export type Home = { existingPv: number; existingBatt: number; loadScale: number[]; tariff: Tariff; sunHours?: number; season?: SeasonKey };
+export type Home = { existingPv: number; existingBatt: number; loadScale: number[]; loadProfileKw?: number[]; tariff: Tariff; sunHours?: number; season?: SeasonKey };
 export type ProfileStep = { hour: number; load: number; pv: number; sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number; exportKw: number };
 export type SystemProfile = { newPv: number; cap: number; inverter: number; steps: ProfileStep[] };
 export type ProfileDayResult = {
@@ -24,7 +24,7 @@ export type Year = {
 export type Config = { newPv: number; cap: number; inverter: number; gridCharge: boolean; exportLimit?: number; threePhase?: boolean };
 export type Option = Year & Config & {
   panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
-  cyclesYr: number; health10: number; years: number[]; cost10: number;
+  cyclesYr: number; health10: number; years: number[]; cost10: number; isNoUpgrade?: boolean;
 };
 export type PickKey = 'overall' | 'payback' | 'independence' | 'roi' | 'alternative';
 /** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */

@@ -1,9 +1,8 @@
 import { Area, AreaChart, CartesianGrid, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Bill, Calibration, billLines, tariffOf, useKeys } from '../lib/bill';
-import { PERIOD_META, Period, clOutsideKwh, fmtTime, netCost } from '../lib/sim';
+import { PERIOD_META, Period, clOutsideKwh, fmtTime } from '../lib/sim';
 
-const dollarsC = (v: number) => `$${v.toFixed(2)}`;
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const QUARTER_DAYS = 91;
 const tick = (h: number) => (h === 12 ? 'noon' : h % 24 === 0 ? '12am' : h < 12 ? `${h}am` : `${h - 12}pm`);
@@ -50,17 +49,16 @@ function ProfileChart({ b, c, cl }: { b: Bill; c: Calibration; cl: number }) {
 export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
   const bill = billLines(b);
   const keys = useKeys(b.tariff);
-  const modelDaily = netCost(c.totals);
-  const billDaily = bill.total / b.days;
-  const err = billDaily > 0 ? Math.abs(modelDaily - billDaily) / billDaily : 0;
   const t = c.totals;
-  const nameOf = (k: string) => (k === 'exports' ? 'solar exports' : k === 'flat' ? 'usage' : `${PERIOD_META[k as Period].label.toLowerCase()} usage`);
+  const nameOf = (k: string) => (k === 'exports' ? 'solar exports' : k === 'flat' ? 'single-rate usage' : `${PERIOD_META[k as Period].label.toLowerCase()} usage`);
   const list = (ks: string[]) => ks.map(nameOf).join(' and ');
-  const note: { ok: boolean; text: string } = c.unmatched.length || err >= 0.01
-    ? { ok: false, text: `We couldn’t fully match your ${list(c.unmatched.length ? c.unmatched : c.stretched)} — those figures can’t all be true together (for example, more kWh exported than your ${b.existingPv} kW of panels would produce in this season). The profile is within ${Math.round(err * 100)}% of the bill total you entered. Please double-check them on step 1.` }
-    : c.stretched.length
-      ? { ok: false, text: `Your figures are matched exactly (total ${dollarsC(bill.total)} over ${b.days} days), but your ${list(c.stretched)} look unusual together${b.existingPv > 0 ? ` for ${b.existingPv} kW of solar` : ''}: matching them needs very heavy use at certain hours, which is why the curve above is peaky. Worth double-checking those figures and your bracket hours on step 1. The shape of the day is an estimate; your totals are exactly as entered.` }
-      : { ok: true, text: `Matches your bill: ${money(bill.total)} over ${b.days} days. This profile is based on the figures you entered from your bill.` };
+  const exportNote = b.existingPv > 0
+    ? ` The bill’s ${c.exportTarget.toFixed(1)} kWh/day of exports are spread across the strongest solar intervals; their exact times are not on the bill.`
+    : '';
+  const modelCaveat = c.modelNotes.length ? ` ${c.modelNotes.join(' ')}` : '';
+  const note: { ok: boolean; text: string } = c.unmatched.length
+    ? { ok: false, text: `The model could not reproduce ${list(c.unmatched)} from the figures entered. Please check the usage, export figure, and tariff details.${modelCaveat}` }
+    : { ok: true, text: `The 3-minute model conserves energy and reproduces your bill’s grid purchases by bracket${b.existingPv > 0 ? ' and exported kWh' : ''}. The curve within each bracket is a smooth estimate—not a meter trace. Your entered bill totals ${money(bill.total)} over ${b.days} days.${exportNote}${modelCaveat}` };
   const cl = clOutsideKwh(tariffOf(b));
   const clText = cl.toFixed(1);
   const rate = (c: number) => `${+c.toFixed(2)}c/kWh`;
@@ -72,20 +70,27 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
       { label: 'Controlled load supply charge', perDay: b.controlled.supply / 100 },
     ] : []),
     { label: 'Supply charge', detail: 'Fixed daily fee', perDay: b.tariff.supply / 100 },
-    ...(t.exportCredit > 0 ? [{ label: 'Solar credit', detail: `${t.exportE.toFixed(1)} kWh a day exported${b.tariff.feedInTier ? '' : ` at ${rate(b.tariff.feedIn)}`}`, perDay: -t.exportCredit }] : []),
+    ...(bill.credit > 0 ? [{ label: 'Solar credit', detail: `${(b.exported / b.days).toFixed(1)} kWh a day exported${b.tariff.feedInTier ? '' : ` at ${rate(b.tariff.feedIn)}`}`, perDay: -bill.credit / b.days }] : []),
   ];
-  const totalPeriod = note.ok ? bill.total : modelDaily * b.days;
+  const totalPeriod = bill.total;
   const solarPotential = t.pv + t.curtailed + t.clipped;
-  const stats: [string, string, string?][] = [
-    ['Total home use', `${(t.load + cl).toFixed(1)} kWh/day`, cl > 0 ? `${t.load.toFixed(1)} main meter + ${clText} controlled load` : 'Includes power used directly from your solar'],
-    ['Bought from grid', `${(t.gridHome + cl).toFixed(1)} kWh/day`, cl > 0 ? `Includes ${clText} kWh on your separate controlled-load circuit` : 'This is what your bill’s usage brackets measure'],
-    ...(b.existingPv > 0 ? ([
+  const solarStats: [string, string, string?][] = !b.existingPv ? [] : b.existingBatt > 0
+    ? [
+      ['On-site solar retained', `${Math.max(0, t.pv - t.exportE).toFixed(1)} kWh/day`, 'The bill does not separate direct home use from existing-battery charging'],
+      ['Panel energy available', `${solarPotential.toFixed(1)} kWh/day`, `${(t.curtailed + t.clipped).toFixed(1)} kWh/day curtailed or clipped by system limits`],
+      ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
+    ]
+    : [
       ['Solar to home', `${t.sunHome.toFixed(1)} kWh/day`, 'Used directly as it is generated'],
       ['Battery to home', `${(t.battSun + t.battOld + t.battGrid).toFixed(1)} kWh/day`, 'Energy delivered from the battery'],
       ['Solar to battery', `${t.chargeSun.toFixed(1)} kWh/day`, 'Stored for later use'],
       ['Panel energy available', `${solarPotential.toFixed(1)} kWh/day`, `${(t.curtailed + t.clipped).toFixed(1)} kWh/day curtailed or clipped by system limits`],
       ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
-    ] as [string, string, string][]) : []),
+    ];
+  const stats: [string, string, string?][] = [
+    ['Total home use', `${(t.load + cl).toFixed(1)} kWh/day`, cl > 0 ? `${t.load.toFixed(1)} main meter + ${clText} controlled load` : 'Includes power used directly from your solar'],
+    ['Bought from grid', `${(t.gridHome + cl).toFixed(1)} kWh/day`, cl > 0 ? `Includes ${clText} kWh on your separate controlled-load circuit` : 'This is what your bill’s usage brackets measure'],
+    ...solarStats,
   ];
   return (
     <div className="space-y-4">

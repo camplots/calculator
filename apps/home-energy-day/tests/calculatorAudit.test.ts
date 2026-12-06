@@ -46,7 +46,7 @@ describe('energy accounting', () => {
     const bill: Bill = {
       days: 94, season: 'winter', tariff: tou({
         hours: Array.from({ length: 24 }, (_, h) => h >= 16 && h < 21 ? 'peak' : 'offpeak'),
-        peak: 28.5, offpeak: 14.5, supply: 83.66 / 94, feedIn: 60,
+        peak: 28.5, offpeak: 14.5, supply: (83.66 * 100) / 94, feedIn: 60,
         feedInTier: { firstKwh: 0.70213, rate2: 6 },
       }),
       use: { flat: 0, peak: 526, shoulder: 0, offpeak: 413 },
@@ -57,7 +57,9 @@ describe('energy accounting', () => {
     const offpeak = lines.lines.find((x) => x.key === 'offpeak')!;
     close(peak.cost / bill.days, (526 / 94 * 28.5) / 100);
     close(offpeak.cost / bill.days, (413 / 94 * 14.5) / 100);
-    close(lines.supply / bill.days, 83.66 / 94 / 100);
+    close(lines.supply, 83.66);
+    close(lines.supply / bill.days, 83.66 / 94);
+    close(lines.total, 253.855);
     const exportedPerDay = bill.exported / bill.days;
     close(feedInCredit(bill.tariff, exportedPerDay), Math.min(exportedPerDay, 0.70213) * 0.60 + Math.max(0, exportedPerDay - 0.70213) * 0.06);
   });
@@ -78,6 +80,15 @@ describe('energy accounting', () => {
     const dt = 24 / calibrated.steps.length;
     const solarPotential = calibrated.steps.reduce((sum, s) => sum + s.solarPotential * dt, 0);
     close(solarPotential, 8 * calibrated.settings.sunHours!, 2);
+    expect(calibrated.loadProfileKw).toHaveLength(480);
+    close(calibrated.exportModel, 66 / 94, 7);
+    expect(calibrated.unmatched).toEqual([]);
+    for (const step of calibrated.steps) {
+      close(step.load, step.sunHome + step.battSun + step.battOld + step.battGrid + step.gridHome);
+      close(step.solarMade, step.sunHome + step.chargeSun + step.exportKw);
+    }
+    const maxJump = Math.max(...calibrated.loadProfileKw.map((v, i, values) => Math.abs(v - values[(i + 1) % values.length])));
+    expect(maxJump).toBeLessThan(1);
   });
 });
 
@@ -113,6 +124,20 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.profileEvaluations.length).toBeGreaterThanOrEqual(BATTERY_SIZES.length);
   });
 
+  test('current system wins overall when every upgrade loses money over ten years', () => {
+    const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000, solarPerKw: 100000, battPerKwh: 100000 };
+    const home: Home = {
+      existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(0), loadProfileKw: Array(480).fill(0),
+      tariff: tou({ feedIn: 0, supply: 0, flat: 0, peak: 0, shoulder: 0, offpeak: 0 }),
+    };
+    const result = optimise(home, prices, false, false);
+    expect(result.best.upfront).toBe(0);
+    expect(result.best.tenYear).toBe(0);
+    expect(result.goals?.overall?.upfront).toBe(0);
+    expect(result.goals?.payback?.upfront).toBe(0);
+    expect(result.goals?.roi?.upfront).toBe(0);
+  });
+
   test('exactly tied candidates still receive one deterministic recommendation order', () => {
     const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000, solarPerKw: 0, battPerKwh: 0 };
     const home: Home = {
@@ -120,12 +145,13 @@ describe('resolution-safe replay and recommendation coverage', () => {
       tariff: tou({ feedIn: 0, supply: 0, flat: 0, peak: 0, shoulder: 0, offpeak: 0 }),
     };
     const result = optimise(home, prices, false, false);
-    expect(result.best.cap).toBe(BATTERY_SIZES[0]);
-    expect(result.best.newPv).toBe(5);
+    expect(result.best.upfront).toBe(0);
+    expect(result.best.newPv).toBe(0);
+    expect(result.best.cap).toBe(0);
     expect(result.roiTop3.map((o) => `${o.cap}|${o.newPv}`)).toEqual(['9.6|5', '9.6|10', '9.6|15']);
     expect(result.goals?.overall).toEqual(result.best);
-    expect(result.goals?.payback?.cap).toBe(BATTERY_SIZES[0]);
+    expect(result.goals?.payback?.upfront).toBe(0);
     expect(result.goals?.independence?.cap).toBe(BATTERY_SIZES[0]);
-    expect(result.goals?.roi?.cap).toBe(BATTERY_SIZES[0]);
+    expect(result.goals?.roi?.upfront).toBe(0);
   });
 });

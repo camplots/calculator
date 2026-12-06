@@ -102,7 +102,7 @@ export function buildLeadSolution(p: { bill?: Bill; home: Home; prices: Prices; 
     inputs: {
       // the bill itself, so the Portal's Complete Report can rebuild the full planner report (energy profile and all)
       ...(p.bill ? { bill: p.bill } : {}),
-      home: { existingPv: home.existingPv, existingBatt: home.existingBatt, loadScale: home.loadScale.map((x) => fin(x, 4)), tariff: home.tariff },
+      home: { existingPv: home.existingPv, existingBatt: home.existingBatt, loadScale: home.loadScale.map((x) => fin(x, 4)), loadProfileKw: home.loadProfileKw?.map((x) => fin(x, 4)), sunHours: home.sunHours, season: home.season, tariff: home.tariff },
       prices,
       rec: { ...cfg(rec), existingPv: rec.existingPv, tariff: rec.tariff },
       // the system the visitor ended with (the same as rec unless they tweaked it in the day explorer)
