@@ -226,16 +226,6 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const all: Option[] = [];
   const profileEvaluations: CandidateProfileEvaluation[] = [];
   const evaluatedSystems: EvaluatedSystem[] = [];
-  const noUpgrade = { ...project(h, prices, bl, base, bl.y1, 0, true), isNoUpgrade: true };
-  const baseProfile = { ...base, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
-  const baseAnnualProfile = { ...base, sunHours: SUN_HOURS, season: undefined };
-  evaluatedSystems.push({
-    option: noUpgrade,
-    year1Profile: profileDayResult(baseProfile),
-    year10Profile: profileDayResult(year10(h, prices, baseProfile, 1)),
-    year1AnnualProfile: profileDayResult(baseAnnualProfile),
-    year10AnnualProfile: profileDayResult(year10(h, prices, baseAnnualProfile, 1)),
-  });
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
     for (const newPv of cap > 0 ? pvWithBatt : pvNoBatt) {
@@ -257,20 +247,19 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       evaluatedSystems.push({ option, year1Profile, year10Profile, year1AnnualProfile, year10AnnualProfile });
     }
   }
-  /** Every category ranks all tested equipment combinations, even when none clears a profitability or payback threshold. */
+  if (!all.length) throw new Error('No eligible upgrade combinations were found for these inputs.');
+  /** Every category ranks upgrade combinations only, without profitability or payback cutoffs. */
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
-  const roi = all.length ? winner(all, byRoi) : noUpgrade;
-  const fastest = all.length ? winner(all, byPayback) : noUpgrade;
-  const independence = all.length ? winner(all, byIndependence) : noUpgrade;
-  const bestCombo = all.length ? winner(all, byOverall) : noUpgrade;
-  // Keep the no-change choice for the actual lowest-cost outcome, while recommendation categories rank upgrade combos.
-  const best = winner([...all, noUpgrade], byOverall);
+  const roi = winner(all, byRoi);
+  const fastest = winner(all, byPayback);
+  const independence = winner(all, byIndependence);
+  const best = winner(all, byOverall);
 
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
-    { key: 'overall', label: bestCombo.upfront === 0 ? 'No upgrade systems available' : bestCombo.tenYear <= 0 ? 'Best available upgrade (higher 10-year cost)' : 'Best overall', blurb: bestCombo.upfront === 0 ? 'No eligible upgrade combinations were available for these inputs.' : bestCombo.tenYear <= 0 ? `This is the tested upgrade with the lowest 10-year cost. Keeping your current system is still estimated to cost $${Math.round(-bestCombo.tenYear).toLocaleString()} less over 10 years.` : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.', o: bestCombo },
-    { key: 'payback', label: fastest.upfront === 0 ? 'No upgrade systems available' : fastest.payback >= 10 ? 'Shortest payback (over 10 years)' : 'Fastest break even', blurb: fastest.upfront === 0 ? 'No eligible upgrade combinations were available for these inputs.' : fastest.payback >= 10 ? `This tested upgrade has the shortest estimated payback, at ${fastest.payback.toFixed(1)} years; it does not recover its upfront cost within the 10-year projection.` : 'The tested upgrade with the shortest time to recover its upfront cost.', o: fastest },
+    { key: 'overall', label: best.tenYear <= 0 ? 'Best available upgrade' : 'Best overall', blurb: best.tenYear <= 0 ? 'The tested upgrade with the lowest projected household spend over 10 years. Its modeled savings do not fully offset its upfront cost within that period.' : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.', o: best },
+    { key: 'payback', label: fastest.payback >= 10 ? 'Shortest payback (over 10 years)' : 'Fastest break even', blurb: fastest.payback >= 10 ? `This tested upgrade has the shortest estimated payback, at ${fastest.payback.toFixed(1)} years; it does not recover its upfront cost within the 10-year projection.` : 'The tested upgrade with the shortest time to recover its upfront cost.', o: fastest },
     { key: 'independence', label: 'Most solar-supplied use', blurb: 'Ranks by the lower of the Year 1 and Year 10 annual-average solar-supplied shares; unknown battery carry-in is not credited.', o: independence },
-    { key: 'roi', label: roi.upfront === 0 ? 'No upgrade systems available' : roi.tenYear <= 0 ? 'Best available return (negative over 10 years)' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No eligible upgrade combinations were available for these inputs.' : roi.tenYear <= 0 ? 'The tested upgrade with the strongest return, although its projected 10-year savings do not recover the upfront cost.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
+    { key: 'roi', label: roi.tenYear <= 0 ? 'Best available return (negative over 10 years)' : 'Best return on investment', blurb: roi.tenYear <= 0 ? 'The tested upgrade with the strongest return, although its projected 10-year savings do not recover the upfront cost.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
   ];
   // Keep an independent, exact result for each goal before deduplicating systems for other consumers.
   const goalPicks: Pick[] = raw.map((p) => ({ ...p, keys: [p.key] }));
@@ -295,7 +284,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
     });
   }
-  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: bestCombo } };
+  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */

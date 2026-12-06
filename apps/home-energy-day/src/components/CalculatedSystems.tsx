@@ -18,7 +18,6 @@ const columns: { key: SortKey; label: string; desc?: boolean; show: (o: Option) 
 ];
 
 function SystemName({ o }: { o: Option }) {
-  if (o.isNoUpgrade) return <span className="font-semibold">Keep current system</span>;
   return <span className="font-semibold">{o.newPv > 0 ? `+${o.newPv.toFixed(2)} kW solar` : 'No new solar'}<br />{o.cap > 0 ? `${o.cap.toFixed(1)} kWh battery · ${o.inverter} kW inverter` : 'No battery'}</span>;
 }
 
@@ -104,7 +103,7 @@ export default function CalculatedSystems({ systems }: { systems: EvaluatedSyste
   const [page, setPage] = useState(0);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return systems.filter(({ option: o }) => !q || `${o.isNoUpgrade ? 'keep current system' : ''} ${o.newPv.toFixed(2)} kw solar ${o.cap.toFixed(1)} kwh battery ${o.inverter} kw inverter`.includes(q))
+    return systems.filter(({ option: o }) => !q || `${o.newPv.toFixed(2)} kw solar ${o.cap.toFixed(1)} kwh battery ${o.inverter} kw inverter`.includes(q))
       .sort((a, b) => (a.option[sort] - b.option[sort]) * (descending ? -1 : 1)
         || a.option.upfront - b.option.upfront || a.option.cap - b.option.cap || a.option.newPv - b.option.newPv
         || Number(a.option.gridCharge) - Number(b.option.gridCharge) || a.option.inverter - b.option.inverter);
@@ -115,7 +114,7 @@ export default function CalculatedSystems({ systems }: { systems: EvaluatedSyste
   return <section className="mt-8 rounded-2xl border-2 border-[#13204b]/20 bg-card p-3 sm:p-5" aria-labelledby="calculated-systems-title">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><h2 id="calculated-systems-title" className="font-serif text-xl font-extrabold text-[#13204b] sm:text-2xl">Every calculated system</h2>
-        <p className="mt-1 max-w-2xl text-xs text-muted-foreground">All {systems.length.toLocaleString()} eligible systems the calculator tested, including keeping your current setup. These are calculated comparisons, not saved or quoted systems.</p></div>
+        <p className="mt-1 max-w-2xl text-xs text-muted-foreground">All {systems.length.toLocaleString()} eligible upgrade systems the calculator tested. These are calculated comparisons, not saved or quoted systems.</p></div>
       <label className="relative block w-full sm:max-w-xs"><span className="sr-only">Search calculated systems</span><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="Search solar or battery size…" className="pl-9" /></label>
     </div>
     <p className="mt-3 text-xs text-muted-foreground">Sorted by {columns.find((c) => c.key === sort)?.label.toLowerCase()} {descending ? 'highest first' : 'lowest first'} · Select a column to sort. Use “View day output” for each system’s year-one and year-ten profile simulation.</p>
@@ -124,7 +123,7 @@ export default function CalculatedSystems({ systems }: { systems: EvaluatedSyste
         <thead className="bg-muted/70"><tr><th className="sticky left-0 z-10 min-w-[210px] bg-muted/90 px-3 py-2">System</th>
           {columns.map((c) => <th key={c.key} className="whitespace-nowrap px-3 py-2"><button type="button" onClick={() => changeSort(c.key)} className="inline-flex items-center gap-1 font-bold hover:text-primary">{c.label}<ArrowUpDown className="h-3 w-3" /></button></th>)}
           <th className="min-w-[150px] px-3 py-2">Calculated profile</th></tr></thead>
-        <tbody>{visible.map((item) => <tr key={`${item.option.isNoUpgrade ? 'current' : 'candidate'}-${item.option.newPv}-${item.option.cap}-${item.option.inverter}`} className="border-t align-top hover:bg-muted/30">
+        <tbody>{visible.map((item) => <tr key={`candidate-${item.option.newPv}-${item.option.cap}-${item.option.inverter}`} className="border-t align-top hover:bg-muted/30">
           <td className="sticky left-0 z-10 bg-card px-3 py-3"><SystemName o={item.option} /></td>
           {columns.map((c) => <td key={c.key} className="whitespace-nowrap px-3 py-3 tabular-nums">{c.show(item.option)}</td>)}
           <td className="px-3 py-3"><CandidateProfile item={item} /></td>

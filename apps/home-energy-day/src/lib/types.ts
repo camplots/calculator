@@ -37,7 +37,7 @@ export type Year = {
 export type Config = { newPv: number; cap: number; inverter: number; gridCharge: boolean; exportLimit?: number; threePhase?: boolean };
 export type Option = Year & Config & {
   panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
-  cyclesYr: number; health10: number; years: number[]; cost10: number; isNoUpgrade?: boolean;
+  cyclesYr: number; health10: number; years: number[]; cost10: number;
 };
 /** Solar-supplied household share. Grid-origin battery output and carry-in of unknown origin are excluded. */
 export const solarSuppliedSharePercent = (flows: { load: number; gridHome: number; battGrid: number; battOld: number }) =>

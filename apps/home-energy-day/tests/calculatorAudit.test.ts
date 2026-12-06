@@ -204,34 +204,31 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.profileEvaluations.length).toBeGreaterThanOrEqual(BATTERY_SIZES.length);
   });
 
-  test('current system wins overall when every upgrade loses money over ten years', () => {
+  test('every category selects an upgrade even when its 10-year return is negative', () => {
     const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000, solarPerKw: 100000, battPerKwh: 100000 };
     const home: Home = {
       existingPv: 0, loadScale: Array(24).fill(0), loadProfileKw: Array(480).fill(0),
       tariff: tou({ feedIn: 0, supply: 0, flat: 0, peak: 0, shoulder: 0, offpeak: 0 }),
     };
     const result = optimise(home, prices, false, false);
-    expect(result.best.upfront).toBe(0);
-    expect(result.best.tenYear).toBe(0);
-    const currentSystem = result.evaluatedSystems.find(({ option }) => option.isNoUpgrade)?.option;
-    expect(currentSystem).toBeDefined();
-    expect(currentSystem?.upfront).toBe(0);
-    expect(currentSystem?.tenYear).toBe(0);
-    expect(result.best.upfront).toBe(0);
-    expect(result.best.tenYear).toBe(0);
-    expect(result.goalPicks.find((item) => item.key === 'overall')?.label).toBe('Best available upgrade (higher 10-year cost)');
+    expect(result.best.upfront).toBeGreaterThan(0);
+    expect(result.best.tenYear).toBeLessThan(0);
+    expect(result.goalPicks.find((item) => item.key === 'overall')?.label).toBe('Best available upgrade');
     expect(result.goalPicks.find((item) => item.key === 'roi')?.label).toBe('Best available return (negative over 10 years)');
     expect(result.goalPicks.find((item) => item.key === 'payback')?.label).toBe('Shortest payback (over 10 years)');
-    const candidates = result.evaluatedSystems.map(({ option }) => option).filter((option) => !option.isNoUpgrade);
+    const candidates = result.evaluatedSystems.map(({ option }) => option);
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates.every((option) => option.upfront > 0)).toBe(true);
     const bestBy = (key: 'overall' | 'payback' | 'roi') => result.goalPicks.find((item) => item.key === key)?.o;
     expect(bestBy('overall')?.tenYear).toBe(Math.max(...candidates.map((option) => option.tenYear)));
     expect(bestBy('roi')?.roi).toBe(Math.max(...candidates.map((option) => option.roi)));
     expect(bestBy('payback')?.payback).toBe(Math.min(...candidates.map((option) => option.payback)));
     for (const key of ['overall', 'payback', 'roi'] as const) {
       const pick = result.goalPicks.find((item) => item.key === key);
-      expect(pick?.o.isNoUpgrade).not.toBe(true);
       expect(pick?.o).toBe(result.goals?.[key]);
+      expect(candidates).toContain(pick?.o);
     }
+    expect(result.best).toBe(bestBy('overall'));
   });
 
 });
