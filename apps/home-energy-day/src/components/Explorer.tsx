@@ -290,7 +290,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             <Section tone="chart-4" title="System size" note="Try different solar and battery sizes.">
               <div className="space-y-4">
                 {recalculating ? <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">{calculationError ? 'Couldn’t refresh the energy estimate. Try another adjustment.' : <><Loader2 className="h-3.5 w-3.5 animate-spin" />Updating energy estimate…</>}</p> : <ChargeIndicator steps={steps} cap={s.cap} />}
-                <SystemControls s={s} set={set} panelKw={panelKw(prices)} existingBatt={home.existingBatt} />
+                <SystemControls s={s} set={set} panelKw={panelKw(prices)} />
               </div>
             </Section>
           </div>

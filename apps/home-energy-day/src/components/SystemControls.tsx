@@ -4,7 +4,7 @@ import { Label } from '@project/components/ui/label';
 import { MAX_PV, MAX_PV_BATT, Settings, maxPv } from '../lib/sim';
 import { BATTERY_SIZES, MIN_NEW_PV, THREE_PHASE_CAP, fmtKw, inverterFor } from '../lib/types';
 
-type Props = { s: Settings; set: (p: Partial<Settings>) => void; panelKw: number; existingBatt?: number };
+type Props = { s: Settings; set: (p: Partial<Settings>) => void; panelKw: number };
 
 export function Ctl({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
@@ -20,7 +20,7 @@ export function Ctl({ label, value, children }: { label: string; value: string; 
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
-export default function SystemControls({ s, set, panelKw, existingBatt = 0 }: Props) {
+export default function SystemControls({ s, set, panelKw }: Props) {
   const tp = !!s.threePhase;
   const total = s.existingPv + s.newPv;
   const limit = maxPv(s.cap > 0);
@@ -38,7 +38,7 @@ export default function SystemControls({ s, set, panelKw, existingBatt = 0 }: Pr
   };
 
   // batteries come in set sizes (9.6–25.6 kWh in 3.2 kWh steps, 16–48 kWh in 8 kWh steps)
-  const sizes = existingBatt > 0 ? [existingBatt, ...BATTERY_SIZES.filter((c) => c > existingBatt)] : [0, ...BATTERY_SIZES];
+  const sizes = [0, ...BATTERY_SIZES];
   const idx = sizes.reduce((best, c, i) => (Math.abs(c - s.cap) < Math.abs(sizes[best] - s.cap) ? i : best), 0);
   const setCap = (i: number) => {
     const cap = sizes[i];

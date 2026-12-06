@@ -30,7 +30,7 @@ const systemInputSchema = z.object({
   exportLimit: z.number().optional(), threePhase: z.boolean().optional(), tariff: tariffSchema,
 });
 const inputsSchema = z.object({
-  home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), loadProfileKw: z.array(z.number()).length(480).optional(), sunHours: z.number().optional(), season: z.enum(['summer', 'autumn', 'winter', 'spring']).optional(), tariff: tariffSchema }),
+  home: z.object({ existingPv: z.number(), loadScale: z.array(z.number()).length(24), loadProfileKw: z.array(z.number()).length(480).optional(), sunHours: z.number().optional(), season: z.enum(['summer', 'autumn', 'winter', 'spring']).optional(), tariff: tariffSchema }),
   prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
   rec: systemInputSchema,
   /** The system the visitor ended with in the planner (saved since tweaks were carried over; older results only have rec) */
@@ -111,7 +111,7 @@ export default createEndpoint({
       if (dup) { if (s.pickedOn === 'chosen') dup.label = `${dup.label} · the one you chose`; return; }
       bases.push(s);
     };
-    const newBatt = (cap: number) => Math.max(0, r2(cap - home.existingBatt));
+    const newBatt = (cap: number) => Math.max(0, r2(cap));
     // the overall pick first, then the others
     const order = ['overall', 'roi', 'payback', 'independence'];
     for (const p of [...a.picks].sort((x, y) => order.indexOf(x.keys.includes('overall') ? 'overall' : x.key) - order.indexOf(y.keys.includes('overall') ? 'overall' : y.key))) {
@@ -129,7 +129,7 @@ export default createEndpoint({
       // a battery needs solar: with no existing panels and no new ones there is nothing to fill it
       .filter(k => k === 0 || newPv > 0 || home.existingPv > 0)
       .map(k => {
-        const cap = home.existingBatt + k;
+        const cap = k;
         const inverter = inverterFor(cap, tp);
         const cfg = { newPv, cap, inverter, gridCharge: plan === 'tou' && cap > 0, exportLimit, threePhase: tp };
         // Year-one and ten-year values use the same four-season model as the planner and its candidate rankings.

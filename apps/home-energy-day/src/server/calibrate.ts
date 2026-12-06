@@ -95,12 +95,12 @@ export function calibrate(b: Bill): Calibration {
   const loadProfileKw = steps.map((step) => step.load);
   const loadScale = Array(24).fill(1) as number[];
   const settings: Settings = {
-    existingPv: b.existingPv, newPv: 0, cap: b.existingBatt, gridCharge: false, inverter: 10,
+    existingPv: b.existingPv, newPv: 0, cap: 0, gridCharge: false, inverter: 5,
     loadScale, loadProfileKw, sunHours: seasonSun, season: b.season, tariff,
   };
   return {
     loadScale, loadProfileKw, steps, totals, settings, target, model,
     exportTarget, exportModel: totals.exportE, unmatched,
-    modelNotes: b.existingBatt > 0 ? ['The bill does not show the existing battery’s three-minute charging and discharging, so those battery flows are not inferred.'] : [],
+    modelNotes: [],
   };
 }

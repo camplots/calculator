@@ -50,7 +50,7 @@ describe('energy accounting', () => {
         feedInTier: { firstKwh: 0.70213, rate2: 6 },
       }),
       use: { flat: 0, peak: 526, shoulder: 0, offpeak: 413 },
-      exported: 66, existingPv: 8, existingBatt: 0, invoiceTotal: null, hasSolar: true,
+      exported: 66, existingPv: 8, invoiceTotal: null, hasSolar: true,
     };
     const lines = billLines(bill);
     const peak = lines.lines.find((x) => x.key === 'peak')!;
@@ -71,7 +71,7 @@ describe('energy accounting', () => {
         feedIn: 60, feedInTier: { firstKwh: 0.70213, rate2: 6 },
       }),
       use: { flat: 0, peak: 526, shoulder: 0, offpeak: 413 },
-      exported: 66, existingPv: 8, existingBatt: 0, invoiceTotal: null, hasSolar: true,
+      exported: 66, existingPv: 8, invoiceTotal: null, hasSolar: true,
     };
     const calibrated = calibrate(bill);
     close(calibrated.model.peak, 526 / 94, 2);
@@ -113,7 +113,7 @@ describe('resolution-safe replay and recommendation coverage', () => {
 
   test('recommendations retain four goal categories and offer three distinct systems when available', () => {
     const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000 };
-    const home: Home = { existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(1), tariff: tou() };
+    const home: Home = { existingPv: 0, loadScale: Array(24).fill(1), tariff: tou() };
     const result = optimise(home, prices, false, false);
     const distinct = new Set(result.picks.map((p) => `${p.o.newPv}|${p.o.cap}|${p.o.inverter}`));
     expect(result.picks.some((p) => p.keys.includes('overall'))).toBe(true);
@@ -127,7 +127,7 @@ describe('resolution-safe replay and recommendation coverage', () => {
   test('current system wins overall when every upgrade loses money over ten years', () => {
     const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000, solarPerKw: 100000, battPerKwh: 100000 };
     const home: Home = {
-      existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(0), loadProfileKw: Array(480).fill(0),
+      existingPv: 0, loadScale: Array(24).fill(0), loadProfileKw: Array(480).fill(0),
       tariff: tou({ feedIn: 0, supply: 0, flat: 0, peak: 0, shoulder: 0, offpeak: 0 }),
     };
     const result = optimise(home, prices, false, false);
@@ -141,7 +141,7 @@ describe('resolution-safe replay and recommendation coverage', () => {
   test('exactly tied candidates still receive one deterministic recommendation order', () => {
     const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000, solarPerKw: 0, battPerKwh: 0 };
     const home: Home = {
-      existingPv: 0, existingBatt: 0, loadScale: Array(24).fill(0),
+      existingPv: 0, loadScale: Array(24).fill(0),
       tariff: tou({ feedIn: 0, supply: 0, flat: 0, peak: 0, shoulder: 0, offpeak: 0 }),
     };
     const result = optimise(home, prices, false, false);

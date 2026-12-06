@@ -80,7 +80,7 @@ export default function App() {
     return () => { live = false; };
   }, [settledBill]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
-  const home = useMemo(() => calib && { existingPv: solid.existingPv, existingBatt: solid.existingBatt, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, tariff: tariffOf(solid, clTimer), sunHours: calib.settings.sunHours, season: calib.settings.season }, [calib, solid, clTimer]);
+  const home = useMemo(() => calib && { existingPv: solid.existingPv, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, tariff: tariffOf(solid, clTimer), sunHours: calib.settings.sunHours, season: calib.settings.season }, [calib, solid, clTimer]);
   useEffect(() => {
     if (!home) return;
     let live = true;

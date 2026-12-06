@@ -18,7 +18,7 @@ const batterySchema = z.object({ name: z.string().max(200), kwh: z.number().min(
 
 const savedSchema = z.object({
   bill: z.unknown(),
-  home: z.object({ existingPv: z.number(), existingBatt: z.number(), loadScale: z.array(z.number()).length(24), tariff: z.unknown() }),
+  home: z.object({ existingPv: z.number(), loadScale: z.array(z.number()).length(24), tariff: z.unknown() }),
   prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
   rec: z.object({ existingPv: z.number(), newPv: z.number(), cap: z.number(), inverter: z.number(), gridCharge: z.boolean(), exportLimit: z.number().optional(), threePhase: z.boolean().optional(), tariff: z.unknown() }),
 });
@@ -72,7 +72,7 @@ export default createEndpoint({
     const calib = calibrate(bill);
     const r = saved.data.rec;
     const today = r.tariff as Tariff;
-    const home: Home = { existingPv: r.existingPv, existingBatt: saved.data.home.existingBatt, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: today };
+    const home: Home = { existingPv: r.existingPv, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: today };
     const tp = r.threePhase === true;
     const exportLimit = r.exportLimit ?? (tp ? 15 : 5);
     const base0: Prices = { ...DEFAULT_PRICES, ...(saved.data.prices ?? {}) };
@@ -82,7 +82,7 @@ export default createEndpoint({
     const runTou = choice.confirmed.plan && choice.plan === 'tou';
     const tariff: Tariff = runTou ? previewTariff(today) : today;
     const sys = (newPv: number, newKwh: number, t: Tariff = tariff): Settings => {
-      const cap = home.existingBatt + newKwh;
+      const cap = newKwh;
       return {
         existingPv: r.existingPv, newPv, cap, inverter: inverterFor(cap, tp), gridCharge: t !== today && cap > 0, exportLimit, threePhase: tp,
         loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, sunHours: calib.settings.sunHours, season: calib.settings.season, tariff: t,
@@ -99,7 +99,7 @@ export default createEndpoint({
     const ev = (s: Settings, pr: Prices = prices): Option => evaluate({ ...home, existingPv: s.existingPv }, pr, cfg(s), s.tariff, today).o;
 
     // Option A: the planner's recommendation; Option B: what they have in the Portal (system, and their favourite's size)
-    const recNew = Math.max(0, r.cap - home.existingBatt);
+    const recNew = r.cap;
     const A = sys(r.newPv, recNew);
     const portalKwh = choice.batteryKwh > 0 ? (choice.favourite?.kwh ?? choice.batteryKwh) : 0;
     const B = sys(choice.newPv, portalKwh);
@@ -113,10 +113,10 @@ export default createEndpoint({
 
     // the options, side by side
     const all = [choice.favourite ? { ...choice.favourite, fav: true } : null, ...choice.others.map(b => ({ ...b, fav: false }))].filter((b): b is NonNullable<typeof b> => !!b);
-    const shortlist = mine.cap > home.existingBatt || all.length
+    const shortlist = mine.cap > 0 || all.length
       ? all.map(b => ({ name: b.name, kwh: b.kwh, priceText: priceText(b), priced: b.price > 0, fav: b.fav, o: ev(sys(mine.newPv, b.kwh), pricedAt(b)) }))
       : [];
-    const myNew = Math.max(0, mine.cap - home.existingBatt);
+    const myNew = mine.cap;
     const plans = (['current', 'tou', 'vpp', 'wholesale'] as const).map(k => {
       const o = k === 'current' ? ev(sys(mine.newPv, myNew, today)) : k === 'tou' ? ev(sys(mine.newPv, myNew, previewTariff(today))) : null;
       return { title: PLAN_TITLES[k].title, note: PLAN_TITLES[k].note, o, chosen: choice.confirmed.plan && choice.plan === k, best: false };
@@ -130,7 +130,7 @@ export default createEndpoint({
     const systems = picks.flatMap(pk => {
       if (seen.some(x => Math.abs(x.newPv - pk.o.newPv) < 1e-6 && Math.abs(x.cap - pk.o.cap) < 1e-6)) return [];
       seen.push({ newPv: pk.o.newPv, cap: pk.o.cap });
-      const s = sys(pk.o.newPv, Math.max(0, pk.o.cap - home.existingBatt));
+      const s = sys(pk.o.newPv, pk.o.cap);
       // the customer's own system reuses the exact same calculation as every other page (no separately rounded copy)
       const isMine = Math.abs(s.newPv - mine.newPv) < 0.05 && Math.abs(s.cap - mine.cap) < 0.05;
       return [{ label: pk.label, blurb: pk.blurb, o: isMine ? mineO : ev(s), chosen: isMine }];

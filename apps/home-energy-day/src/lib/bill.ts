@@ -8,7 +8,6 @@ export type Bill = {
   use: Record<UseKey, number>; // kWh bought over the bill period
   exported: number; // kWh over the bill period
   existingPv: number;
-  existingBatt: number;
   invoiceTotal: number | null; // $ from the bill, for a cross-check
   hasSolar?: boolean | null; // answered the 'Do you have existing solar?' question
   invoiceChoice?: 'replicated' | 'invoice';
@@ -72,7 +71,7 @@ export function solidBill(b: Bill): Bill {
   return {
     ...b,
     days: given(b.days) ? b.days : 91,
-    exported: z(b.exported), existingPv: z(b.existingPv), existingBatt: z(b.existingBatt),
+    exported: z(b.exported), existingPv: z(b.existingPv),
     use: { flat: z(b.use.flat), peak: z(b.use.peak), shoulder: z(b.use.shoulder), offpeak: z(b.use.offpeak) },
     tariff: { ...b.tariff, flat: z(b.tariff.flat), peak: z(b.tariff.peak), shoulder: z(b.tariff.shoulder), offpeak: z(b.tariff.offpeak), feedIn: given(b.tariff.feedIn) && (b.tariff.feedIn > 0 || z(b.existingPv) > 0) ? b.tariff.feedIn : DEFAULT_FEED_IN, supply: z(b.tariff.supply) },
   };
@@ -114,7 +113,7 @@ export const DEFAULT_BILL: Bill = {
   days: 91, season: 'spring',
   tariff: { mode: 'tou', flat: 33, peak: 45, shoulder: 30, offpeak: 22, hours: DEFAULT_HOURS, feedIn: 3, supply: 133 },
   use: { flat: 1800, peak: 640, shoulder: 760, offpeak: 420 },
-  exported: 0, existingPv: 0, existingBatt: 0, invoiceTotal: null, pattern: 'balanced', hasSolar: null,
+  exported: 0, existingPv: 0, invoiceTotal: null, pattern: 'balanced', hasSolar: null,
 };
 
 /** Where every visitor starts: no figures filled in (so none of ours can slip through), the standard Energex time-of-use hours. */
@@ -122,7 +121,7 @@ export const START_BILL: Bill = {
   days: BLANK, season: 'spring',
   tariff: { mode: 'tou', flat: BLANK, peak: BLANK, shoulder: BLANK, offpeak: BLANK, hours: DEFAULT_HOURS, feedIn: BLANK, supply: BLANK },
   use: { flat: BLANK, peak: BLANK, shoulder: BLANK, offpeak: BLANK },
-  exported: BLANK, existingPv: BLANK, existingBatt: 0, invoiceTotal: null, pattern: 'balanced', hasSolar: null,
+  exported: BLANK, existingPv: BLANK, invoiceTotal: null, pattern: 'balanced', hasSolar: null,
   startDate: null, endDate: null, solarFromBill: null, pvSizeEstimated: false,
 };
 

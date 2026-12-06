@@ -28,7 +28,6 @@ export function neighbourCaps(cap: number) {
 const CAL_FADE = 0.01; // %/yr lost to age alone
 const CYCLE_FADE = 0.02 / 365; // per full cycle — 1 cycle/day reaches the 70% warranty floor at 10 years
 const PANEL_WEAR = 0.995; // panels lose ~0.5%/yr
-const OLD_BATT_HEALTH = 0.8; // an existing battery is already partway through its life
 
 /** Remaining capacity share after `years` at `cyclesYr` full cycles a year — bigger batteries cycle less and fade slower. */
 export function batteryHealth(cyclesYr: number, years: number) {
@@ -78,16 +77,15 @@ export function annual(s: Settings, seasonal = true): Year {
 type Baselines = { y1: Year; y10: Year };
 
 const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
-  ({ existingPv: h.existingPv, newPv: 0, cap: h.existingBatt, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
+  ({ existingPv: h.existingPv, newPv: 0, cap: 0, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
 
 /** Year-10 household: usage has grown, panels have worn, and batteries have faded. */
 function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Settings {
   const g = Math.pow(1 + prices.usageGrowth / 100, 9);
   const wear = Math.pow(PANEL_WEAR, 9);
-  const newCap = Math.max(0, s.cap - h.existingBatt);
   return {
     ...s, loadScale: h.loadScale.map((x) => x * g), loadProfileKw: h.loadProfileKw?.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
-    cap: Math.min(s.cap, h.existingBatt) * OLD_BATT_HEALTH + newCap * newCapHealth,
+    cap: s.cap * newCapHealth,
   };
 }
 
@@ -122,8 +120,7 @@ export const battDiscount = (kWh: number) => (kWh <= 0 ? 1 : battLinePrice(kWh) 
 export const battRate = (prices: Prices, kWh: number) => prices.battPerKwh * battDiscount(kWh);
 /** Installed cost after rebates: solar plus battery. The battery price includes its inverter, whatever its size. */
 export function costOf(h: Home, prices: Prices, c: Config) {
-  const newCap = Math.max(0, c.cap - h.existingBatt);
-  return Math.round((c.newPv * solarRate(prices, c.newPv) + newCap * prices.battPerKwh * battDiscount(newCap)) / 20) * 20;
+  return Math.round((c.newPv * solarRate(prices, c.newPv) + c.cap * prices.battPerKwh * battDiscount(c.cap)) / 20) * 20;
 }
 
 function paybackFrom(years: number[], upfront: number) {
@@ -139,7 +136,7 @@ function paybackFrom(years: number[], upfront: number) {
 /** Ten-year projection: usage growth, price rises, panel wear and cycle-dependent battery fade. */
 export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number, seasonal = true): Option {
   const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
-  const health10 = s.cap > h.existingBatt ? batteryHealth(cyclesYr, 10) : 1;
+  const health10 = s.cap > 0 ? batteryHealth(cyclesYr, 10) : 1;
   const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)), seasonal);
   const s1 = base.y1.cost - r1.cost;
   const s10 = base.y10.cost - r10.cost;
@@ -206,10 +203,10 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // Evaluate every candidate against the same four-season baseline used across its full 10-year projection.
   const bl = baselines(h, prices, h.tariff, threePhase, true);
   const night = nightUse(h);
-  const exporting = h.existingPv > 0 && simulate({ ...base, cap: h.existingBatt }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
+  const exporting = h.existingPv > 0 && simulate({ ...base, cap: 0 }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
   // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
   // where it earns its place, through bigger savings or more energy independence
-  const caps = [h.existingBatt, ...BATTERY_SIZES.filter((c) => c > h.existingBatt + 1e-6)];
+  const caps = [0, ...BATTERY_SIZES];
   // solar comes in whole panels; going over 13.3 kW in total (up to 15 kW) needs a battery in the system
   // a battery can't be installed without solar: with no existing solar, every battery comes with at least the minimum new system
   const pvNoBatt = [0, ...pvSizes(h.existingPv, prices, false)];
@@ -221,9 +218,9 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
     for (const newPv of cap > 0 ? pvWithBatt : pvNoBatt) {
-      if (newPv === 0 && cap === h.existingBatt) continue;
+      if (newPv === 0 && cap === 0) continue;
       // already exporting: extra panels alone would mostly export at the low feed-in rate — only offer them with a battery
-      if (exporting && newPv > 0 && cap === h.existingBatt) continue;
+      if (exporting && newPv > 0 && cap === 0) continue;
       const s: Settings = { ...base, newPv, cap, inverter, gridCharge };
       const r1 = annual(s, true);
       all.push(project(h, prices, bl, s, r1, costOf(h, prices, s), true));

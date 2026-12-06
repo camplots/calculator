@@ -583,7 +583,7 @@ ${cta()}
     const mySys = B ?? A;
     const fav = P.shortlist.find((x) => x.fav);
     const others = P.shortlist.filter((x) => !x.fav);
-    const hasBatt = mySys.o.cap > home.existingBatt;
+    const hasBatt = mySys.o.cap > 0;
     const rows: [string, string, string][] = [
       ['System', sysLine(mySys.o), status(P.confirmed.system ? 'chosen' : 'suggested')],
       ['Electricity plan', P.confirmed.plan ? `${esc(P.planTitle)}${P.planModelled ? '' : ' <span class="small muted">(priced in your chat; figures here use your current plan)</span>'}` : 'Your current plan, until you choose', status(P.confirmed.plan ? 'chosen' : 'todo')],

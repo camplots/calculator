@@ -1,6 +1,6 @@
 # Watts Better
 
-Watts Better is a public planning tool for Brisbane households considering solar and battery upgrades. Visitors enter electricity-bill figures, see a calibrated daily household energy profile, compare recommended systems, and explore a day with their chosen setup.
+Watts Better is a public planning tool for Brisbane households considering solar and battery upgrades. It assumes homes have no battery already installed; visitors may have existing solar. They enter electricity-bill figures, see a calibrated daily household energy profile, compare recommended systems, and explore a day with their chosen setup.
 
 Billed kWh totals are apportioned into a 480-sample, three-minute household-demand profile. Time-of-use bracket imports and exports are preserved where the entered figures fit the modeled solar and export limits; within-bracket timing is an explicit smooth estimate, not measured interval data. The optimizer evaluates every eligible solar-and-battery combination against that profile at the bill's season and across four Brisbane seasonal solar profiles for whole-year comparisons. Invalid or disallowed system sizes are excluded by the app's equipment and panel-sizing rules.
 

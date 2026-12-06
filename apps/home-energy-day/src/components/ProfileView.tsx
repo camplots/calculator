@@ -74,19 +74,13 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
   ];
   const totalPeriod = bill.total;
   const solarPotential = t.pv + t.curtailed + t.clipped;
-  const solarStats: [string, string, string?][] = !b.existingPv ? [] : b.existingBatt > 0
-    ? [
-      ['On-site solar retained', `${Math.max(0, t.pv - t.exportE).toFixed(1)} kWh/day`, 'The bill does not separate direct home use from existing-battery charging'],
-      ['Panel energy available', `${solarPotential.toFixed(1)} kWh/day`, `${(t.curtailed + t.clipped).toFixed(1)} kWh/day curtailed or clipped by system limits`],
-      ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
-    ]
-    : [
-      ['Solar to home', `${t.sunHome.toFixed(1)} kWh/day`, 'Used directly as it is generated'],
-      ['Battery to home', `${(t.battSun + t.battOld + t.battGrid).toFixed(1)} kWh/day`, 'Energy delivered from the battery'],
-      ['Solar to battery', `${t.chargeSun.toFixed(1)} kWh/day`, 'Stored for later use'],
-      ['Panel energy available', `${solarPotential.toFixed(1)} kWh/day`, `${(t.curtailed + t.clipped).toFixed(1)} kWh/day curtailed or clipped by system limits`],
-      ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
-    ];
+  const solarStats: [string, string, string?][] = !b.existingPv ? [] : [
+    ['Solar to home', `${t.sunHome.toFixed(1)} kWh/day`, 'Used directly as it is generated'],
+    ['Battery to home', `${(t.battSun + t.battOld + t.battGrid).toFixed(1)} kWh/day`, 'Energy delivered from the modeled battery'],
+    ['Solar to battery', `${t.chargeSun.toFixed(1)} kWh/day`, 'Stored for later use'],
+    ['Panel energy available', `${solarPotential.toFixed(1)} kWh/day`, `${(t.curtailed + t.clipped).toFixed(1)} kWh/day curtailed or clipped by system limits`],
+    ['Exported', `${t.exportE.toFixed(1)} kWh/day`],
+  ];
   const stats: [string, string, string?][] = [
     ['Total home use', `${(t.load + cl).toFixed(1)} kWh/day`, cl > 0 ? `${t.load.toFixed(1)} main meter + ${clText} controlled load` : 'Includes power used directly from your solar'],
     ['Bought from grid', `${(t.gridHome + cl).toFixed(1)} kWh/day`, cl > 0 ? `Includes ${clText} kWh on your separate controlled-load circuit` : 'This is what your bill’s usage brackets measure'],
