@@ -71,14 +71,7 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick, profile }: { o: O
  * Each recommendation type has its own soft pastel background.
  */
 function pickHeading(p: Rec) {
-  const headings: Record<Rec['key'], string> = {
-    overall: 'Best overall',
-    payback: 'Fastest Break Even',
-    independence: 'Most solar-supplied use',
-    roi: 'Best Return on Investment',
-    alternative: p.label,
-  };
-  return headings[p.key];
+  return p.label;
 }
 
 function pickBadgeTone(title: string) {
