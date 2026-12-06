@@ -274,6 +274,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     { key: 'independence', label: 'Most solar-supplied use', blurb: 'Ranks by the lower of the Year 1 and Year 10 annual-average solar-supplied shares; unknown battery carry-in is not credited.', o: independence },
     { key: 'roi', label: roi.upfront === 0 ? 'No profitable upgrade in 10 years' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No tested upgrade produces a positive net return over 10 years.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
   ];
+  // Keep an independent, exact result for each goal before deduplicating systems for other consumers.
+  const goalPicks: Pick[] = raw.map((p) => ({ ...p, keys: [p.key] }));
   // Keep a system once when it wins multiple goals, while showing all the reasons it stands out.
   const picks: Pick[] = [];
   for (const p of raw) {
@@ -295,7 +297,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
     });
   }
-  return { best, baseline: bl.y1, picks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };
+  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */

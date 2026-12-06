@@ -50,7 +50,7 @@ export type PickKey = 'overall' | 'payback' | 'independence' | 'roi' | 'alternat
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
 export type GoalKey = 'independence' | 'payback' | 'roi' | 'overall';
 export type Recommendation = {
-  best: Option; baseline: Year; picks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option>;
+  best: Option; baseline: Year; picks: Pick[]; goalPicks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option>;
   /** Every eligible system with year-one/year-ten annual-average and exact visitor bill-season profile outputs. */
   evaluatedSystems: EvaluatedSystem[];
   /** Every eligible candidate evaluated on the visitor's exact calibrated season profile at 3-minute resolution. */

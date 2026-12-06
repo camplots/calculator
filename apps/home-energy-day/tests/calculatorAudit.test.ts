@@ -191,16 +191,16 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(planner.steps[0].hour).toBe(7);
   });
 
-  test('recommendations retain four goal categories and offer three distinct systems when available', () => {
+  test('recommendations preserve one actual optimiser result for each of the four goals', () => {
     const prices: Prices = { ...DEFAULT_PRICES, panelW: 5000 };
     const home: Home = { existingPv: 0, loadScale: Array(24).fill(1), tariff: tou() };
     const result = optimise(home, prices, false, false);
-    const distinct = new Set(result.picks.map((p) => `${p.o.newPv}|${p.o.cap}|${p.o.inverter}`));
-    expect(result.picks.some((p) => p.keys.includes('overall'))).toBe(true);
-    expect(result.picks.some((p) => p.keys.includes('payback'))).toBe(true);
-    expect(result.picks.some((p) => p.keys.includes('independence'))).toBe(true);
-    expect(result.picks.some((p) => p.keys.includes('roi'))).toBe(true);
-    expect(distinct.size).toBeGreaterThanOrEqual(Math.min(3, result.profileEvaluations.length));
+    const keys = ['overall', 'payback', 'independence', 'roi'] as const;
+    expect(result.goalPicks.map((pick) => pick.key)).toEqual(keys);
+    for (const key of keys) {
+      expect(result.goalPicks.find((pick) => pick.key === key)?.o).toBe(result.goals?.[key]);
+    }
+    expect(result.goalPicks.some((pick) => pick.key === 'alternative')).toBe(false);
     expect(result.profileEvaluations.length).toBeGreaterThanOrEqual(BATTERY_SIZES.length);
   });
 
@@ -220,6 +220,11 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.goals?.overall?.upfront).toBe(0);
     expect(result.goals?.payback?.upfront).toBe(0);
     expect(result.goals?.roi?.upfront).toBe(0);
+    for (const key of ['overall', 'payback', 'roi'] as const) {
+      const pick = result.goalPicks.find((item) => item.key === key);
+      expect(pick?.o.isNoUpgrade).toBe(true);
+      expect(pick?.o).toBe(result.goals?.[key]);
+    }
   });
 
 });

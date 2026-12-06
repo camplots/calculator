@@ -71,14 +71,14 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick, profile }: { o: O
  * Each recommendation type has its own soft pastel background.
  */
 function pickHeading(p: Rec) {
-  if (p.keys.includes('alternative')) return p.label;
-  if (p.o.isNoUpgrade) return 'Keep current system';
-  const names: string[] = [];
-  if (p.keys.includes('independence')) names.push('Most solar-supplied use');
-  if (p.keys.includes('payback')) names.push('Fastest Break Even');
-  if (p.keys.includes('roi')) names.push('Best Return on Investment');
-  if (p.keys.includes('overall')) names.push('Recommended System');
-  return names.join(' & ');
+  const headings: Record<Rec['key'], string> = {
+    overall: 'Best overall',
+    payback: 'Fastest Break Even',
+    independence: 'Most solar-supplied use',
+    roi: 'Best Return on Investment',
+    alternative: p.label,
+  };
+  return headings[p.key];
 }
 
 function pickBadgeTone(title: string) {
@@ -95,23 +95,9 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const candidates = r.evaluatedSystems
-    .filter(({ option }) => !option.isNoUpgrade)
-    .sort((a, b) => b.option.tenYear - a.option.tenYear
-      || a.option.upfront - b.option.upfront || a.option.cap - b.option.cap || a.option.newPv - b.option.newPv
-      || Number(a.option.gridCharge) - Number(b.option.gridCharge) || a.option.inverter - b.option.inverter)
-    .slice(0, 3);
-  const labels = ['Highest 10-year net upgrade', '2nd-highest 10-year net upgrade', '3rd-highest 10-year net upgrade'];
-  const picks: Rec[] = candidates.map(({ option: o }, index) => ({
-    key: 'alternative', keys: ['alternative'], label: labels[index],
-    blurb: `Projected 10-year net after upfront cost: ${dollars(o.tenYear)}.`,
-    o,
-  }));
+  const picks = r.goalPicks;
   return (
     <div className="w-full min-w-0 space-y-2.5">
-      <p className="rounded-xl border border-[#13204b]/20 bg-white/70 px-3 py-2 text-xs leading-relaxed text-[#13204b]/80">
-        These are the three calculated upgrade systems with the highest projected 10-year net, ordered by that value. The current system is shown separately in the calculated systems below.
-      </p>
       {picks.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No eligible upgrade systems were calculated for these inputs.</p>}
       {picks.map((p: Rec) => {
         const o = p.o;
@@ -138,7 +124,7 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
                     <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug">
-                    {o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}{o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}
+                    {o.isNoUpgrade ? 'Keep your current system' : `${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}${o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}`}
                   </p>
                   <p className="text-xs tnum mt-0.5"><b>{dollars(o.tenYear)}</b> 10-year net · <b>{dollars(o.upfront)}</b> upfront · saves <b>{dollars(o.yearlySaving)}</b>/yr · payback <b>{yrs(o.payback)}</b></p>
                 </div>
