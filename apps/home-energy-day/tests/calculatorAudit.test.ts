@@ -215,7 +215,8 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.best.tenYear).toBeLessThan(0);
     expect(result.goalPicks.find((item) => item.key === 'overall')?.label).toBe('Best available upgrade');
     expect(result.goalPicks.find((item) => item.key === 'roi')?.label).toBe('Best available return (negative over 10 years)');
-    expect(result.goalPicks.find((item) => item.key === 'payback')?.label).toBe('Shortest payback (over 10 years)');
+    expect(result.goalPicks.find((item) => item.key === 'payback')?.label).toBe('Best available payback (over 10 years)');
+    expect(result.goalPicks.find((item) => item.key === 'payback')?.blurb).not.toContain('99 years');
     const candidates = result.evaluatedSystems.map(({ option }) => option);
     expect(candidates.length).toBeGreaterThan(0);
     expect(candidates.every((option) => option.upfront > 0)).toBe(true);
