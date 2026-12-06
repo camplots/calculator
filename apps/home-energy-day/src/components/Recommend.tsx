@@ -95,13 +95,10 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const benchmark = r.picks.find((p) => p.keys.includes('overall'));
-  const keepsCurrent = benchmark?.o.isNoUpgrade ?? false;
-  const rank = (p: Rec) => p.keys.includes('overall') ? 0 : p.keys.includes('payback') ? 1 : p.keys.includes('roi') ? 2 : p.keys.includes('independence') ? 3 : 4;
-  const picks = r.picks.filter((p) => !p.o.isNoUpgrade).sort((x, y) => rank(x) - rank(y));
+  const rank = (p: Rec) => p.keys.includes('independence') ? 0 : p.keys.includes('payback') ? 1 : 2;
+  const picks = [...r.picks].sort((x, y) => rank(x) - rank(y));
   return (
     <div className="w-full min-w-0 space-y-2.5">
-      <p className="rounded-xl border border-[#13204b]/20 bg-white/70 px-3 py-2 text-xs leading-relaxed text-[#13204b]/80">{keepsCurrent ? 'Financial benchmark: keeping your current system is the strongest 10-year result. The upgrade options below are the best distinct alternatives tested, but they may not pay for themselves.' : 'The first option is the strongest 10-year financial upgrade. The other options show distinct trade-offs, including solar-supplied use.'}</p>
       {picks.map((p: Rec) => {
         const o = p.o;
         const key = `${p.keys.join('-')}-${o.newPv}-${o.cap}-${o.inverter}`;

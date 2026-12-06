@@ -283,20 +283,16 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       dup.label = `${dup.label} · ${p.label}`;
     } else picks.push({ ...p, keys: [p.key] });
   }
-  // Keep the financial benchmark out of the upgrade count; show up to three distinct upgrades even when none beat it.
+  // If several goals select the same one or two systems, include distinct high-return alternatives as well.
   let alternative = 0;
-  while (picks.filter((p) => !p.o.isNoUpgrade).length < Math.min(3, all.length)) {
-    const next = [...all].sort(byOverall).find((o) => !picks.some((p) => !p.o.isNoUpgrade && sameSystem(p.o, o)));
+  while (picks.length < Math.min(3, all.length)) {
+    const next = [...profitable].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
     if (!next) break;
     alternative++;
-    const beatsCurrent = next.tenYear > noUpgrade.tenYear;
     picks.push({
       key: 'alternative', keys: ['alternative'],
-      label: beatsCurrent ? `Strong 10-year alternative ${alternative}` : `Closest financial alternative ${alternative}`,
-      blurb: beatsCurrent
-        ? 'A distinct upgrade with one of the strongest projected 10-year net outcomes among the options tested.'
-        : 'One of the closest upgrades financially, but it still has a lower projected 10-year net outcome than keeping your current system.',
-      o: next,
+      label: alternative === 1 ? 'High-return alternative' : `High-return alternative ${alternative}`,
+      blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
     });
   }
   return { best, baseline: bl.y1, picks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };

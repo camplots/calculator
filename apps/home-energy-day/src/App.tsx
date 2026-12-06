@@ -25,7 +25,7 @@ document.title = 'Watts Better — solar & battery planner';
 const STAGES = [
   { icon: ReceiptText, label: 'Your bill', title: 'Start with your current bill', note: 'Tell us whether you have solar, then copy the figures from your bill. We add them up so you can check them against your bill.' },
   { icon: LineChart, label: 'Your Energy Profile', title: 'Your Energy Profile', note: 'Built from the usage, exports and prices you entered from your electricity bill. Every recommendation is tested against this profile.' },
-  { icon: Sparkles, label: 'Explore solutions', title: 'Upgrade options', note: '' },
+  { icon: Sparkles, label: 'Explore solutions', title: 'Your top performing solutions', note: '' },
   { icon: Sun, label: 'Explore a day', title: 'Your Proposed System' },
 ];
 

@@ -216,10 +216,6 @@ describe('resolution-safe replay and recommendation coverage', () => {
     expect(result.goals?.overall?.upfront).toBe(0);
     expect(result.goals?.payback?.upfront).toBe(0);
     expect(result.goals?.roi?.upfront).toBe(0);
-    const upgrades = result.picks.filter((pick) => !pick.o.isNoUpgrade);
-    expect(upgrades).toHaveLength(3);
-    expect(upgrades.every((pick) => pick.o.tenYear < 0)).toBe(true);
-    expect(new Set(upgrades.map((pick) => `${pick.o.newPv}|${pick.o.cap}|${pick.o.inverter}`)).size).toBe(3);
   });
 
 });
