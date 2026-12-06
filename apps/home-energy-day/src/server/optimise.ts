@@ -256,19 +256,19 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     describe: (o: Option) => { label: string; blurb: string };
   }[] = [
     { key: 'overall', compare: byOverall, describe: (o) => ({
-      label: o.tenYear <= 0 ? 'Best available upgrade' : 'Best overall',
+      label: 'Best overall',
       blurb: o.tenYear <= 0 ? 'The tested upgrade with the lowest projected household spend over 10 years. Its modeled savings do not fully offset its upfront cost within that period.' : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.',
     }) },
     { key: 'payback', compare: byPayback, describe: (o) => ({
-      label: o.payback >= 10 ? 'Best available payback (over 10 years)' : 'Fastest break even',
-      blurb: o.payback >= 10 ? 'The fastest-payback distinct upgrade remaining after the overall pick; no tested upgrade recovers its upfront cost within 10 years.' : 'The tested upgrade with the shortest time to recover its upfront cost among the systems not already assigned to another goal.',
+      label: 'Fastest break even',
+      blurb: o.payback >= 10 ? 'No distinct remaining upgrade recovers its upfront cost within 10 years; this is the one with the shortest modeled payback among those remaining.' : 'The tested upgrade with the shortest time to recover its upfront cost among the systems not already assigned to another goal.',
     }) },
     { key: 'independence', compare: byIndependence, describe: () => ({
       label: 'Most solar-supplied use',
       blurb: 'The remaining tested upgrade with the highest lower-of-Year-1-and-Year-10 annual-average solar-supplied share; unknown battery carry-in is not credited.',
     }) },
     { key: 'roi', compare: byRoi, describe: (o) => ({
-      label: o.tenYear <= 0 ? 'Best available return (negative over 10 years)' : 'Best return on investment',
+      label: 'Best return on investment',
       blurb: o.tenYear <= 0 ? 'The strongest-return distinct upgrade remaining after the earlier goal picks, although its projected 10-year savings do not recover its upfront cost.' : 'The highest net 10-year return among the upgrades not already assigned to another goal.',
     }) },
   ];
