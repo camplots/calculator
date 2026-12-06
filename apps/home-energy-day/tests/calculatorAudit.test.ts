@@ -200,6 +200,8 @@ describe('resolution-safe replay and recommendation coverage', () => {
     for (const key of keys) {
       expect(result.goalPicks.find((pick) => pick.key === key)?.o).toBe(result.goals?.[key]);
     }
+    const goalSystems = result.goalPicks.map(({ o }) => `${o.newPv}-${o.cap}-${o.inverter}-${o.gridCharge}`);
+    expect(new Set(goalSystems).size).toBe(goalSystems.length);
     expect(result.goalPicks.some((pick) => pick.key === 'alternative')).toBe(false);
     const displayedSystems = result.picks.map(({ o }) => `${o.newPv}-${o.cap}-${o.inverter}-${o.gridCharge}`);
     expect(new Set(displayedSystems).size).toBe(displayedSystems.length);
@@ -222,16 +224,28 @@ describe('resolution-safe replay and recommendation coverage', () => {
     const candidates = result.evaluatedSystems.map(({ option }) => option);
     expect(candidates.length).toBeGreaterThan(0);
     expect(candidates.every((option) => option.upfront > 0)).toBe(true);
-    const bestBy = (key: 'overall' | 'payback' | 'roi') => result.goalPicks.find((item) => item.key === key)?.o;
-    expect(bestBy('overall')?.tenYear).toBe(Math.max(...candidates.map((option) => option.tenYear)));
-    expect(bestBy('roi')?.roi).toBe(Math.max(...candidates.map((option) => option.roi)));
-    expect(bestBy('payback')?.payback).toBe(Math.min(...candidates.map((option) => option.payback)));
-    for (const key of ['overall', 'payback', 'roi'] as const) {
-      const pick = result.goalPicks.find((item) => item.key === key);
-      expect(pick?.o).toBe(result.goals?.[key]);
-      expect(candidates).toContain(pick?.o);
+    const selected = new Set<string>();
+    const systemKey = (option: (typeof candidates)[number]) => `${option.newPv}-${option.cap}-${option.inverter}-${option.gridCharge}`;
+    const remaining = [...candidates];
+    const goalMetric = [
+      { key: 'overall', value: (o: (typeof candidates)[number]) => o.tenYear, direction: 'max' },
+      { key: 'payback', value: (o: (typeof candidates)[number]) => o.payback, direction: 'min' },
+      { key: 'independence', value: (o: (typeof candidates)[number]) => o.selfPct, direction: 'max' },
+      { key: 'roi', value: (o: (typeof candidates)[number]) => o.roi, direction: 'max' },
+    ] as const;
+    for (const goal of goalMetric) {
+      const pick = result.goalPicks.find((item) => item.key === goal.key);
+      expect(pick).toBeDefined();
+      const scores = remaining.map(goal.value);
+      expect(goal.value(pick!.o)).toBe(goal.direction === 'max' ? Math.max(...scores) : Math.min(...scores));
+      expect(selected.has(systemKey(pick!.o))).toBe(false);
+      selected.add(systemKey(pick!.o));
+      expect(pick!.o).toBe(result.goals?.[goal.key]);
+      expect(candidates).toContain(pick!.o);
+      const index = remaining.findIndex((option) => systemKey(option) === systemKey(pick!.o));
+      remaining.splice(index, 1);
     }
-    expect(result.best).toBe(bestBy('overall'));
+    expect(result.best).toBe(result.goals?.overall);
   });
 
 });

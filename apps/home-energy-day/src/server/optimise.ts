@@ -248,31 +248,45 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     }
   }
   if (!all.length) throw new Error('No eligible upgrade combinations were found for these inputs.');
-  /** Every category ranks upgrade combinations only, without profitability or payback cutoffs. */
+  /** Each goal gets its top-ranked upgrade not already assigned to an earlier goal. */
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
-  const roi = winner(all, byRoi);
-  const fastest = winner(all, byPayback);
-  const independence = winner(all, byIndependence);
-  const best = winner(all, byOverall);
-
-  const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
-    { key: 'overall', label: best.tenYear <= 0 ? 'Best available upgrade' : 'Best overall', blurb: best.tenYear <= 0 ? 'The tested upgrade with the lowest projected household spend over 10 years. Its modeled savings do not fully offset its upfront cost within that period.' : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.', o: best },
-    { key: 'payback', label: fastest.payback >= 10 ? 'Best available payback (over 10 years)' : 'Fastest break even', blurb: fastest.payback >= 10 ? 'No tested upgrade recovers its upfront cost within 10 years. This option ranks highest by projected payback, with 10-year net result used to break ties beyond that window.' : 'The tested upgrade with the shortest time to recover its upfront cost.', o: fastest },
-    { key: 'independence', label: 'Most solar-supplied use', blurb: 'Ranks by the lower of the Year 1 and Year 10 annual-average solar-supplied shares; unknown battery carry-in is not credited.', o: independence },
-    { key: 'roi', label: roi.tenYear <= 0 ? 'Best available return (negative over 10 years)' : 'Best return on investment', blurb: roi.tenYear <= 0 ? 'The tested upgrade with the strongest return, although its projected 10-year savings do not recover the upfront cost.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
+  const goalDefinitions: {
+    key: Exclude<PickKey, 'alternative'>;
+    compare: (a: Option, b: Option) => number;
+    describe: (o: Option) => { label: string; blurb: string };
+  }[] = [
+    { key: 'overall', compare: byOverall, describe: (o) => ({
+      label: o.tenYear <= 0 ? 'Best available upgrade' : 'Best overall',
+      blurb: o.tenYear <= 0 ? 'The tested upgrade with the lowest projected household spend over 10 years. Its modeled savings do not fully offset its upfront cost within that period.' : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.',
+    }) },
+    { key: 'payback', compare: byPayback, describe: (o) => ({
+      label: o.payback >= 10 ? 'Best available payback (over 10 years)' : 'Fastest break even',
+      blurb: o.payback >= 10 ? 'The fastest-payback distinct upgrade remaining after the overall pick; no tested upgrade recovers its upfront cost within 10 years.' : 'The tested upgrade with the shortest time to recover its upfront cost among the systems not already assigned to another goal.',
+    }) },
+    { key: 'independence', compare: byIndependence, describe: () => ({
+      label: 'Most solar-supplied use',
+      blurb: 'The remaining tested upgrade with the highest lower-of-Year-1-and-Year-10 annual-average solar-supplied share; unknown battery carry-in is not credited.',
+    }) },
+    { key: 'roi', compare: byRoi, describe: (o) => ({
+      label: o.tenYear <= 0 ? 'Best available return (negative over 10 years)' : 'Best return on investment',
+      blurb: o.tenYear <= 0 ? 'The strongest-return distinct upgrade remaining after the earlier goal picks, although its projected 10-year savings do not recover its upfront cost.' : 'The highest net 10-year return among the upgrades not already assigned to another goal.',
+    }) },
   ];
-  // Keep an independent, exact result for each goal before deduplicating systems for other consumers.
-  const goalPicks: Pick[] = raw.map((p) => ({ ...p, keys: [p.key] }));
-  // Keep a system once when it wins multiple goals, while showing all the reasons it stands out.
-  const picks: Pick[] = [];
-  for (const p of raw) {
-    const dup = picks.find((x) => sameSystem(x.o, p.o));
-    if (dup) {
-      dup.keys.push(p.key);
-      dup.label = `${dup.label} · ${p.label}`;
-    } else picks.push({ ...p, keys: [p.key] });
+  const raw: { key: Exclude<PickKey, 'alternative'>; label: string; blurb: string; o: Option }[] = [];
+  for (const goal of goalDefinitions) {
+    const available = all.filter((option) => !raw.some((pick) => sameSystem(pick.o, option)));
+    if (available.length === 0) break;
+    const o = winner(available, goal.compare);
+    raw.push({ key: goal.key, ...goal.describe(o), o });
   }
-  // If several goals select the same one or two systems, include distinct high-return alternatives as well.
+  const goalPicks: Pick[] = raw.map((p) => ({ ...p, keys: [p.key] }));
+  const picks: Pick[] = [...goalPicks];
+  const goals: Record<'overall' | 'payback' | 'independence' | 'roi', Option | null> = {
+    overall: null, payback: null, independence: null, roi: null,
+  };
+  for (const pick of goalPicks) goals[pick.key] = pick.o;
+  const best = goals.overall!;
+  // If fewer than three distinct goals can be assigned, include other distinct high-return alternatives to complete the shortlist.
   let alternative = 0;
   while (picks.length < Math.min(3, all.length)) {
     const next = [...all].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
@@ -284,7 +298,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
     });
   }
-  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals: { independence, payback: fastest, roi, overall: best } };
+  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */
