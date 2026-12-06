@@ -22,7 +22,7 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
     <div className="grid w-full min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 mt-3">
       {m.map(([k, v]) => <div key={k} className="min-w-0 rounded-xl border-2 border-[#13204b]/15 bg-background/80 px-1.5 py-2 text-center flex flex-col items-center justify-center min-h-[58px]"><div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-muted-foreground leading-tight">{k}</div><div className="max-w-full break-words font-bold tnum text-sm sm:text-base mt-0.5 leading-tight">{v}</div></div>)}
       <p className="col-span-full text-[11px] text-muted-foreground tnum text-center leading-relaxed mt-1">
-        Bill drops from {dollars(baseCost)} to {dollars(o.cost)} a year. Saving grows to {dollars(o.saving10)}/yr by year 10 (today’s prices) as usage rises.
+        Today’s bill is {dollars(baseCost)}/yr; the Year 1 system bill is {dollars(o.cost)}/yr. Year 10 savings ({dollars(o.saving10)}/yr at today’s rates) are still compared with today’s bill.
         {o.cap > 0 && ` Battery ~${Math.round(o.cyclesYr)} cycles/yr → ~${Math.round(o.health10 * 100)}% capacity at year 10${o.health10 <= WARRANTY_HEALTH + 0.001 ? ' (warranty floor)' : ''}.`}
         {' '}Solar-supplied share is the lower of the Year 1/Year 10 model results; unknown battery carry-in is not credited as solar. It is not a year-round self-sufficiency guarantee.
       </p>

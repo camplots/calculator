@@ -12,6 +12,6 @@ export default createEndpoint({
     const { home, threePhase } = input;
     const a = optimise(home, DEFAULT_PRICES, false, threePhase);
     const b = optimise({ ...home, tariff: previewTariff(home.tariff) }, DEFAULT_PRICES, true, threePhase);
-    return { uplift: upliftOf(a, b) };
+    return { uplift: upliftOf(a, b, DEFAULT_PRICES.escalation) };
   },
 });

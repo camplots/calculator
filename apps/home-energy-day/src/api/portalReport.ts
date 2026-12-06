@@ -121,8 +121,9 @@ export default createEndpoint({
       const o = k === 'current' ? ev(sys(mine.newPv, myNew, today)) : k === 'tou' ? ev(sys(mine.newPv, myNew, previewTariff(today))) : null;
       return { title: PLAN_TITLES[k].title, note: PLAN_TITLES[k].note, o, chosen: choice.confirmed.plan && choice.plan === k, best: false };
     });
-    const bestTen = Math.max(...plans.map(x => x.o?.tenYear ?? -Infinity));
-    for (const x of plans) x.best = !!x.o && Math.abs(x.o.tenYear - bestTen) < 0.5;
+    const bestPlan = plans.filter((x): x is typeof x & { o: Option } => !!x.o)
+      .sort((a, b) => b.o.tenYear - a.o.tenYear || b.o.roi - a.o.roi || a.o.upfront - b.o.upfront || a.o.cap - b.o.cap || a.o.newPv - b.o.newPv)[0];
+    for (const x of plans) x.best = x === bestPlan;
 
     const mineO = ev(mine);
     const picks = optimise({ ...home, tariff }, prices, runTou, tp).picks;

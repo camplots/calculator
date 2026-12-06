@@ -17,16 +17,28 @@ type Run = { best: Option; baseline: { cost: number } };
  * The plan on its own is worth something before any upgrade (today's bill on the old plan vs on the new one), so that is counted
  * in the better-plan version. Everything is measured simply, in the same way for both.
  */
-export function upliftOf(a: Run, b: Run): Uplift {
+export function upliftOf(a: Run, b: Run, escalation = 0): Uplift {
   const planSaving = Math.max(0, a.baseline.cost - b.baseline.cost);
+  const growth = 1 + escalation / 100;
+  const yearsB = b.best.years.map((saving, year) => saving + planSaving * Math.pow(growth, year));
+  const grossB = yearsB.reduce((sum, saving) => sum + saving, 0);
+  const tenYearB = grossB - b.best.upfront;
   const roiA = Math.max(0, a.best.roi);
-  const roiB = b.best.upfront > 0 ? Math.max(0, ((b.best.tenYear + b.best.upfront + planSaving * 10) / b.best.upfront) * 100) : 0;
+  const roiB = b.best.upfront > 0 ? Math.max(0, (tenYearB / b.best.upfront) * 100) : 0;
   const roiPct = roiA > 1 ? ((roiB - roiA) / roiA) * 100 : roiB > 1 ? 100 : 0;
   const upfrontPct = a.best.upfront > 0 ? ((a.best.upfront - b.best.upfront) / a.best.upfront) * 100 : 0;
   const yearA = Math.max(0, a.best.yearlySaving);
-  const yearB = Math.max(0, b.best.yearlySaving) + planSaving;
-  const payA = yearA > 1 ? a.best.upfront / yearA : 99;
-  const payB = yearB > 1 ? b.best.upfront / yearB : 99;
+  const yearB = b.best.yearlySaving + planSaving;
+  const paybackOf = (savings: number[], upfront: number) => {
+    let accumulated = 0;
+    for (let year = 0; year < savings.length; year++) {
+      if (savings[year] > 0 && accumulated + savings[year] >= upfront) return year + (upfront - accumulated) / savings[year];
+      accumulated += savings[year];
+    }
+    return 99;
+  };
+  const payA = a.best.payback;
+  const payB = paybackOf(yearsB, b.best.upfront);
   const payPct = payA < 99 ? ((payA - payB) / payA) * 100 : 0;
   const wins = ([
     { key: 'roi', label: 'better return on your money', pct: roiPct },
@@ -34,17 +46,17 @@ export function upliftOf(a: Run, b: Run): Uplift {
     { key: 'payback', label: 'faster payback', pct: payPct },
   ] as Win[]).filter((w) => w.pct >= 3).map((w) => ({ ...w, pct: Math.round(w.pct) })).sort((x, y) => y.pct - x.pct);
   const top = Math.max(roiA, roiB, 1);
-  const fig = (o: Option, yearly: number, tenYear: number, roi: number): PlanFigures => ({
+  const fig = (o: Option, yearly: number, payback: number, tenYear: number, roi: number): PlanFigures => ({
     newPv: o.newPv, panelKw: o.panelKw, cap: o.cap, inverter: o.inverter, upfront: o.upfront,
-    yearlySaving: yearly, payback: yearly > 1 ? o.upfront / yearly : 99, tenYear, roi, selfPct: o.selfPct,
+    yearlySaving: yearly, payback, tenYear, roi, selfPct: o.selfPct,
   });
   return {
     better: wins.length > 0, wins, barCurrent: roiA / top, barPlan: roiB / top,
     figures: {
       planSaving,
       billYear: a.baseline.cost,
-      current: fig(a.best, yearA, a.best.tenYear, roiA),
-      plan: fig(b.best, yearB, b.best.tenYear + planSaving * 10, roiB),
+      current: fig(a.best, yearA, payA, a.best.tenYear, roiA),
+      plan: fig(b.best, yearB, payB, tenYearB, roiB),
     },
   };
 }

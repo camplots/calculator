@@ -10,7 +10,7 @@ type SortKey = 'upfront' | 'yearlySaving' | 'saving10' | 'tenYear' | 'roi' | 'pa
 const columns: { key: SortKey; label: string; desc?: boolean; show: (o: Option) => string }[] = [
   { key: 'upfront', label: 'Upfront', show: (o) => dollars(o.upfront) },
   { key: 'yearlySaving', label: 'Year 1 saving / yr', show: (o) => dollars(o.yearlySaving) },
-  { key: 'saving10', label: 'Year 10 saving / yr', show: (o) => dollars(o.saving10) },
+  { key: 'saving10', label: 'Year 10 saving vs today', show: (o) => dollars(o.saving10) },
   { key: 'tenYear', label: '10-year net', desc: true, show: (o) => dollars(o.tenYear) },
   { key: 'roi', label: '10-year ROI', desc: true, show: (o) => `${Math.round(o.roi)}%` },
   { key: 'payback', label: 'Payback', show: (o) => o.payback >= 50 ? '—' : `${o.payback.toFixed(1)} yrs` },
@@ -86,10 +86,10 @@ function CandidateProfile({ item }: { item: EvaluatedSystem }) {
           <ProfileFigures title="Year 10 · bill-season day" p={item.year10Profile} />
         </div>
       </details>
-      <p className="text-xs text-muted-foreground">Four-season financial projection: year-one and year-ten savings are modeled, then savings are projected over ten years using the configured escalation and usage-growth assumptions.</p>
+      <p className="text-xs text-muted-foreground">Year 1 and Year 10 savings both use today’s bill as the reference, at today’s tariff rates. Electricity price rises apply only to the savings stream used for the 10-year net, payback and ROI—not to a projected year-10 no-upgrade bill.</p>
       <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-4">
         <div><dt className="text-[10px] uppercase text-muted-foreground">Year 1 modeled bill</dt><dd className="font-semibold">{dollars(item.option.cost)}/yr</dd></div>
-        <div><dt className="text-[10px] uppercase text-muted-foreground">Year 10 modeled bill</dt><dd className="font-semibold">{dollars(item.option.cost10)}/yr</dd></div>
+        <div><dt className="text-[10px] uppercase text-muted-foreground">Year 10 system bill · today’s rates</dt><dd className="font-semibold">{dollars(item.option.cost10)}/yr</dd></div>
         <div><dt className="text-[10px] uppercase text-muted-foreground">Battery cycles/year</dt><dd className="font-semibold">{item.option.cap ? Math.round(item.option.cyclesYr) : '—'}</dd></div>
         <div><dt className="text-[10px] uppercase text-muted-foreground">Battery health at year 10</dt><dd className="font-semibold">{item.option.cap ? `${Math.round(item.option.health10 * 100)}%` : '—'}</dd></div>
       </dl>
@@ -105,7 +105,9 @@ export default function CalculatedSystems({ systems }: { systems: EvaluatedSyste
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return systems.filter(({ option: o }) => !q || `${o.isNoUpgrade ? 'keep current system' : ''} ${o.newPv.toFixed(2)} kw solar ${o.cap.toFixed(1)} kwh battery ${o.inverter} kw inverter`.includes(q))
-      .sort((a, b) => (a.option[sort] - b.option[sort]) * (descending ? -1 : 1));
+      .sort((a, b) => (a.option[sort] - b.option[sort]) * (descending ? -1 : 1)
+        || a.option.upfront - b.option.upfront || a.option.cap - b.option.cap || a.option.newPv - b.option.newPv
+        || Number(a.option.gridCharge) - Number(b.option.gridCharge) || a.option.inverter - b.option.inverter);
   }, [systems, query, sort, descending]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const visible = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);

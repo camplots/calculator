@@ -522,7 +522,7 @@ ${legend([['Solar, direct', C.sun], ['Battery', C.green], ['Grid', C.slate], ['S
   const cmpRows: [string, (o: Option) => string, (o: Option) => number, boolean][] = [
     ['Upfront cost', (o) => dollars(o.upfront), (o) => o.upfront, false],
     ['Saving, year 1', (o) => dollars(o.yearlySaving), (o) => o.yearlySaving, true],
-    ['Saving, year 10 (today’s prices)', (o) => dollars(o.saving10), (o) => o.saving10, true],
+    ['Year 10 saving vs today (today’s rates)', (o) => dollars(o.saving10), (o) => o.saving10, true],
     ['Total 10-year savings', (o) => dollars(o.tenYear + o.upfront), (o) => o.tenYear + o.upfront, true],
     ['10-year net return', (o) => dollars(o.tenYear), (o) => o.tenYear, true],
     ['10-year ROI', (o) => pct(o.roi), (o) => o.roi, true],
@@ -533,9 +533,9 @@ ${legend([['Solar, direct', C.sun], ['Battery', C.green], ['Grid', C.slate], ['S
   ];
   const diffPill = (a: number, c: number, up: boolean) => {
     const d = c - a;
-    const same = Math.abs(d) < Math.max(0.005, Math.abs(a) * 0.005);
+    const same = d === 0;
     const good = (d > 0) === up;
-    return `<span class="pill" style="background:${same ? '#f1f5f9' : good ? '#d1fae5' : '#ffe4e6'};color:${same ? '#64748b' : good ? '#047857' : '#be123c'}">${same ? 'same' : good ? 'better' : 'worse'}</span>`;
+    return `<span class="pill" style="background:${same ? '#f1f5f9' : good ? '#d1fae5' : '#ffe4e6'};color:${same ? '#64748b' : good ? '#047857' : '#be123c'}">${same ? 'no change' : good ? 'better' : 'worse'}</span>`;
   };
   const cmpTable = (withSystemRow: boolean) => B ? `<table class="keep wide"><thead><tr><th></th><th class="num" style="color:${C.orange}">Option A · Recommended</th><th class="num" style="color:${C.blue}">Option B · ${bName}</th><th class="num">B vs A</th></tr></thead><tbody>
 ${withSystemRow ? `<tr><td>System</td><td class="num small" style="white-space:normal">${sysLine(A.o)}</td><td class="num small" style="white-space:normal">${sysLine(B.o)}</td><td></td></tr>` : ''}
@@ -548,14 +548,21 @@ ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td
     { label: 'Payback (shorter is better)', a: Math.min(A.o.payback, 10), b: Math.min(B.o.payback, 10), fa: yrs(A.o.payback), fb: yrs(B.o.payback), high: false },
     { label: 'Modelled solar-supplied share', a: A.o.selfPct, b: B.o.selfPct, fa: modeledSelfPoweredLabel(A.o.selfPct), fb: modeledSelfPoweredLabel(B.o.selfPct), high: true },
   ], C.orange, C.blue) : '';
-  const verdictLine = () => B ? `Over 10 years, <b>Option B returns ${dollars(Math.abs(B.o.tenYear - A.o.tenYear))} ${B.o.tenYear >= A.o.tenYear ? 'more' : 'less'}</b> than the recommendation and costs ${dollars(Math.abs(B.o.upfront - A.o.upfront))} ${B.o.upfront >= A.o.upfront ? 'more' : 'less'} up front.` : '';
+  const preferB = (a: Option, b: Option) => b.tenYear > a.tenYear || (b.tenYear === a.tenYear && (b.roi > a.roi
+    || (b.roi === a.roi && (b.upfront < a.upfront || (b.upfront === a.upfront && (b.cap < a.cap || (b.cap === a.cap && b.newPv < a.newPv)))))));
+  const verdictLine = () => {
+    if (!B) return '';
+    const dNet = B.o.tenYear - A.o.tenYear;
+    if (dNet === 0) return `${preferB(A.o, B.o) ? 'Your system' : 'The recommendation'} is preferred by the ROI, upfront-cost and system-size rules.`;
+    return `Over 10 years, <b>Option B returns ${dollars(Math.abs(dNet))} ${dNet > 0 ? 'more' : 'less'}</b> than the recommendation and costs ${dollars(Math.abs(B.o.upfront - A.o.upfront))} ${B.o.upfront >= A.o.upfront ? 'more' : 'less'} up front.`;
+  };
 
   // ---------- sections ----------
   const pages: string[] = [];
 
   // cover + at a glance
   const headline = B
-    ? `<div class="hl">${B.o.tenYear >= A.o.tenYear ? 'Your system' : 'The recommended system'} <b>comes out ${dollars(Math.abs(B.o.tenYear - A.o.tenYear))} ahead</b> over ten years</div><div class="hl2">Two systems compared on your bill, your energy profile and the same assumptions.</div>`
+    ? `<div class="hl">${B.o.tenYear === A.o.tenYear ? `<b>${preferB(A.o, B.o) ? 'Your system' : 'The recommended system'} is preferred by the ROI, upfront-cost and system-size rules</b>` : `${B.o.tenYear > A.o.tenYear ? 'Your system' : 'The recommended system'} <b>comes out ${dollars(Math.abs(B.o.tenYear - A.o.tenYear))} ahead</b> over ten years`}</div><div class="hl2">Two systems compared on your bill, your energy profile and the same assumptions.</div>`
     : `<div class="hl">Your bill could fall from <b>${dollars(A.baseline.cost)}</b> to <b>${dollars(A.o.cost)}</b> a year</div><div class="hl2">…and the system pays for itself in about <b>${yrs(A.o.payback)}</b>, leaving you <b>${dollars(A.o.tenYear)}</b> ahead after ten years.</div>`;
   pages.push(`<section class="page">
 <div class="cover">
@@ -565,7 +572,7 @@ ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td
   ${headline}
   ${systems.map((S) => `<div class="chip${S.tag === 'B' ? ' b' : ''}"><b>${both ? `Option ${S.tag}` : 'Recommended'}</b>${both ? (S.tag === 'A' ? 'Recommended system: ' : 'Your system: ') : ''}${sysLine(S.o)}</div>`).join('')}
 </div>
-${B ? `<h3>The two systems at a glance</h3>${abPairs()}${callout(B.o.tenYear >= A.o.tenYear ? C.green : C.rose, 'Verdict', verdictLine())}`
+${B ? `<h3>The two systems at a glance</h3>${abPairs()}${callout(preferB(A.o, B.o) ? C.green : C.rose, 'Verdict', verdictLine())}`
     : `${sysTiles(A)}
 <h3>Your yearly power bill</h3>
 ${hbars([{ label: 'Today', v: A.baseline.cost, color: C.slate, text: dollars(A.baseline.cost), strong: true }, { label: 'With the system', v: A.o.cost, color: C.green, text: dollars(A.o.cost), pill: `<span class="good">−${pct((1 - A.o.cost / Math.max(1, A.baseline.cost)) * 100)}</span>`, strong: true }], A.baseline.cost)}
@@ -633,7 +640,16 @@ ${tiles([
 
   // ---------- the Portal: the options side by side ----------
   if (P) {
-    const best = (xs: { o: Option | null }[]) => Math.max(...xs.map((x) => x.o?.tenYear ?? -Infinity));
+    const best = (xs: { o: Option | null }[]) => xs.reduce<Option | null>((winner, item) => {
+      const option = item.o;
+      if (!option) return winner;
+      if (!winner || option.tenYear > winner.tenYear
+        || (option.tenYear === winner.tenYear && (option.roi > winner.roi
+          || (option.roi === winner.roi && (option.upfront < winner.upfront
+            || (option.upfront === winner.upfront && (option.cap < winner.cap
+              || (option.cap === winner.cap && option.newPv < winner.newPv)))))))) return option;
+      return winner;
+    }, null);
     const optRow = (label: string, sub: string, o: Option, chosen: boolean, top: boolean) => `<tr${chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${label}</b>${chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}${top ? ' <span class="pill" style="background:#fef3c7;color:#b45309">Best 10 years</span>' : ''}<div class="small muted">${sub}</div></td><td class="num">${dollars(o.upfront)}</td><td class="num">${dollars(o.yearlySaving)}</td><td class="num">${yrs(o.payback)}</td><td class="num">${dollars(o.tenYear)}</td><td class="num">${modeledSelfPoweredLabel(o.selfPct)}</td></tr>`;
     const head = '<thead><tr><th>Option</th><th class="num">Upfront</th><th class="num">Saves yr 1</th><th class="num">Payback</th><th class="num">10-yr net</th><th class="num">Modelled solar-supplied share</th></tr></thead>';
     // best opportunities: the planner's recommended systems
@@ -642,7 +658,7 @@ ${tiles([
       pages.push(section(`${h2('Your best opportunities', C.green)}
 <p class="lead">The planner’s recommended systems for your home, each on ${P.confirmed.plan && P.planModelled ? esc(P.planTitle.toLowerCase()) : 'your current plan'}${P.favourite ? ` with your favourite battery’s pricing` : ''}. Each was picked for a different goal.</p>
 ${hbars(P.systems.map((s) => ({ label: esc(s.label), sub: `${sysLine(s.o)} · pays back ${yrs(s.o.payback)}`, v: s.o.tenYear, color: s.chosen ? C.orange : C.slate, text: dollars(s.o.tenYear), pill: s.chosen ? '<span class="good">your choice</span>' : '', strong: s.chosen })))}
-<table class="wide keep">${head}<tbody>${P.systems.map((s) => optRow(esc(s.label), `${sysLine(s.o)} · ${esc(s.blurb)}`, s.o, s.chosen, Math.abs(s.o.tenYear - top) < 0.5)).join('')}</tbody></table>`));
+<table class="wide keep">${head}<tbody>${P.systems.map((s) => optRow(esc(s.label), `${sysLine(s.o)} · ${esc(s.blurb)}`, s.o, s.chosen, top === s.o)).join('')}</tbody></table>`));
     }
     // electricity plans on their system
     if (P.plans.length) {
@@ -651,7 +667,7 @@ ${hbars(P.systems.map((s) => ({ label: esc(s.label), sub: `${sysLine(s.o)} · pa
       pages.push(section(`${h2('Electricity plans compared', C.sky)}
 <p class="lead">The same system on each plan. A battery-friendly plan lets the battery fill from cheap or free midday power as well as your panels. Savings are measured against your bill today, so a plan switch counts.</p>
 ${hbars(modelled.map((x) => ({ label: esc(x.title), sub: `saves ${dollars(x.o!.yearlySaving)} a year · pays back ${yrs(x.o!.payback)}`, v: x.o!.tenYear, color: x.chosen ? C.orange : C.sky, text: dollars(x.o!.tenYear), pill: x.chosen ? '<span class="good">your choice</span>' : '', strong: x.chosen })))}
-<table class="wide keep">${head}<tbody>${P.plans.map((x) => x.o ? optRow(esc(x.title), esc(x.note), x.o, x.chosen, Math.abs(x.o.tenYear - top) < 0.5) : `<tr${x.chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${esc(x.title)}</b>${x.chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}<div class="small muted">${esc(x.note)}</div></td><td colspan="5" class="num small muted">Priced with you in your chat: only listed batteries can join</td></tr>`).join('')}</tbody></table>
+<table class="wide keep">${head}<tbody>${P.plans.map((x) => x.o ? optRow(esc(x.title), esc(x.note), x.o, x.chosen, top === x.o) : `<tr${x.chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${esc(x.title)}</b>${x.chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}<div class="small muted">${esc(x.note)}</div></td><td colspan="5" class="num small muted">Priced with you in your chat: only listed batteries can join</td></tr>`).join('')}</tbody></table>
 ${P.confirmed.plan ? '' : callout(C.rose, 'Still to choose:', 'pick a plan in your Portal. Staying on your current plan is fine, but choose it so we know.')}`));
     }
     // the battery shortlist on their system. Until brand pricing exists, no price is shown for a specific battery: what each
@@ -664,7 +680,7 @@ ${P.confirmed.plan ? '' : callout(C.rose, 'Still to choose:', 'pick a plan in yo
 <p class="lead">Each battery you marked in your Portal, at its size nearest what your system needs. ${anyPriced ? 'Prices are after rebates.' : 'What a battery saves depends on its size; pricing for these specific batteries is given in your 15-min chat.'}</p>
 ${anyPriced
   ? `${hbars(P.shortlist.map((x) => ({ label: `${x.fav ? '★ ' : ''}${esc(x.name)}`, sub: `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, v: x.o.tenYear, color: x.fav ? C.orange : C.green, text: dollars(x.o.tenYear), pill: x.fav ? '<span class="good">favourite</span>' : '', strong: x.fav })))}
-<table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, x.o, x.fav, Math.abs(x.o.tenYear - top) < 0.5)).join('')}</tbody></table>`
+<table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, x.o, x.fav, top === x.o)).join('')}</tbody></table>`
   : `<table class="wide keep"><thead><tr><th>Battery</th><th class="num">Size</th><th class="num">Saves yr 1</th><th class="num">Modelled solar-supplied share</th><th class="num">Price</th></tr></thead><tbody>${P.shortlist.map(plainRow).join('')}</tbody></table>`}
 `));
     }
@@ -717,7 +733,7 @@ ${meter('Modelled solar-supplied share', Math.min(o.selfPct, 99), 100, null, mod
 
     // payback
     out.push(section(`${h2(pt('When you’re in front'), accent(S))}
-<p class="lead">Your running total after the upfront cost of ${dollars(o.upfront)}. Savings grow each year as prices rise ${prices.escalation}%/yr, less panel wear and battery fade.</p>
+<p class="lead">Your running total after today’s upfront cost of ${dollars(o.upfront)}. Year 1 and Year 10 savings are both measured against today’s bill; electricity price rises of ${prices.escalation}%/yr are applied to the savings cash flow, alongside modeled usage growth, panel wear and battery fade.</p>
 <div class="keep">${payChart([{ o, color: accent(S), label: shortName(S) }])}
 ${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green), hero('10-year net', dollars(o.tenYear), C.violet, `${pct(o.roi)} return`), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>
 <p class="small muted">CO<sub>2</sub> avoided includes the emissions displaced by the solar you export.</p>`));
@@ -838,7 +854,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal
 ${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${modeledSelfPoweredLabel(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `about $${prices.solarPerKw}/kW on average; larger systems cost less per kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `about $${prices.solarPerKw}/kW on average; larger systems cost less per kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Battery fade', '30% over 10 years at 1 equivalent full cycle/day, scaled to actual throughput'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>

@@ -4,7 +4,7 @@ import type { Bill } from '../src/lib/bill';
 import { BATTERY_SIZES, modeledSelfPoweredLabel, solarSuppliedSharePercent, type Home, type Prices } from '../src/lib/types';
 import { DEFAULT_HOURS, SEASONS, SUN_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
 import { calibrate } from '../src/server/calibrate';
-import { annual, DEFAULT_PRICES, optimise } from '../src/server/optimise';
+import { annual, batteryHealth, costOf, DEFAULT_PRICES, optimise, project, projectionBaselines } from '../src/server/optimise';
 import { buildExplorerDay, buildPlannerReplay } from '../src/server/replay';
 
 const tou = (over: Partial<Tariff> = {}): Tariff => ({
@@ -134,6 +134,39 @@ describe('energy accounting', () => {
     }
     const maxJump = Math.max(...calibrated.loadProfileKw.map((v, i, values) => Math.abs(v - values[(i + 1) % values.length])));
     expect(maxJump).toBeLessThan(1);
+  });
+});
+
+describe('battery fade follows equivalent full-cycle throughput', () => {
+  test('half a full cycle per day loses 15% in ten years; a full cycle loses 30%', () => {
+    expect(batteryHealth(365 / 2, 10)).toBeCloseTo(0.85, 10);
+    expect(batteryHealth(365, 10)).toBeCloseTo(0.70, 10);
+    expect(batteryHealth(0, 10)).toBe(1);
+    expect(batteryHealth(365 * 2, 10)).toBe(0.70);
+  });
+});
+
+describe('savings stay anchored to today’s bill', () => {
+  test('year-10 comparison uses today’s bill and escalation changes savings cash flow only', () => {
+    const home: Home = { existingPv: 0, loadScale: Array(24).fill(1), tariff: tou() };
+    const system: Settings = {
+      existingPv: 0, newPv: 3, cap: 0, gridCharge: false, inverter: 5,
+      loadScale: home.loadScale, tariff: home.tariff,
+    };
+    const prices = { ...DEFAULT_PRICES, panelW: 500 };
+    const baseline = projectionBaselines(home, prices);
+    const upfront = costOf(home, prices, system);
+    const yearOne = annual(system, true);
+    const withoutEscalation = project(home, { ...prices, escalation: 0 }, baseline, system, yearOne, upfront, true);
+    const withEscalation = project(home, { ...prices, escalation: 3 }, baseline, system, yearOne, upfront, true);
+
+    expect(withEscalation.saving10).toBeCloseTo(baseline.y1.cost - withEscalation.cost10, 6);
+    expect(withEscalation.saving10).toBeCloseTo(withoutEscalation.saving10, 6);
+    expect(withEscalation.yearlySaving).toBeCloseTo(withoutEscalation.yearlySaving, 6);
+    expect(withEscalation.years[0]).toBeCloseTo(withoutEscalation.years[0], 6);
+    expect(withEscalation.years[9]).toBeCloseTo(withEscalation.saving10 * 1.03 ** 9, 6);
+    expect(withEscalation.tenYear).not.toBeCloseTo(withoutEscalation.tenYear, 2);
+    expect(withEscalation.roi).toBeCloseTo((withEscalation.tenYear / upfront) * 100, 6);
   });
 });
 

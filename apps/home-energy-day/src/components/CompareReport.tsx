@@ -11,32 +11,34 @@ import { yrs } from './Recommend';
 
 type Row = { label: string; a: number; b: number; fmt: (v: number) => string; deltaFmt?: (v: number) => string; good: 'up' | 'down' | 'none' };
 const pct = (v: number) => `${Math.round(v)}%`;
+const moneyDelta = (v: number) => `$${v.toFixed(2)}`;
+const percentDelta = (v: number) => `${v.toFixed(2)}%`;
 const sys = (o: Option) => `+${fmtKw(o.newPv)} kW solar · ${fmtKw(o.cap)} kWh battery${o.cap > 0 ? ` · ${o.inverter} kW` : ''}${o.gridCharge ? ' · bi-directional charging' : ''}`;
 
 function rows(a: Option, b: Option): Row[] {
   return [
-    { label: 'Upfront cost', a: a.upfront, b: b.upfront, fmt: dollars, good: 'down' },
-    { label: 'Saving, year 1', a: a.yearlySaving, b: b.yearlySaving, fmt: dollars, good: 'up' },
-    { label: 'Saving, year 10 (today’s $)', a: a.saving10, b: b.saving10, fmt: dollars, good: 'up' },
-    { label: 'Total 10-yr savings', a: a.tenYear + a.upfront, b: b.tenYear + b.upfront, fmt: dollars, good: 'up' },
-    { label: '10-yr net return', a: a.tenYear, b: b.tenYear, fmt: dollars, good: 'up' },
-    { label: '10-yr ROI', a: a.roi, b: b.roi, fmt: pct, good: 'up' },
-    { label: 'Payback', a: a.payback, b: b.payback, fmt: yrs, good: 'down' },
-    { label: 'New bill, year 1', a: a.cost, b: b.cost, fmt: dollars, good: 'down' },
-    { label: 'Modelled solar-supplied share', a: a.selfPct, b: b.selfPct, fmt: modeledSelfPoweredLabel, deltaFmt: pct, good: 'up' },
-    { label: 'Battery cycles / yr', a: a.cyclesYr, b: b.cyclesYr, fmt: (v) => `${Math.round(v)}`, good: 'down' },
-    { label: 'Battery capacity at yr 10', a: a.health10 * 100, b: b.health10 * 100, fmt: pct, good: 'up' },
+    { label: 'Upfront cost', a: a.upfront, b: b.upfront, fmt: dollars, deltaFmt: moneyDelta, good: 'down' },
+    { label: 'Saving, year 1', a: a.yearlySaving, b: b.yearlySaving, fmt: dollars, deltaFmt: moneyDelta, good: 'up' },
+    { label: 'Year 10 saving vs today (today’s rates)', a: a.saving10, b: b.saving10, fmt: dollars, deltaFmt: moneyDelta, good: 'up' },
+    { label: 'Total 10-yr savings', a: a.tenYear + a.upfront, b: b.tenYear + b.upfront, fmt: dollars, deltaFmt: moneyDelta, good: 'up' },
+    { label: '10-yr net return', a: a.tenYear, b: b.tenYear, fmt: dollars, deltaFmt: moneyDelta, good: 'up' },
+    { label: '10-yr ROI', a: a.roi, b: b.roi, fmt: pct, deltaFmt: percentDelta, good: 'up' },
+    { label: 'Payback', a: a.payback, b: b.payback, fmt: yrs, deltaFmt: (v) => `${v.toFixed(2)} yrs`, good: 'down' },
+    { label: 'New bill, year 1', a: a.cost, b: b.cost, fmt: dollars, deltaFmt: moneyDelta, good: 'down' },
+    { label: 'Modelled solar-supplied share', a: a.selfPct, b: b.selfPct, fmt: modeledSelfPoweredLabel, deltaFmt: percentDelta, good: 'up' },
+    { label: 'Battery cycles / yr', a: a.cyclesYr, b: b.cyclesYr, fmt: (v) => `${Math.round(v)}`, deltaFmt: (v) => v.toFixed(2), good: 'down' },
+    { label: 'Battery capacity at yr 10', a: a.health10 * 100, b: b.health10 * 100, fmt: pct, deltaFmt: percentDelta, good: 'up' },
   ];
 }
 
 function Delta({ r }: { r: Row }) {
   const d = r.b - r.a;
-  const tiny = Math.abs(d) < Math.max(0.5, Math.abs(r.a) * 0.005);
+  const tiny = d === 0;
   const better = r.good === 'none' ? null : (r.good === 'up') === d > 0;
   const Icon = tiny ? Minus : d > 0 ? TrendingUp : TrendingDown;
   return (
     <span className={cn('inline-flex items-center gap-1 font-semibold', tiny ? 'text-muted-foreground' : better ? 'text-emerald-700' : 'text-rose-700')}>
-      <Icon className="w-3.5 h-3.5" />{tiny ? 'same' : `${d > 0 ? '+' : '−'}${(r.deltaFmt ?? r.fmt)(Math.abs(d)).replace('−', '')}`}
+      <Icon className="w-3.5 h-3.5" />{tiny ? 'no change' : `${d > 0 ? '+' : '−'}${(r.deltaFmt ?? r.fmt)(Math.abs(d)).replace('−', '')}`}
     </span>
   );
 }
@@ -44,9 +46,14 @@ function Delta({ r }: { r: Row }) {
 function summary(a: Option, b: Option) {
   const out: string[] = [];
   const dNet = b.tenYear - a.tenYear;
-  out.push(dNet >= 0
-    ? `Your version returns ${dollars(dNet)} more over 10 years than the recommendation.`
-    : `Your version returns ${dollars(-dNet)} less over 10 years than the recommendation.`);
+  if (dNet > 0) out.push(`Your version returns ${dollars(dNet)} more over 10 years than the recommendation.`);
+  else if (dNet < 0) out.push(`Your version returns ${dollars(-dNet)} less over 10 years than the recommendation.`);
+  else {
+    const versionPreferred = b.roi !== a.roi ? b.roi > a.roi
+      : b.upfront !== a.upfront ? b.upfront < a.upfront
+        : b.cap !== a.cap ? b.cap < a.cap : b.newPv < a.newPv;
+    out.push(`${versionPreferred ? 'Your version' : 'The recommendation'} has the edge on ROI, upfront cost and system size when net return is level.`);
+  }
   const dUp = b.upfront - a.upfront;
   if (Math.abs(dUp) > 50) out.push(`It costs ${dollars(Math.abs(dUp))} ${dUp > 0 ? 'more' : 'less'} up front, and pays back in ${yrs(b.payback)} vs ${yrs(a.payback)}.`);
   if (b.cap > 0 && a.cap > 0 && Math.abs(b.cap - a.cap) > 0.5) {
@@ -109,7 +116,7 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-muted-foreground">Uses an average day in each Brisbane season, {prices.usageGrowth}%/yr usage growth, {prices.escalation}%/yr price rises, panel wear and cycle-based battery fade with a 70% warranty floor. Solar-supplied share is a model estimate; unknown battery carry-in is excluded, and it is not a promise of off-grid or year-round independence.</p>
+            <p className="text-[11px] text-muted-foreground">Both systems’ year-one and year-ten savings use today’s bill as the reference; price rises ({prices.escalation}%/yr) are applied to savings only in the ten-year cash-flow. Usage growth ({prices.usageGrowth}%/yr), panel wear and cycle-based battery fade are modeled. Solar-supplied share is an estimate, not a promise of off-grid or year-round independence.</p>
           </div>
         )}
       </DialogContent>

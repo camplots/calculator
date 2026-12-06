@@ -25,13 +25,12 @@ export function neighbourCaps(cap: number) {
   const sizes = [0, ...BATTERY_SIZES];
   return { lower: [...sizes].reverse().find((c) => c < cap - 1e-6), higher: sizes.find((c) => c > cap + 1e-6) };
 }
-const CAL_FADE = 0.01; // %/yr lost to age alone
-const CYCLE_FADE = 0.02 / 365; // per full cycle — 1 cycle/day reaches the 70% warranty floor at 10 years
+const CYCLE_FADE = 0.03 / 365; // 30% capacity loss in 10 years at 1 equivalent full cycle/day
 const PANEL_WEAR = 0.995; // panels lose ~0.5%/yr
 
-/** Remaining capacity share after `years` at `cyclesYr` full cycles a year — bigger batteries cycle less and fade slower. */
+/** Remaining capacity after equivalent full-cycle throughput. Half a cycle/day gives 15% loss over 10 years; the 70% warranty floor still applies. */
 export function batteryHealth(cyclesYr: number, years: number) {
-  return Math.max(WARRANTY_HEALTH, 1 - years * (CAL_FADE + cyclesYr * CYCLE_FADE));
+  return Math.max(WARRANTY_HEALTH, 1 - years * cyclesYr * CYCLE_FADE);
 }
 
 
@@ -74,7 +73,7 @@ export function annual(s: Settings, seasonal = true): Year {
   return y;
 }
 
-type Baselines = { y1: Year; y10: Year };
+type Baselines = { y1: Year };
 
 const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
   ({ existingPv: h.existingPv, newPv: 0, cap: 0, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
@@ -89,16 +88,16 @@ function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Set
   };
 }
 
-export function baselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false, seasonal = true): Baselines {
+export function baselines(h: Home, tariff = h.tariff, threePhase = false, seasonal = true): Baselines {
   // today's arrangement: any controlled load stays on its own tariff, so that moving it to a timer counts as part of the saving
   // Keep the existing system's export limit aligned with the home's phase configuration.
   const b = baseSettings(h, withTimer(tariff, false), threePhase);
-  return { y1: annual(b, seasonal), y10: annual(year10(h, prices, b, 1), seasonal) };
+  return { y1: annual(b, seasonal) };
 }
 
-/** Use the same four-season model for year one and year ten so every system comparison uses one consistent basis. */
-export function projectionBaselines(h: Home, prices: Prices, tariff = h.tariff, threePhase = false): Baselines {
-  return baselines(h, prices, tariff, threePhase, true);
+/** The current-system reference bill, averaged across all four seasons, anchors every year-one and year-ten savings comparison. */
+export function projectionBaselines(h: Home, _prices: Prices, tariff = h.tariff, threePhase = false): Baselines {
+  return baselines(h, tariff, threePhase, true);
 }
 
 /**
@@ -139,7 +138,9 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   const health10 = s.cap > 0 ? batteryHealth(cyclesYr, 10) : 1;
   const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)), seasonal);
   const s1 = base.y1.cost - r1.cost;
-  const s10 = base.y10.cost - r10.cost;
+  // Year-10 system savings stay anchored to the bill today; the future no-upgrade bill is not a system-comparison baseline.
+  // Escalation is applied below to the savings cash flow, not to a projected year-10 bill.
+  const s10 = upfront === 0 && s1 === 0 ? 0 : base.y1.cost - r10.cost;
   const years = Array.from({ length: 10 }, (_, y) => (s1 + ((s10 - s1) * y) / 9) * Math.pow(1 + prices.escalation / 100, y));
   const accumulatedSavings10 = years.reduce((a, b) => a + b, 0);
   const tenYear = accumulatedSavings10 - upfront;
@@ -195,19 +196,22 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 }
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
-// Each category ranks only by its own declared objective. Exact score matches remain equal;
-// the stable sort preserves candidate-generation order rather than applying secondary preferences.
-const byRoi = (a: Option, b: Option) => b.roi - a.roi;
-const byPayback = (a: Option, b: Option) => a.payback - b.payback;
-const byIndependence = (a: Option, b: Option) => b.selfPct - a.selfPct;
-const byOverall = (a: Option, b: Option) => b.tenYear - a.tenYear;
+// Every objective has explicit secondary preferences, so equal primary scores never fall through to candidate-generation order.
+// After the goal metric: prefer stronger net return, then lower upfront cost, then smaller equipment and simpler operation.
+const byPreference = (a: Option, b: Option) =>
+  a.upfront - b.upfront || a.cap - b.cap || a.newPv - b.newPv
+  || Number(a.gridCharge) - Number(b.gridCharge) || a.inverter - b.inverter;
+const byRoi = (a: Option, b: Option) => b.roi - a.roi || b.tenYear - a.tenYear || byPreference(a, b);
+const byPayback = (a: Option, b: Option) => a.payback - b.payback || b.tenYear - a.tenYear || byPreference(a, b);
+const byIndependence = (a: Option, b: Option) => b.selfPct - a.selfPct || b.tenYear - a.tenYear || byPreference(a, b);
+const byOverall = (a: Option, b: Option) => b.tenYear - a.tenYear || b.roi - a.roi || byPreference(a, b);
 const winner = (pool: Option[], better: (a: Option, b: Option) => number) => [...pool].sort(better)[0];
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
   const base = { ...baseSettings(h, h.tariff), exportLimit: threePhase ? 15 : 5, threePhase };
   // Evaluate every candidate against the same four-season baseline used across its full 10-year projection.
-  const bl = baselines(h, prices, h.tariff, threePhase, true);
+  const bl = baselines(h, h.tariff, threePhase, true);
   const night = nightUse(h);
   const exporting = h.existingPv > 0 && simulate({ ...base, cap: 0 }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
   // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
