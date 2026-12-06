@@ -95,10 +95,11 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const rank = (p: Rec) => p.keys.includes('independence') ? 0 : p.keys.includes('payback') ? 1 : 2;
+  const rank = (p: Rec) => p.keys.includes('overall') ? 0 : p.keys.includes('payback') ? 1 : p.keys.includes('roi') ? 2 : p.keys.includes('independence') ? 3 : 4;
   const picks = [...r.picks].sort((x, y) => rank(x) - rank(y));
   return (
     <div className="w-full min-w-0 space-y-2.5">
+      <p className="rounded-xl border border-[#13204b]/20 bg-white/70 px-3 py-2 text-xs leading-relaxed text-[#13204b]/80">These options target different goals. The first is the best 10-year financial outcome; a higher solar-supplied share can require more upfront spending and may not pay back within 10 years.</p>
       {picks.map((p: Rec) => {
         const o = p.o;
         const key = `${p.keys.join('-')}-${o.newPv}-${o.cap}-${o.inverter}`;
