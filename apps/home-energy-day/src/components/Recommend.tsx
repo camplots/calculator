@@ -88,7 +88,8 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const picks = r.goalPicks;
+  // Display each tested system once; a single upgrade can legitimately win several independent goals.
+  const picks = r.picks;
   return (
     <div className="w-full min-w-0 space-y-2.5">
       {picks.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No eligible upgrade systems were calculated for these inputs.</p>}

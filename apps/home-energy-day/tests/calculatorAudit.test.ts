@@ -201,6 +201,8 @@ describe('resolution-safe replay and recommendation coverage', () => {
       expect(result.goalPicks.find((pick) => pick.key === key)?.o).toBe(result.goals?.[key]);
     }
     expect(result.goalPicks.some((pick) => pick.key === 'alternative')).toBe(false);
+    const displayedSystems = result.picks.map(({ o }) => `${o.newPv}-${o.cap}-${o.inverter}-${o.gridCharge}`);
+    expect(new Set(displayedSystems).size).toBe(displayedSystems.length);
     expect(result.profileEvaluations.length).toBeGreaterThanOrEqual(BATTERY_SIZES.length);
   });
 
