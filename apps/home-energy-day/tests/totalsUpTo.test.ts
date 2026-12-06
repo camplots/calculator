@@ -345,6 +345,19 @@ describe('the optimiser evaluates every eligible system on the exact profile at 
     expect(direct).toHaveLength(480);
     expect(candidate.year1.loadKwh).toBeCloseTo(totals.load, DOLLARS);
     expect(candidate.year1.pvKwh).toBeCloseTo(totals.pv, DOLLARS);
+    expect(candidate.year1.solarPotentialKwh).toBeCloseTo(totals.pv + totals.curtailed + totals.clipped, DOLLARS);
+    expect(candidate.year1.solarDirectKwh).toBeCloseTo(totals.sunHome, DOLLARS);
+    expect(candidate.year1.solarToBatteryKwh).toBeCloseTo(totals.chargeSun, DOLLARS);
+    expect(candidate.year1.batteryGridKwh).toBeCloseTo(totals.chargeGrid, DOLLARS);
+    expect(candidate.year1.batterySolarToHomeKwh).toBeCloseTo(totals.battSun, DOLLARS);
+    expect(candidate.year1.batteryCarryToHomeKwh).toBeCloseTo(totals.battOld, DOLLARS);
+    expect(candidate.year1.batteryGridToHomeKwh).toBeCloseTo(totals.battGrid, DOLLARS);
+    expect(candidate.year1.gridHomeKwh).toBeCloseTo(totals.gridHome, DOLLARS);
+    expect(candidate.year1.exportKwh).toBeCloseTo(totals.exportE, DOLLARS);
     expect(candidate.year1.dailyCost).toBeCloseTo(netCost(totals), DOLLARS);
+    expect(candidate.year1.loadKwh).toBeCloseTo(
+      totals.sunHome + totals.battSun + totals.battOld + totals.battGrid + totals.gridHome,
+      DOLLARS,
+    );
   });
 });

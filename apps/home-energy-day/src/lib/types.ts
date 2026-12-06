@@ -10,8 +10,10 @@ export type Home = { existingPv: number; loadScale: number[]; loadProfileKw?: nu
 export type ProfileStep = { hour: number; load: number; pv: number; sunHome: number; battSun: number; battOld: number; battGrid: number; gridHome: number; exportKw: number };
 export type SystemProfile = { newPv: number; cap: number; inverter: number; steps: ProfileStep[] };
 export type ProfileDayResult = {
-  stepCount: number; loadKwh: number; pvKwh: number; gridHomeKwh: number; batteryGridKwh: number;
-  exportKwh: number; dailyCost: number; selfPct: number;
+  stepCount: number; loadKwh: number; pvKwh: number; solarPotentialKwh: number; solarDirectKwh: number; solarToBatteryKwh: number;
+  batterySolarToHomeKwh: number; batteryCarryToHomeKwh: number; batteryGridToHomeKwh: number; gridHomeKwh: number;
+  batteryGridKwh: number; exportKwh: number; clippedKwh: number; curtailedKwh: number;
+  arrayKw: number; sunHoursPerKwDay: number; seasonLabel: string; dailyCost: number; selfPct: number;
 };
 export type CandidateProfileEvaluation = {
   newPv: number; cap: number; inverter: number; year1: ProfileDayResult; year10: ProfileDayResult;

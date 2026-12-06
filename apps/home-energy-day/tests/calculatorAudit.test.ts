@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { billLines, feedInCredit } from '../src/lib/bill';
 import type { Bill } from '../src/lib/bill';
 import { BATTERY_SIZES, type Home, type Prices } from '../src/lib/types';
-import { DEFAULT_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
+import { DEFAULT_HOURS, SEASONS, SUN_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
 import { calibrate } from '../src/server/calibrate';
 import { DEFAULT_PRICES, optimise } from '../src/server/optimise';
 import { buildExplorerDay, buildPlannerReplay } from '../src/server/replay';
@@ -18,6 +18,23 @@ const settings = (coarse = false): Settings => ({
 const close = (a: number, b: number, digits = 7) => expect(a).toBeCloseTo(b, digits);
 
 describe('energy accounting', () => {
+  test('Brisbane seasonal yields average 4.2 kWh per kW per day (42 kWh/day for 10 kW before system limits)', () => {
+    const annualAverage = SEASONS.reduce((sum, season) => sum + season.sun, 0) / SEASONS.length;
+    close(annualAverage, SUN_HOURS, 10);
+    close(10 * annualAverage, 42, 10);
+  });
+
+  test('a 10 kW array reports 42 kWh/day of panel-side potential before inverter/export limits', () => {
+    const system: Settings = {
+      existingPv: 10, newPv: 0, cap: 0, gridCharge: false, inverter: 5,
+      loadScale: Array(24).fill(0), sunHours: SUN_HOURS, tariff: tou({ supply: 0 }),
+    };
+    const steps = simulate(system);
+    const totals = totalsUpTo(steps, steps.length - 1, system.tariff);
+    close(totals.pv + totals.clipped + totals.curtailed, 42, 7);
+    expect(totals.clipped + totals.curtailed).toBeGreaterThan(0);
+  });
+
   test('each interval accounts for all household demand and all available solar', () => {
     const s = settings();
     const steps = simulate(s);

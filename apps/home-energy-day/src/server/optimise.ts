@@ -155,9 +155,17 @@ function profileDayResult(s: Settings): ProfileDayResult {
   const tariff = s.tariff;
   const steps = simulate({ ...s, coarse: false, tariff });
   const t = totalsUpTo(steps, steps.length - 1, tariff);
+  const arrayKw = s.existingPv + s.newPv;
+  const seasonLabel = s.season ? SEASONS.find((season) => season.key === s.season)?.label ?? s.season : 'Annual average';
   return {
-    stepCount: steps.length, loadKwh: t.load, pvKwh: t.pv, gridHomeKwh: t.gridHome,
-    batteryGridKwh: t.battGrid, exportKwh: t.exportE, dailyCost: netCost(t),
+    stepCount: steps.length, loadKwh: t.load, pvKwh: t.pv,
+    solarPotentialKwh: t.pv + t.curtailed + t.clipped,
+    solarDirectKwh: t.sunHome, solarToBatteryKwh: t.chargeSun,
+    batterySolarToHomeKwh: t.battSun, batteryCarryToHomeKwh: t.battOld,
+    batteryGridToHomeKwh: t.battGrid, gridHomeKwh: t.gridHome,
+    batteryGridKwh: t.chargeGrid, exportKwh: t.exportE, clippedKwh: t.clipped, curtailedKwh: t.curtailed,
+    arrayKw, sunHoursPerKwDay: s.sunHours ?? SUN_HOURS, seasonLabel,
+    dailyCost: netCost(t),
     selfPct: t.load > 0 ? ((t.load - t.gridHome - t.battGrid) / t.load) * 100 : 0,
   };
 }
