@@ -7,7 +7,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { cn } from '@project/components/lib/utils';
 import { Home, Option, Pick as Rec, Prices, Recommendation, EvaluatedSystem, THREE_PHASE_CAP, WARRANTY_HEALTH, Uplift, fmtKw, modeledSelfPoweredLabel } from '../lib/types';
 import ControlledLoadCard from './ControlledLoad';
-import CalculatedSystems, { ProfileFigures } from './CalculatedSystems';
+import { ProfileFigures } from './ProfileFigures';
 import { Tariff, dollars } from '../lib/sim';
 
 type Result = Recommendation;
@@ -199,7 +199,6 @@ export default function Recommend({ home, onTimer, onExplore, onPreview, seed }:
           ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
           : <Results r={a} onPick={(pick) => onExplore(pick, a.picks, home.tariff, prices)} />}
       </section>
-      {!busy && a && <CalculatedSystems systems={a.evaluatedSystems} />}
     </div>
   );
 }
