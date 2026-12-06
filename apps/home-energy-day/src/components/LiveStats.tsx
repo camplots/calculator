@@ -1,3 +1,4 @@
+import { modeledSelfPoweredLabel, solarSuppliedSharePercent } from '../lib/types';
 import { Step, Totals, kw, netCost, periodAt, type Tariff } from '../lib/sim';
 
 type Props = { step: Step; t: Totals; cap: number; vertical?: boolean; part?: 'self' | 'rest'; tariff?: Tariff };
@@ -6,7 +7,7 @@ export default function LiveStats({ step, t, cap, vertical, part, tariff }: Prop
   const soc = step.socOld + step.socSun + step.socGrid;
   const gridNet = step.exportKw - step.gridHome - step.chargeGrid;
   const net = netCost(t);
-  const selfPct = t.load > 0 ? Math.round(((t.load - t.gridHome) / t.load) * 100) : 0;
+  const selfPct = solarSuppliedSharePercent(t);
   const socPct = cap > 0 ? Math.min(100, Math.round((soc / cap) * 100)) : 0;
   const items: [string, string, string][] = [  // [label, value, tone]
     ['Solar output', kw(step.solarMade), 'chart-2'],
@@ -14,7 +15,7 @@ export default function LiveStats({ step, t, cap, vertical, part, tariff }: Prop
     ['Battery charge', socPct >= 100 ? 'Full' : `${socPct}%`, 'chart-3'],
     ['Grid', gridNet > 0.05 ? `↑${kw(gridNet)}` : gridNet < -0.05 ? `↓${kw(-gridNet)}` : 'Idle', 'chart-4'],
     ['Cost so far', `${net < 0 ? '-' : ''}$${Math.abs(net).toFixed(2)}`, 'chart-5'],
-    ['Self-powered', `${selfPct}%`, 'chart-3'],
+    ['Modelled solar-supplied use', modeledSelfPoweredLabel(selfPct), 'chart-3'],
   ];
   if (part === 'self') {
     const battOut = step.battSun + step.battOld + step.battGrid;
@@ -46,7 +47,7 @@ export default function LiveStats({ step, t, cap, vertical, part, tariff }: Prop
       </div>
     );
   }
-  const shown = items.filter(([l]) => (part !== 'rest' || l !== 'Self-powered') && (cap > 0 || l !== 'Battery charge'));
+  const shown = items.filter(([l]) => (part !== 'rest' || l !== 'Modelled solar-supplied use') && (cap > 0 || l !== 'Battery charge'));
   return (
     <div style={vertical ? { gridTemplateRows: `repeat(${shown.length}, minmax(0, 1fr))` } : undefined} className={vertical ? 'grid h-full gap-1.5' : 'grid grid-cols-2 sm:grid-cols-3 gap-1.5'}>
       {shown.map(([label, value, tone]) => (

@@ -1,5 +1,5 @@
 import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
-import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, EvaluatedSystem, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH } from '../lib/types';
+import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, EvaluatedSystem, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH, solarSuppliedSharePercent } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
@@ -61,7 +61,7 @@ export function annual(s: Settings, seasonal = true): Year {
       start = next;
     }
     const t = totalsUpTo(steps, steps.length - 1, modelTariff);
-    const self = t.load > 0 ? (t.load - t.gridHome - t.battGrid) / t.load : 0;
+    const self = solarSuppliedSharePercent(t) / 100;
     y.cost += netCost(t) * 365 * w;
     y.selfPct += self * 100 * w;
     y.gridChargeKwh += t.chargeGrid * w;
@@ -150,7 +150,7 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   };
 }
 
-/** A three-minute simulation of one candidate on the visitor's exact bill-season profile. */
+/** A three-minute simulation of one candidate, with explicit solar basis and source-resolved household flows. */
 function profileDayResult(s: Settings): ProfileDayResult {
   const tariff = s.tariff;
   const steps = simulate({ ...s, coarse: false, tariff });
@@ -165,8 +165,15 @@ function profileDayResult(s: Settings): ProfileDayResult {
     batteryGridToHomeKwh: t.battGrid, gridHomeKwh: t.gridHome,
     batteryGridKwh: t.chargeGrid, exportKwh: t.exportE, clippedKwh: t.clipped, curtailedKwh: t.curtailed,
     arrayKw, sunHoursPerKwDay: s.sunHours ?? SUN_HOURS, seasonLabel,
-    dailyCost: netCost(t),
-    selfPct: t.load > 0 ? ((t.load - t.gridHome - t.battGrid) / t.load) * 100 : 0,
+    dailyCost: netCost(t), tariffMode: tariff.mode,
+    importByPeriod: {
+      peak: { kwh: t.byPeriod.peak, cost: t.byPeriodCost.peak },
+      shoulder: { kwh: t.byPeriod.shoulder, cost: t.byPeriodCost.shoulder },
+      offpeak: { kwh: t.byPeriod.offpeak, cost: t.byPeriodCost.offpeak },
+    },
+    mainMeterImports: { kwh: t.gridHome + t.chargeGrid, cost: t.importCost },
+    exportCredit: t.exportCredit, supplyCost: t.supplyCost, controlledLoadCost: t.clCost,
+    selfPct: solarSuppliedSharePercent(t),
   };
 }
 
@@ -217,10 +224,13 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const evaluatedSystems: EvaluatedSystem[] = [];
   const noUpgrade = { ...project(h, prices, bl, base, bl.y1, 0, true), isNoUpgrade: true };
   const baseProfile = { ...base, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
+  const baseAnnualProfile = { ...base, sunHours: SUN_HOURS, season: undefined };
   evaluatedSystems.push({
     option: noUpgrade,
     year1Profile: profileDayResult(baseProfile),
     year10Profile: profileDayResult(year10(h, prices, baseProfile, 1)),
+    year1AnnualProfile: profileDayResult(baseAnnualProfile),
+    year10AnnualProfile: profileDayResult(year10(h, prices, baseAnnualProfile, 1)),
   });
   for (const cap of caps) {
     const inverter = inverterFor(cap, threePhase);
@@ -234,10 +244,13 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       all.push(option);
       const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
       const profileBase: Settings = { ...s, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
+      const annualProfileBase: Settings = { ...s, sunHours: SUN_HOURS, season: undefined };
       const year1Profile = profileDayResult(profileBase);
       const year10Profile = profileDayResult(year10(h, prices, profileBase, batteryHealth(cyclesYr, 9)));
+      const year1AnnualProfile = profileDayResult(annualProfileBase);
+      const year10AnnualProfile = profileDayResult(year10(h, prices, annualProfileBase, batteryHealth(cyclesYr, 9)));
       profileEvaluations.push({ newPv, cap, inverter, year1: year1Profile, year10: year10Profile });
-      evaluatedSystems.push({ option, year1Profile, year10Profile });
+      evaluatedSystems.push({ option, year1Profile, year10Profile, year1AnnualProfile, year10AnnualProfile });
     }
   }
   /** Every eligible equipment combination is scored at 3-minute resolution; keep the current system as a real zero-cost candidate. */
@@ -254,7 +267,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   const raw: { key: PickKey; label: string; blurb: string; o: Option }[] = [
     { key: 'overall', label: best.upfront === 0 ? 'Keep your current system' : 'Best overall', blurb: best.upfront === 0 ? 'None of the tested upgrades lowers projected household costs over the next 10 years after its upfront cost.' : 'Lowest projected household spend over 10 years on this plan, including electricity bills after savings and the system’s upfront cost.', o: best },
     { key: 'payback', label: fastest.upfront === 0 ? 'No upgrade breaks even in 10 years' : 'Fastest break even', blurb: fastest.upfront === 0 ? 'No tested upgrade recovers its upfront cost within the 10-year projection.' : 'The shortest time to recover the system cost within the 10-year projection.', o: fastest },
-    { key: 'independence', label: 'Most energy independent', blurb: 'Maximises the lowest self-powered share across four seasons and the 10-year projection.', o: independence },
+    { key: 'independence', label: 'Most solar-supplied use', blurb: 'Ranks by the lower of the Year 1 and Year 10 annual-average solar-supplied shares; unknown battery carry-in is not credited.', o: independence },
     { key: 'roi', label: roi.upfront === 0 ? 'No profitable upgrade in 10 years' : 'Best return on investment', blurb: roi.upfront === 0 ? 'No tested upgrade produces a positive net return over 10 years.' : 'The highest net 10-year return after subtracting the upfront system cost.', o: roi },
   ];
   // Keep a system once when it wins multiple goals, while showing all the reasons it stands out.

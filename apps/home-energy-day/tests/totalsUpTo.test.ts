@@ -308,7 +308,11 @@ describe('solar output is limited to energy the system can actually use, store o
 describe('the optimiser evaluates every eligible system on the exact profile at full resolution', () => {
   const prices: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
   const home: Home = {
-    existingPv: 0, loadScale: Array(24).fill(1), tariff: tariff(), sunHours: 3.1, season: 'winter',
+    existingPv: 0, loadScale: Array(24).fill(1), sunHours: 3.1, season: 'winter',
+    tariff: tariff({
+      mode: 'tou', peak: 48, shoulder: 31, offpeak: 15,
+      hours: Array.from({ length: 24 }, (_, hour) => hour >= 16 && hour < 21 ? 'peak' : hour >= 11 && hour < 16 ? 'offpeak' : 'shoulder'),
+    }),
   };
 
   test('every generated candidate has a year-one and year-ten 480-step profile evaluation', () => {
@@ -324,6 +328,25 @@ describe('the optimiser evaluates every eligible system on the exact profile at 
     for (const candidate of result.evaluatedSystems) {
       expect(candidate.year1Profile.stepCount).toBe(480);
       expect(candidate.year10Profile.stepCount).toBe(480);
+      expect(candidate.year1AnnualProfile.stepCount).toBe(480);
+      expect(candidate.year10AnnualProfile.stepCount).toBe(480);
+      expect(candidate.year1AnnualProfile.seasonLabel).toBe('Annual average');
+      const arrayKw = home.existingPv + candidate.option.newPv;
+      expect(candidate.year1AnnualProfile.solarPotentialKwh).toBeCloseTo(arrayKw * 4.2, DOLLARS);
+      expect(candidate.year10AnnualProfile.solarPotentialKwh).toBeCloseTo(arrayKw * Math.pow(0.995, 9) * 4.2, DOLLARS);
+      expect(candidate.year1AnnualProfile.loadKwh).toBeCloseTo(
+        candidate.year1AnnualProfile.solarDirectKwh + candidate.year1AnnualProfile.batterySolarToHomeKwh
+        + candidate.year1AnnualProfile.batteryCarryToHomeKwh + candidate.year1AnnualProfile.batteryGridToHomeKwh
+        + candidate.year1AnnualProfile.gridHomeKwh,
+        DOLLARS,
+      );
+      for (const profile of [candidate.year1AnnualProfile, candidate.year10AnnualProfile, candidate.year1Profile, candidate.year10Profile]) {
+        expect(profile.tariffMode).toBe('tou');
+        const bracketImports = Object.values(profile.importByPeriod).reduce((sum, row) => sum + row.kwh, 0);
+        const bracketCosts = Object.values(profile.importByPeriod).reduce((sum, row) => sum + row.cost, 0);
+        expect(bracketImports).toBeCloseTo(profile.mainMeterImports.kwh, DOLLARS);
+        expect(bracketCosts).toBeCloseTo(profile.mainMeterImports.cost, DOLLARS);
+      }
     }
     for (const candidate of result.profileEvaluations) {
       expect(candidate.year1.stepCount).toBe(480);

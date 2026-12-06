@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, ArrowUpDown } from 'lucide-react';
-import type { EvaluatedSystem, Option } from '../lib/types';
+import { modeledSelfPoweredLabel, type EvaluatedSystem, type Option } from '../lib/types';
 import { dollars, SEASONS } from '../lib/sim';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
@@ -14,7 +14,7 @@ const columns: { key: SortKey; label: string; desc?: boolean; show: (o: Option) 
   { key: 'tenYear', label: '10-year net', desc: true, show: (o) => dollars(o.tenYear) },
   { key: 'roi', label: '10-year ROI', desc: true, show: (o) => `${Math.round(o.roi)}%` },
   { key: 'payback', label: 'Payback', show: (o) => o.payback >= 50 ? '—' : `${o.payback.toFixed(1)} yrs` },
-  { key: 'selfPct', label: 'Self-powered', desc: true, show: (o) => `${Math.floor(o.selfPct + 1e-6)}%` },
+  { key: 'selfPct', label: 'Modelled solar-supplied share', desc: true, show: (o) => modeledSelfPoweredLabel(o.selfPct) },
 ];
 
 function SystemName({ o }: { o: Option }) {
@@ -26,16 +26,26 @@ function FigureGroup({ title, values }: { title: string; values: [string, string
   return <div className="rounded-lg border bg-background p-3"><h5 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{title}</h5><dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-3">{values.map(([label, value]) => <div key={label}><dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="text-sm font-semibold tabular-nums">{value}</dd></div>)}</dl></div>;
 }
 
-function ProfileFigures({ title, p }: { title: string; p: EvaluatedSystem['year1Profile'] }) {
+export function ProfileFigures({ title, p }: { title: string; p: EvaluatedSystem['year1Profile'] }) {
   const kwh = (v: number) => `${v.toFixed(1)} kWh/day`;
+  const money = (v: number) => `$${v.toFixed(2)}`;
+  const importText = (item: { kwh: number; cost: number }) => `${kwh(item.kwh)} · ${money(item.cost)} · ${item.kwh > 0 ? `${(item.cost / item.kwh * 100).toFixed(1)}¢/kWh effective` : '—'}`;
   const seasonalBasis = SEASONS.map((season) => `${season.label} ${season.sun.toFixed(2)}`).join(' · ');
+  const importRows: [string, string][] = p.tariffMode === 'tou' ? [
+    ['Peak imports', importText(p.importByPeriod.peak)],
+    ['Shoulder imports', importText(p.importByPeriod.shoulder)],
+    ['Off-peak imports', importText(p.importByPeriod.offpeak)],
+  ] : [['Flat-rate imports', importText(p.mainMeterImports)]];
+  const basisNote = p.seasonLabel === 'Annual average'
+    ? 'This is the annual-average solar profile, using 4.2 kWh/kW/day.'
+    : `This is the visitor’s ${p.seasonLabel} bill-season yield, shown separately from the annual average.`;
   return <div className="space-y-2 rounded-lg border bg-background p-3">
-    <div><h4 className="font-bold text-sm">{title} · {p.seasonLabel} profile</h4>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Panel-side estimate: {p.arrayKw.toFixed(2)} kW × {p.sunHoursPerKwDay.toFixed(2)} kWh/kW/day = {kwh(p.solarPotentialKwh)} before inverter and export limits. This is the bill-season day, not the annual-average day. Model seasonal yields (kWh/kW/day): {seasonalBasis}; their four-season mean is 4.20. So 10 kW × 4.2 = 42 kWh/day before limits.</p></div>
+    <div><h4 className="font-bold text-sm">{title}</h4>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Panel-side estimate: {p.arrayKw.toFixed(2)} kW × {p.sunHoursPerKwDay.toFixed(2)} kWh/kW/day = {kwh(p.solarPotentialKwh)} before inverter and export limits. {basisNote} Model seasonal yields (kWh/kW/day): {seasonalBasis}; their four-season mean is 4.20. At 10 kW that is 42 kWh/day before limits.</p></div>
     <div className="grid gap-2 sm:grid-cols-2">
       <FigureGroup title="What supplied household use" values={[
         ['Total household use', kwh(p.loadKwh)], ['Solar direct to home', kwh(p.solarDirectKwh)],
-        ['Battery: solar charged today', kwh(p.batterySolarToHomeKwh)], ['Battery: charge carried in', kwh(p.batteryCarryToHomeKwh)],
+        ['Battery: solar charged today', kwh(p.batterySolarToHomeKwh)], ['Battery carry-in (origin unknown)', kwh(p.batteryCarryToHomeKwh)],
         ['Battery: grid charged', kwh(p.batteryGridToHomeKwh)], ['Grid direct to home', kwh(p.gridHomeKwh)],
       ]} />
       <FigureGroup title="Panel output and destinations" values={[
@@ -43,12 +53,19 @@ function ProfileFigures({ title, p }: { title: string; p: EvaluatedSystem['year1
         ['Solar to battery (charge input)', kwh(p.solarToBatteryKwh)], ['Exported to grid', kwh(p.exportKwh)],
         ['Inverter clipping', kwh(p.clippedKwh)], ['Export-limit curtailment', kwh(p.curtailedKwh)],
       ]} />
-      <FigureGroup title="Battery and bill" values={[
-        ['Grid energy into battery', kwh(p.batteryGridKwh)], ['Modeled bill', `${dollars(p.dailyCost)}/day`],
-        ['Self-powered household use', `${Math.floor(p.selfPct + 1e-6)}%`], ['Simulation resolution', `${p.stepCount} × 3 minutes`],
+      <FigureGroup title={p.tariffMode === 'tou' ? 'Main-meter imports by TOU bracket' : 'Main-meter flat-rate imports'} values={importRows} />
+      <FigureGroup title="Daily bill reconciliation" values={[
+        ['Main-meter import cost', money(p.tariffMode === 'tou' ? Object.values(p.importByPeriod).reduce((sum, row) => sum + row.cost, 0) : p.mainMeterImports.cost)],
+        ['Export credit', `−${money(p.exportCredit)}`], ['Main supply charge', money(p.supplyCost)],
+        ['Controlled load · separate tariff', money(p.controlledLoadCost)], ['Modeled net bill', `${money(p.dailyCost)}/day`],
+      ]} />
+      <FigureGroup title="Battery and household" values={[
+        ['Grid energy into battery', kwh(p.batteryGridKwh)], ['Modelled use from solar', modeledSelfPoweredLabel(p.selfPct)],
+        ['Simulation resolution', `${p.stepCount} × 3 minutes`],
       ]} />
     </div>
-    <p className="text-[11px] leading-relaxed text-muted-foreground">Household-use check: direct solar + battery-to-home flows + grid-to-home flows equal modeled use. Battery carry-in is prior-day stored energy; its original solar/grid source is not re-attributed. Battery charging and later battery delivery differ because of modeled storage losses. This is a modeled {p.seasonLabel.toLowerCase()} day, not a site-specific weather forecast.</p>
+    <p className="text-[11px] leading-relaxed text-muted-foreground">TOU bracket rows include direct home imports and any grid-to-battery charging, valued at the actual interval rates (including any special window price/cap). Export credit, supply and separately metered controlled-load costs are itemized in the bill reconciliation.</p>
+    <p className="text-[11px] leading-relaxed text-muted-foreground">Household-use check: direct solar + battery-to-home flows + grid-to-home flows equal modeled use. Battery carry-in is prior-day stored energy of unknown origin and is not credited as solar-supplied. This modeled-day share is not a promise of off-grid or year-round independence; actual weather and usage vary.</p>
   </div>;
 }
 
@@ -58,10 +75,17 @@ function CandidateProfile({ item }: { item: EvaluatedSystem }) {
     <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 font-bold text-primary underline underline-offset-2">
       {open ? 'Hide day output' : 'View day output'} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
     </button>
-    {open && <div className="min-w-[640px] space-y-2 py-2">
-      <p className="text-xs text-muted-foreground">The same calibrated bill-season demand profile is simulated at 3-minute resolution for each system. These are bill-season days, not annual-average days; the financial ranking separately averages four seasons. Year 10 includes modeled usage growth, panel wear and battery fade.</p>
-      <ProfileFigures title="Year 1 modeled day" p={item.year1Profile} />
-      <ProfileFigures title="Year 10 modeled day" p={item.year10Profile} />
+    {open && <div className="space-y-2 py-2">
+      <p className="text-xs text-muted-foreground">The main day outputs use the 4.2 kWh/kW/day annual-average solar basis and the same calibrated household demand profile, simulated at 3-minute resolution. Year 10 also includes modeled usage growth, panel wear and battery fade. Financial rankings separately evaluate all four seasonal profiles.</p>
+      <ProfileFigures title="Year 1 · annual-average day" p={item.year1AnnualProfile} />
+      <ProfileFigures title="Year 10 · annual-average day" p={item.year10AnnualProfile} />
+      <details className="rounded-lg border p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Show visitor bill-season profile ({item.year1Profile.seasonLabel})</summary>
+        <div className="mt-3 space-y-2">
+          <ProfileFigures title="Year 1 · bill-season day" p={item.year1Profile} />
+          <ProfileFigures title="Year 10 · bill-season day" p={item.year10Profile} />
+        </div>
+      </details>
       <p className="text-xs text-muted-foreground">Four-season financial projection: year-one and year-ten savings are modeled, then savings are projected over ten years using the configured escalation and usage-growth assumptions.</p>
       <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3 sm:grid-cols-4">
         <div><dt className="text-[10px] uppercase text-muted-foreground">Year 1 modeled bill</dt><dd className="font-semibold">{dollars(item.option.cost)}/yr</dd></div>

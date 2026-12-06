@@ -1,4 +1,4 @@
-import type { SeasonKey, Tariff } from './sim';
+import type { Period, SeasonKey, Tariff } from './sim';
 
 /**
  * Shapes shared by the browser and the server, plus the few sizing rules the interactive day explorer's sliders need.
@@ -14,14 +14,20 @@ export type ProfileDayResult = {
   batterySolarToHomeKwh: number; batteryCarryToHomeKwh: number; batteryGridToHomeKwh: number; gridHomeKwh: number;
   batteryGridKwh: number; exportKwh: number; clippedKwh: number; curtailedKwh: number;
   arrayKw: number; sunHoursPerKwDay: number; seasonLabel: string; dailyCost: number; selfPct: number;
+  tariffMode: Tariff['mode']; importByPeriod: Record<Period, { kwh: number; cost: number }>;
+  mainMeterImports: { kwh: number; cost: number }; exportCredit: number; supplyCost: number; controlledLoadCost: number;
 };
 export type CandidateProfileEvaluation = {
   newPv: number; cap: number; inverter: number; year1: ProfileDayResult; year10: ProfileDayResult;
 };
 export type EvaluatedSystem = {
   option: Option;
+  /** Bill-season profile, retaining the exact visitor-selected seasonal yield. */
   year1Profile: ProfileDayResult;
   year10Profile: ProfileDayResult;
+  /** Annual-average daily profile, using the 4.2 kWh/kW/day Brisbane basis. */
+  year1AnnualProfile: ProfileDayResult;
+  year10AnnualProfile: ProfileDayResult;
 };
 
 export type Year = {
@@ -33,13 +39,19 @@ export type Option = Year & Config & {
   panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
   cyclesYr: number; health10: number; years: number[]; cost10: number; isNoUpgrade?: boolean;
 };
+/** Solar-supplied household share. Grid-origin battery output and carry-in of unknown origin are excluded. */
+export const solarSuppliedSharePercent = (flows: { load: number; gridHome: number; battGrid: number; battOld: number }) =>
+  flows.load > 0 ? ((flows.load - flows.gridHome - flows.battGrid - flows.battOld) / flows.load) * 100 : 0;
+/** Never presents a modelled profile as complete independence. >99% is an estimate for the stated model basis, not a year-round guarantee. */
+export const modeledSelfPoweredLabel = (value: number) => value > 99 ? '>99%' : `${Math.floor(Math.max(0, value))}%`;
+
 export type PickKey = 'overall' | 'payback' | 'independence' | 'roi' | 'alternative';
 /** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
 export type GoalKey = 'independence' | 'payback' | 'roi' | 'overall';
 export type Recommendation = {
   best: Option; baseline: Year; picks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option>;
-  /** Every eligible system plus the year-one/year-ten exact-season profile outputs used by the calculator. */
+  /** Every eligible system with year-one/year-ten annual-average and exact visitor bill-season profile outputs. */
   evaluatedSystems: EvaluatedSystem[];
   /** Every eligible candidate evaluated on the visitor's exact calibrated season profile at 3-minute resolution. */
   profileEvaluations: CandidateProfileEvaluation[];

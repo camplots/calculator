@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { billLines, feedInCredit } from '../src/lib/bill';
 import type { Bill } from '../src/lib/bill';
-import { BATTERY_SIZES, type Home, type Prices } from '../src/lib/types';
+import { BATTERY_SIZES, modeledSelfPoweredLabel, solarSuppliedSharePercent, type Home, type Prices } from '../src/lib/types';
 import { DEFAULT_HOURS, SEASONS, SUN_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
 import { calibrate } from '../src/server/calibrate';
-import { DEFAULT_PRICES, optimise } from '../src/server/optimise';
+import { annual, DEFAULT_PRICES, optimise } from '../src/server/optimise';
 import { buildExplorerDay, buildPlannerReplay } from '../src/server/replay';
 
 const tou = (over: Partial<Tariff> = {}): Tariff => ({
@@ -18,6 +18,12 @@ const settings = (coarse = false): Settings => ({
 const close = (a: number, b: number, digits = 7) => expect(a).toBeCloseTo(b, digits);
 
 describe('energy accounting', () => {
+  test('solar-supplied display never presents a modeled estimate as complete independence', () => {
+    expect(modeledSelfPoweredLabel(100)).toBe('>99%');
+    expect(modeledSelfPoweredLabel(99.9)).toBe('>99%');
+    expect(modeledSelfPoweredLabel(87.9)).toBe('87%');
+  });
+
   test('Brisbane seasonal yields average 4.2 kWh per kW per day (42 kWh/day for 10 kW before system limits)', () => {
     const annualAverage = SEASONS.reduce((sum, season) => sum + season.sun, 0) / SEASONS.length;
     close(annualAverage, SUN_HOURS, 10);
@@ -81,6 +87,28 @@ describe('energy accounting', () => {
     close(feedInCredit(bill.tariff, exportedPerDay), Math.min(exportedPerDay, 0.70213) * 0.60 + Math.max(0, exportedPerDay - 0.70213) * 0.06);
   });
 
+  test('annual calculations price imports in each entered time-of-use bracket', () => {
+    const tariff = tou({ peak: 40, shoulder: 30, offpeak: 10, supply: 0, feedIn: 0 });
+    const system: Settings = {
+      existingPv: 0, newPv: 0, cap: 0, gridCharge: false, inverter: 5,
+      loadProfileKw: Array(480).fill(1), tariff,
+    };
+    const totals = totalsUpTo(simulate(system), 479, tariff);
+    close(totals.byPeriod.peak, 5, 6);
+    close(totals.byPeriod.shoulder, 14, 6);
+    close(totals.byPeriod.offpeak, 5, 6);
+    close(totals.byPeriodCost.peak, 2.00, 6);
+    close(totals.byPeriodCost.shoulder, 4.20, 6);
+    close(totals.byPeriodCost.offpeak, 0.50, 6);
+    close(netCost(totals), 6.70, 6);
+    close(annual(system, false).cost, 6.70 * 365, 6);
+  });
+
+  test('grid-origin battery output and unknown carry-in are excluded from the solar-supplied share', () => {
+    expect(solarSuppliedSharePercent({ load: 20, gridHome: 3, battGrid: 5, battOld: 4 })).toBeCloseTo(40, 7);
+    expect(solarSuppliedSharePercent({ load: 0, gridHome: 0, battGrid: 0, battOld: 0 })).toBe(0);
+  });
+
   test('the bill calibration preserves the bracket kWh and makes panel energy destinations inspectable', () => {
     const bill: Bill = {
       days: 94, season: 'winter', tariff: tou({
@@ -118,6 +146,8 @@ describe('resolution-safe replay and recommendation coverage', () => {
     close(series[48].supplyCost, s.tariff.supply / 100);
     close(series[48].clCost, 0);
     close(series[48].importCost, totalsUpTo(steps, 47, s.tariff).importCost);
+    expect(series[48].byPeriod).toEqual(totalsUpTo(steps, 47, s.tariff).byPeriod);
+    expect(series[48].byPeriodCost).toEqual(totalsUpTo(steps, 47, s.tariff).byPeriodCost);
     const replay = buildExplorerDay(s);
     close(replay.daily.supplyCost, s.tariff.supply / 100);
     expect(replay.playbackTotals).toHaveLength(49);

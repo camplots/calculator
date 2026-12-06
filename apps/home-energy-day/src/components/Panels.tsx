@@ -1,6 +1,7 @@
 import { Sun, BatteryFull, BatteryLow, Sunset, Zap, PlugZap, Home, AlertTriangle } from 'lucide-react';
 import { Milestone, fmtTime, Totals, dollars, kwh, money, netCost, Settings } from '../lib/sim';
 import { cn } from '@project/components/lib/utils';
+import { modeledSelfPoweredLabel, solarSuppliedSharePercent } from '../lib/types';
 
 function iconFor(m: Milestone) {
   const l = m.label;
@@ -99,14 +100,14 @@ export function FitCard({ t, s }: { t: Totals; s: Settings }) {
   const pvRatio = t.load > 0 ? t.pv / t.load : 0;
   const throughput = t.battSun + t.battOld + t.battGrid;
   const dod = s.cap > 0 ? throughput / s.cap : 0;
-  const selfSufficiency = t.load > 0 ? (t.sunHome + t.battSun + t.battOld) / t.load : 0;
+  const solarSuppliedShare = solarSuppliedSharePercent(t);
   const checks = [
     { ok: pvRatio >= 1.3, label: 'Solar headroom', value: `${pvRatio.toFixed(1)}× daily use`,
       tip: pvRatio >= 1.3 ? 'Enough surplus to cover winter.' : 'Aim for ~1.3× or more so winter is still covered.' },
     { ok: dod <= 0.75, label: 'Battery cycle depth', value: `${Math.round(dod * 100)}% per day`,
       tip: dod <= 0.75 ? 'Gentle daily cycling — kinder to battery life.' : 'Battery works hard every day; a bigger battery spreads the strain.' },
-    { ok: selfSufficiency >= 0.8, label: 'Self-sufficiency', value: `${Math.round(selfSufficiency * 100)}%`,
-      tip: 'Share of your home’s use supplied by your own solar (direct or stored).' },
+    { ok: solarSuppliedShare >= 80, label: 'Modelled solar-supplied share', value: modeledSelfPoweredLabel(solarSuppliedShare),
+      tip: 'Share of this modelled day’s household use supplied by current solar or solar charged into the battery today. Unknown battery carry-in is excluded; this is not a year-round self-sufficiency guarantee.' },
   ];
   return (
     <ul className="space-y-3">

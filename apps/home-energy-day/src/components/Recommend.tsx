@@ -5,9 +5,9 @@ import { Zap, ArrowRight, Loader2, ChevronDown } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { cn } from '@project/components/lib/utils';
-import { Home, Option, Pick as Rec, Prices, Recommendation, THREE_PHASE_CAP, WARRANTY_HEALTH, Uplift, fmtKw } from '../lib/types';
+import { Home, Option, Pick as Rec, Prices, Recommendation, EvaluatedSystem, THREE_PHASE_CAP, WARRANTY_HEALTH, Uplift, fmtKw, modeledSelfPoweredLabel } from '../lib/types';
 import ControlledLoadCard from './ControlledLoad';
-import CalculatedSystems from './CalculatedSystems';
+import CalculatedSystems, { ProfileFigures } from './CalculatedSystems';
 import { Tariff, dollars } from '../lib/sim';
 
 type Result = Recommendation;
@@ -16,7 +16,7 @@ export const yrs = (p: number) => (p < 50 ? `${p.toFixed(1)} yrs` : '—');
 function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
   const m: [string, string][] = [
     ['Upfront', dollars(o.upfront)], ['Saves / yr', dollars(o.yearlySaving)], ['Payback', yrs(o.payback)],
-    ['10-yr net', dollars(o.tenYear)], ['10-yr ROI', `${Math.round(o.roi)}%`], ['10-year minimum self-powered', `${Math.floor(o.selfPct + 1e-6)}%`],
+    ['10-yr net', dollars(o.tenYear)], ['10-yr ROI', `${Math.round(o.roi)}%`], ['Y1/Y10 solar-supplied share', modeledSelfPoweredLabel(o.selfPct)],
   ];
   return (
     <div className="grid w-full min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 mt-3">
@@ -24,12 +24,13 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
       <p className="col-span-full text-[11px] text-muted-foreground tnum text-center leading-relaxed mt-1">
         Bill drops from {dollars(baseCost)} to {dollars(o.cost)} a year. Saving grows to {dollars(o.saving10)}/yr by year 10 (today’s prices) as usage rises.
         {o.cap > 0 && ` Battery ~${Math.round(o.cyclesYr)} cycles/yr → ~${Math.round(o.health10 * 100)}% capacity at year 10${o.health10 <= WARRANTY_HEALTH + 0.001 ? ' (warranty floor)' : ''}.`}
+        {' '}Solar-supplied share is the lower of the Year 1/Year 10 model results; unknown battery carry-in is not credited as solar. It is not a year-round self-sufficiency guarantee.
       </p>
     </div>
   );
 }
 
-function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; title: string; blurb?: string; baseCost: number; tone: string; onPick: () => void }) {
+function OptionCard({ o, title, blurb, baseCost, tone, onPick, profile }: { o: Option; title: string; blurb?: string; baseCost: number; tone: string; onPick: () => void; profile?: EvaluatedSystem }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
     <div className={cn('box-border w-full min-w-0 max-w-full rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3 sm:p-4', tone)}>
@@ -46,6 +47,21 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick }: { o: Option; ti
         <Button size="default" variant="default" className="btn-go h-12 w-full sm:w-auto shrink-0 px-6 text-base font-extrabold hover:brightness-105" onClick={onPick}>{o.isNoUpgrade ? 'Explore current system' : 'Explore'} <ArrowRight className="ml-1 h-5 w-5" /></Button>
       </div>
       <Metrics o={o} baseCost={baseCost} />
+      {profile && <details className="mt-3 rounded-xl border bg-background/80 p-3 text-left">
+        <summary className="cursor-pointer text-xs font-bold">Show annual-average energy flows and TOU costs</summary>
+        <div className="mt-3 space-y-2">
+          <p className="text-[11px] text-muted-foreground">Year 1 and Year 10 use the 4.2 kWh/kW/day annual-average solar curve. Import rows include the visitor’s actual TOU rates by interval; this is not a year-round independence guarantee.</p>
+          <ProfileFigures title="Year 1 · annual-average day" p={profile.year1AnnualProfile} />
+          <ProfileFigures title="Year 10 · annual-average day" p={profile.year10AnnualProfile} />
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer text-xs font-semibold">Show exact bill-season profile ({profile.year1Profile.seasonLabel})</summary>
+            <div className="mt-3 space-y-2">
+              <ProfileFigures title="Year 1 · bill-season day" p={profile.year1Profile} />
+              <ProfileFigures title="Year 10 · bill-season day" p={profile.year10Profile} />
+            </div>
+          </details>
+        </div>
+      </details>}
     </div>
   );
 }
@@ -58,7 +74,7 @@ function pickHeading(p: Rec) {
   if (p.keys.includes('alternative')) return p.label;
   if (p.o.isNoUpgrade) return 'Keep current system';
   const names: string[] = [];
-  if (p.keys.includes('independence')) names.push('Most Energy Independent');
+  if (p.keys.includes('independence')) names.push('Most solar-supplied use');
   if (p.keys.includes('payback')) names.push('Fastest Break Even');
   if (p.keys.includes('roi')) names.push('Best Return on Investment');
   if (p.keys.includes('overall')) names.push('Recommended System');
@@ -66,7 +82,7 @@ function pickHeading(p: Rec) {
 }
 
 function pickBadgeTone(title: string) {
-  if (title.includes('Most Energy Independent')) return 'bg-[hsl(var(--heading-blue))]';
+  if (title.includes('Most solar-supplied use')) return 'bg-[hsl(var(--heading-blue))]';
   if (title.includes('Fastest Break Even')) return 'bg-[hsl(var(--heading-orange))]';
   return 'bg-[hsl(var(--heading-yellow))]';
 }
@@ -88,11 +104,14 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
         const key = `${p.keys.join('-')}-${o.newPv}-${o.cap}-${o.inverter}`;
         const tone = pickTone(p);
         const isOpen = open === key;
+        const profile = r.evaluatedSystems.find(({ option }) => option.isNoUpgrade === o.isNoUpgrade
+          && Math.abs(option.newPv - o.newPv) < 1e-6 && Math.abs(option.cap - o.cap) < 1e-6
+          && option.inverter === o.inverter && option.gridCharge === o.gridCharge);
         return (
           <div key={key}>
             {isOpen ? (
               <div className="space-y-1.5">
-                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} onPick={() => onPick(p)} />
+                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} profile={profile} onPick={() => onPick(p)} />
                 <button type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-muted-foreground inline-flex items-center gap-1 px-1">
                   Show less <ChevronDown className="w-3.5 h-3.5 rotate-180" />
                 </button>

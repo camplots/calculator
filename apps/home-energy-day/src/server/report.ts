@@ -1,5 +1,6 @@
 import { Bill, Calibration, billLines, useKeys, solarPerDay } from '../lib/bill';
 import { Home, Option, Prices, WARRANTY_HEALTH, MIN_NEW_PV, battRate, evaluate, fmtKw, inverterFor, neighbourCaps, nightUse, panelKw, timerValue } from './optimise';
+import { modeledSelfPoweredLabel, solarSuppliedSharePercent } from '../lib/types';
 import { controlledWords } from '../lib/controlled';
 import { chatBookingUrl } from '../lib/chat';
 import { REPORT_FONTS } from './reportFonts';
@@ -122,7 +123,7 @@ function hourly(steps: Step[]) {
   });
 }
 
-const srcParts = (t: Totals) => [
+const srcParts = (t: Pick<Totals, 'sunHome' | 'battSun' | 'battOld' | 'battGrid' | 'gridHome'>) => [
   { v: t.sunHome, color: C.sun, label: 'Solar, direct' },
   { v: t.battSun + t.battOld + t.battGrid, color: C.green, label: 'Battery' },
   { v: t.gridHome, color: C.slate, label: 'Grid' },
@@ -152,7 +153,7 @@ function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const seasons = SEASONS.map((x) => {
     const sim = simulate({ ...s, sunHours: x.sun, season: x.key });
     const typical = totalsUpTo(sim, STEPS - 1, s.tariff);
-    const self = typical.load > 0 ? ((typical.load - typical.gridHome) / typical.load) * 100 : 0;
+    const self = solarSuppliedSharePercent(typical);
     const before = bt === s.tariff ? typical.noSolarCost : totalsUpTo(sim, STEPS - 1, bt).noSolarCost;
     const cost = netCost(typical);
     return { key: x.key, label: x.label, pv: typical.pv, before, cost, self,
@@ -526,7 +527,7 @@ ${legend([['Solar, direct', C.sun], ['Battery', C.green], ['Grid', C.slate], ['S
     ['10-year net return', (o) => dollars(o.tenYear), (o) => o.tenYear, true],
     ['10-year ROI', (o) => pct(o.roi), (o) => o.roi, true],
     ['Payback', (o) => yrs(o.payback), (o) => o.payback, false],
-    ['Self-powered', (o) => pct(o.selfPct), (o) => o.selfPct, true],
+    ['Modelled solar-supplied share', (o) => modeledSelfPoweredLabel(o.selfPct), (o) => o.selfPct, true],
     ['Battery cycles / year', (o) => `${Math.round(o.cyclesYr)}`, (o) => o.cyclesYr, false],
     ['Battery capacity at year 10', (o) => pct(o.health10 * 100), (o) => o.health10, true],
   ];
@@ -545,7 +546,7 @@ ${cmpRows.map(([l, f, v, up]) => `<tr><td>${l}</td><td class="num">${f(A.o)}</td
     { label: 'Saving in year 1', a: A.o.yearlySaving, b: B.o.yearlySaving, fa: dollars(A.o.yearlySaving), fb: dollars(B.o.yearlySaving), high: true },
     { label: '10-year net return', a: A.o.tenYear, b: B.o.tenYear, fa: dollars(A.o.tenYear), fb: dollars(B.o.tenYear), high: true },
     { label: 'Payback (shorter is better)', a: Math.min(A.o.payback, 10), b: Math.min(B.o.payback, 10), fa: yrs(A.o.payback), fb: yrs(B.o.payback), high: false },
-    { label: 'Self-powered', a: A.o.selfPct, b: B.o.selfPct, fa: pct(A.o.selfPct), fb: pct(B.o.selfPct), high: true },
+    { label: 'Modelled solar-supplied share', a: A.o.selfPct, b: B.o.selfPct, fa: modeledSelfPoweredLabel(A.o.selfPct), fb: modeledSelfPoweredLabel(B.o.selfPct), high: true },
   ], C.orange, C.blue) : '';
   const verdictLine = () => B ? `Over 10 years, <b>Option B returns ${dollars(Math.abs(B.o.tenYear - A.o.tenYear))} ${B.o.tenYear >= A.o.tenYear ? 'more' : 'less'}</b> than the recommendation and costs ${dollars(Math.abs(B.o.upfront - A.o.upfront))} ${B.o.upfront >= A.o.upfront ? 'more' : 'less'} up front.` : '';
 
@@ -633,8 +634,8 @@ ${tiles([
   // ---------- the Portal: the options side by side ----------
   if (P) {
     const best = (xs: { o: Option | null }[]) => Math.max(...xs.map((x) => x.o?.tenYear ?? -Infinity));
-    const optRow = (label: string, sub: string, o: Option, chosen: boolean, top: boolean) => `<tr${chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${label}</b>${chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}${top ? ' <span class="pill" style="background:#fef3c7;color:#b45309">Best 10 years</span>' : ''}<div class="small muted">${sub}</div></td><td class="num">${dollars(o.upfront)}</td><td class="num">${dollars(o.yearlySaving)}</td><td class="num">${yrs(o.payback)}</td><td class="num">${dollars(o.tenYear)}</td><td class="num">${pct(o.selfPct)}</td></tr>`;
-    const head = '<thead><tr><th>Option</th><th class="num">Upfront</th><th class="num">Saves yr 1</th><th class="num">Payback</th><th class="num">10-yr net</th><th class="num">Self-powered</th></tr></thead>';
+    const optRow = (label: string, sub: string, o: Option, chosen: boolean, top: boolean) => `<tr${chosen ? ' class="hl"' : ''}><td style="white-space:normal"><b>${label}</b>${chosen ? ' <span class="pill" style="background:#d1fae5;color:#047857">Your choice</span>' : ''}${top ? ' <span class="pill" style="background:#fef3c7;color:#b45309">Best 10 years</span>' : ''}<div class="small muted">${sub}</div></td><td class="num">${dollars(o.upfront)}</td><td class="num">${dollars(o.yearlySaving)}</td><td class="num">${yrs(o.payback)}</td><td class="num">${dollars(o.tenYear)}</td><td class="num">${modeledSelfPoweredLabel(o.selfPct)}</td></tr>`;
+    const head = '<thead><tr><th>Option</th><th class="num">Upfront</th><th class="num">Saves yr 1</th><th class="num">Payback</th><th class="num">10-yr net</th><th class="num">Modelled solar-supplied share</th></tr></thead>';
     // best opportunities: the planner's recommended systems
     if (P.systems.length) {
       const top = best(P.systems);
@@ -658,13 +659,13 @@ ${P.confirmed.plan ? '' : callout(C.rose, 'Still to choose:', 'pick a plan in yo
     if (P.shortlist.length) {
       const anyPriced = P.shortlist.some((x) => x.priced);
       const top = best(P.shortlist);
-      const plainRow = (x: PortalPart['shortlist'][number]) => `<tr${x.fav ? ' class="hl"' : ''}><td style="white-space:normal"><b>${x.fav ? '★ ' : ''}${esc(x.name)}</b>${x.fav ? ' <span class="pill" style="background:#d1fae5;color:#047857">Favourite</span>' : ''}</td><td class="num">${fmtKw(x.kwh)} kWh</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${pct(x.o.selfPct)}</td><td class="num">${esc(x.priceText)}</td></tr>`;
+      const plainRow = (x: PortalPart['shortlist'][number]) => `<tr${x.fav ? ' class="hl"' : ''}><td style="white-space:normal"><b>${x.fav ? '★ ' : ''}${esc(x.name)}</b>${x.fav ? ' <span class="pill" style="background:#d1fae5;color:#047857">Favourite</span>' : ''}</td><td class="num">${fmtKw(x.kwh)} kWh</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${modeledSelfPoweredLabel(x.o.selfPct)}</td><td class="num">${esc(x.priceText)}</td></tr>`;
       pages.push(section(`${h2('Batteries you like, on your system', C.green)}
 <p class="lead">Each battery you marked in your Portal, at its size nearest what your system needs. ${anyPriced ? 'Prices are after rebates.' : 'What a battery saves depends on its size; pricing for these specific batteries is given in your 15-min chat.'}</p>
 ${anyPriced
   ? `${hbars(P.shortlist.map((x) => ({ label: `${x.fav ? '★ ' : ''}${esc(x.name)}`, sub: `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, v: x.o.tenYear, color: x.fav ? C.orange : C.green, text: dollars(x.o.tenYear), pill: x.fav ? '<span class="good">favourite</span>' : '', strong: x.fav })))}
 <table class="wide keep">${head}<tbody>${P.shortlist.map((x) => optRow(`${x.fav ? '★ ' : ''}${esc(x.name)}`, `${fmtKw(x.kwh)} kWh · ${esc(x.priceText)}`, x.o, x.fav, Math.abs(x.o.tenYear - top) < 0.5)).join('')}</tbody></table>`
-  : `<table class="wide keep"><thead><tr><th>Battery</th><th class="num">Size</th><th class="num">Saves yr 1</th><th class="num">Self-powered</th><th class="num">Price</th></tr></thead><tbody>${P.shortlist.map(plainRow).join('')}</tbody></table>`}
+  : `<table class="wide keep"><thead><tr><th>Battery</th><th class="num">Size</th><th class="num">Saves yr 1</th><th class="num">Modelled solar-supplied share</th><th class="num">Price</th></tr></thead><tbody>${P.shortlist.map(plainRow).join('')}</tbody></table>`}
 `));
     }
   }
@@ -686,6 +687,13 @@ ${anyPriced
     const isA = S.tag === 'A';
     const pt = (x: string) => `${both ? shortName(S) + ' · ' : ''}${x}`;
     const out: string[] = [];
+    const bracketCostTable = S.s.tariff.mode === 'tou'
+      ? `<table class="wide keep"><thead><tr><th>TOU bracket</th><th class="num">Grid imports</th><th class="num">Cost</th><th class="num">Effective rate</th></tr></thead><tbody>${(['peak', 'shoulder', 'offpeak'] as Period[]).map((period) => {
+        const imported = S.day.byPeriod[period];
+        const cost = S.day.byPeriodCost[period];
+        return `<tr><td>${PERIOD_META[period].label}</td><td class="num">${n1(imported)} kWh/day</td><td class="num">$${cost.toFixed(2)}</td><td class="num">${imported > 0 ? `${(cost / imported * 100).toFixed(1)}¢/kWh` : '—'}</td></tr>`;
+      }).join('')}</tbody></table><p class="small muted">Bracket imports include direct home use and grid-to-battery charging; special window prices/caps are reflected in the effective rate. Export credits are shown separately.</p>`
+      : '';
 
     // the system itself
     const solarSub = `Whole array ${n1(S.totalPv)} kW · about ${n1(S.totalPv * (solarPerDay({ ...bill, existingPv: 1 }) || 4.2))} kWh a day in ${bill.season}`;
@@ -704,7 +712,7 @@ ${both ? sysTiles(S) : ''}
 <div class="keep">${meter('Solar headroom', S.day.pv / Math.max(0.1, S.day.load), 2.5, [1.3, 2.5], `${n1(S.day.pv / Math.max(0.1, S.day.load))}× your daily use`, 'Green zone: about 1.3× or more, so the battery still fills through winter.', C.sun)}
 ${o.cap > 0 ? meter('Battery use per day', S.dodPct, 100, [0, 75], pct(S.dodPct), 'Green zone: under 75% a day for a long battery life.', C.green) : ''}
 ${o.cap > 0 ? meter('Battery capacity left at year 10', o.health10 * 100, 100, [WARRANTY_HEALTH * 100, 100], pct(o.health10 * 100), `About ${Math.round(o.cyclesYr)} cycles a year. Green zone: above the ${WARRANTY_HEALTH * 100}% warranty floor.`, C.teal) : ''}
-${meter('Self-powered', o.selfPct, 100, null, pct(o.selfPct), 'The share of your home’s energy that comes from your own panels and battery.', C.violet)}</div>
+${meter('Modelled solar-supplied share', Math.min(o.selfPct, 99), 100, null, modeledSelfPoweredLabel(o.selfPct), 'Estimate across the modelled year-one/year-ten cases. Unattributed battery carry-in is excluded; this is not an off-grid or year-round guarantee.', C.violet)}</div>
 `, both));
 
     // payback
@@ -720,11 +728,12 @@ ${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years
     const moments = S.ms.filter((m) => m.hour >= 0 || m.label.startsWith('Battery')).sort((a, b) => dayPos(a.hour) - dayPos(b.hour));
     const toneC: Record<string, string> = { sun: C.sun, battery: C.green, grid: C.slate, night: C.rose };
     out.push(section(`${h2(pt('A day with the system'), C.green)}
-<p class="lead">On a typical day solar feeds the home first, the battery stores the surplus, then takes over in the evening.</p>
+<p class="lead">This is the bill-season modeled day. The simulation applies your tariff rate at each interval; annual savings separately average all four seasonal solar profiles. Solar feeds the home first, then charges the battery, then exports surplus.</p>
 ${dayChart(S)}
 <div class="mom">${moments.map((m) => `<div style="border-top-color:${toneC[m.tone]}"><b>${m.hour >= 0 ? fmtTime(m.hour) : 'All night'}</b><span>${m.label}</span></div>`).join('')}</div>
 <h3>What the day costs</h3>
-${hbars([{ label: 'Today', sub: 'your current bill', v: b.total / days, color: C.slate, text: `$${(b.total / days).toFixed(2)}`, strong: true }, { label: 'With the system', sub: `grid $${(S.day.importCost - S.day.gridChargeCost).toFixed(2)} + supply $${S.day.supplyCost.toFixed(2)}${S.day.exportCredit > 0.005 ? ` − export $${S.day.exportCredit.toFixed(2)}` : ''}${S.s.tariff.controlled ? (S.s.tariff.controlled.timer ? ' (controlled load now runs on solar, in the grid figure)' : ` + controlled load $${S.day.clCost.toFixed(2)}`) : ''}`, v: Math.max(0, netCost(S.day)), color: C.green, text: `$${netCost(S.day).toFixed(2)}`, strong: true }], b.total / days)}`));
+${hbars([{ label: 'Today', sub: 'your current bill', v: b.total / days, color: C.slate, text: `$${(b.total / days).toFixed(2)}`, strong: true }, { label: 'With the system', sub: `grid $${(S.day.importCost - S.day.gridChargeCost).toFixed(2)} + supply $${S.day.supplyCost.toFixed(2)}${S.day.exportCredit > 0.005 ? ` − export $${S.day.exportCredit.toFixed(2)}` : ''}${S.s.tariff.controlled ? (S.s.tariff.controlled.timer ? ' (controlled load now runs on solar, in the grid figure)' : ` + controlled load $${S.day.clCost.toFixed(2)}`) : ''}`, v: Math.max(0, netCost(S.day)), color: C.green, text: `$${netCost(S.day).toFixed(2)}`, strong: true }], b.total / days)}
+${bracketCostTable}`));
 
     // seasons
     const seasonCard = (x: Sys['seasons'][number], i: number) => `<td style="width:25%;${i < 3 ? 'padding-right:2mm' : ''}"><div class="sbox" style="background:${BNE[x.key].bg};border:1px solid ${BNE[x.key].edge}">
@@ -735,7 +744,7 @@ ${hbars([{ label: 'Today', sub: 'your current bill', v: b.total / days, color: C
 <div style="margin-top:7px;height:8px;border-radius:4px;background:#cbd5e1;width:${(x.quarterBefore / S.maxQ) * 100}%"></div>
 <div style="margin-top:2px;height:8px;border-radius:4px;background:${BNE[x.key].ink};width:${Math.max(1, (Math.max(0, x.quarterAfter) / S.maxQ) * 100)}%"></div>
 <div class="small muted" style="margin-top:3px">${dollars(x.quarterBefore)} → <b style="color:${C.ink}">${dollars(Math.max(0, x.quarterAfter))}</b></div>
-<div class="small" style="margin-top:4px">${pct(x.self)} self-powered</div>
+<div class="small" style="margin-top:4px">${modeledSelfPoweredLabel(x.self)} modelled solar-supplied</div>
 <div class="small muted" style="margin-top:3px">${BNE[x.key].note}</div></div></td>`;
     out.push(section(`${h2(pt('Through the seasons'), C.teal)}
 <p class="lead">Brisbane’s sun swings by about a third between summer and winter. Each card is the average day for that season.</p>
@@ -825,8 +834,8 @@ ${S.whatIf.map((w) => `<tr><td>${w.label}</td><td class="num">${dollars(w.o.upfr
 ${S.sens.map((x) => `<tr><td>${x.label}</td><td class="num">${dollars(x.o.upfront)}</td><td class="num">${dollars(x.o.yearlySaving)}</td><td class="num">${yrs(x.o.payback)}</td><td class="num ${x.o.tenYear >= 0 ? 'good' : 'bad'}">${dollars(x.o.tenYear)}</td><td class="num">${pct(x.o.roi)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal)}
-<table class="keep wide"><thead><tr><th>Season</th><th class="num">Solar a day</th><th class="num">Daily cost before</th><th class="num">Daily cost with the system</th><th class="num">Self-powered</th></tr></thead><tbody>
-${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${pct(x.self)}</td></tr>`).join('')}
+<table class="keep wide"><thead><tr><th>Season</th><th class="num">Solar a day</th><th class="num">Daily cost before</th><th class="num">Daily cost with the system</th><th class="num">Modelled solar-supplied share</th></tr></thead><tbody>
+${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${modeledSelfPoweredLabel(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
 ${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `about $${prices.solarPerKw}/kW on average; larger systems cost less per kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
@@ -837,7 +846,7 @@ ${cols(`<ul>
 <li><b>kWh</b> — energy over time; what your bill charges for.</li>
 <li><b>Payback</b> — years until savings equal the upfront cost.</li>
 <li><b>ROI</b> — 10-year net return as a % of upfront cost.</li></ul>`, `<ul>
-<li><b>Self-powered</b> — share of your energy from your own panels or battery.</li>
+<li><b>Modelled solar-supplied share</b> — estimated household use supplied by direct solar or solar charged into the battery in the model. Unattributed battery carry-in is not credited. This is not a promise of off-grid or year-round independence.</li>
 <li><b>Cycle</b> — one full charge and discharge of the battery.</li>
 <li><b>Usable capacity</b> — energy the battery can actually deliver.</li>
 <li><b>Feed-in tariff</b> — what you’re paid for exported solar.</li></ul>`)}

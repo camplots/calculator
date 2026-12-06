@@ -288,14 +288,14 @@ export type Totals = {
   importCost: number; gridChargeCost: number; exportCredit: number; supplyCost: number; noSolarCost: number;
   /** The controlled load on its own tariff (energy + its supply charge): zero when it has been moved to a daytime timer, because it is then part of the home's own use. */
   clCost: number;
-  byPeriod: Record<Period, number>; maxSoc: number;
+  byPeriod: Record<Period, number>; byPeriodCost: Record<Period, number>; maxSoc: number;
 };
 
 export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
   const r: Totals = {
     load: 0, pv: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0, exportE: 0, curtailed: 0, clipped: 0,
     chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0, clCost: 0,
-    byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
+    byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, byPeriodCost: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
   };
   const DT = 24 / steps.length; // Uses the actual input length: normally 480 three-minute steps, or 48 in explicit coarse mode.
   const n = Math.min(idx + 1, steps.length);
@@ -306,8 +306,12 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
     r.battSun += s.battSun * DT; r.battOld += s.battOld * DT; r.battGrid += s.battGrid * DT;
     r.gridHome += s.gridHome * DT; r.exportE += s.exportKw * DT; r.curtailed += s.curtailed * DT; r.clipped += s.clipped * DT;
     r.chargeGrid += s.chargeGrid * DT; r.chargeSun += s.chargeSun * DT;
-    r.importCost += importCents(t, s.hour, s.gridHome * DT, bought) / 100;
-    r.gridChargeCost += importCents(t, s.hour, s.chargeGrid * DT, bought) / 100;
+    const period = periodAt(t, s.hour);
+    const homeImportCost = importCents(t, s.hour, s.gridHome * DT, bought) / 100;
+    const batteryImportCost = importCents(t, s.hour, s.chargeGrid * DT, bought) / 100;
+    r.importCost += homeImportCost;
+    r.gridChargeCost += batteryImportCost;
+    r.byPeriodCost[period] += homeImportCost + batteryImportCost;
     const e = s.exportKw * DT;
     if (t.feedInTier) {
       const first = Math.max(0, Math.min(e, t.feedInTier.firstKwh - r.exportE + e));
@@ -315,7 +319,7 @@ export function totalsUpTo(steps: Step[], idx: number, t: Tariff): Totals {
     } else r.exportCredit += (e * t.feedIn) / 100;
     // "no solar" is today's arrangement: the home's own load bought from the grid, with the controlled load on its own tariff (added below)
     r.noSolarCost += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour, DT)) * DT, noSolar) / 100;
-    r.byPeriod[periodAt(t, s.hour)] += (s.gridHome + s.chargeGrid) * DT;
+    r.byPeriod[period] += (s.gridHome + s.chargeGrid) * DT;
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
   }
   r.importCost += r.gridChargeCost;
@@ -333,13 +337,13 @@ export function totalsSeries(steps: Step[], t: Tariff): Totals[] {
   const r: Totals = {
     load: 0, pv: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0, exportE: 0, curtailed: 0, clipped: 0,
     chargeGrid: 0, chargeSun: 0, importCost: 0, gridChargeCost: 0, exportCredit: 0, supplyCost: 0, noSolarCost: 0, clCost: 0,
-    byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
+    byPeriod: { peak: 0, shoulder: 0, offpeak: 0 }, byPeriodCost: { peak: 0, shoulder: 0, offpeak: 0 }, maxSoc: 0,
   };
   const snapshots: Totals[] = [];
   const dt = 24 / steps.length;
   const bought = { used: 0 }, noSolar = { used: 0 };
   let homeCost = 0, noSolarEnergy = 0;
-  const copy = () => ({ ...r, byPeriod: { ...r.byPeriod } });
+  const copy = () => ({ ...r, byPeriod: { ...r.byPeriod }, byPeriodCost: { ...r.byPeriodCost } });
   snapshots.push(copy());
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i], n = i + 1;
@@ -347,8 +351,12 @@ export function totalsSeries(steps: Step[], t: Tariff): Totals[] {
     r.battSun += s.battSun * dt; r.battOld += s.battOld * dt; r.battGrid += s.battGrid * dt;
     r.gridHome += s.gridHome * dt; r.exportE += s.exportKw * dt; r.curtailed += s.curtailed * dt; r.clipped += s.clipped * dt;
     r.chargeGrid += s.chargeGrid * dt; r.chargeSun += s.chargeSun * dt;
-    homeCost += importCents(t, s.hour, s.gridHome * dt, bought) / 100;
-    r.gridChargeCost += importCents(t, s.hour, s.chargeGrid * dt, bought) / 100;
+    const period = periodAt(t, s.hour);
+    const homeImportCost = importCents(t, s.hour, s.gridHome * dt, bought) / 100;
+    const batteryImportCost = importCents(t, s.hour, s.chargeGrid * dt, bought) / 100;
+    homeCost += homeImportCost;
+    r.gridChargeCost += batteryImportCost;
+    r.byPeriodCost[period] += homeImportCost + batteryImportCost;
     r.importCost = homeCost + r.gridChargeCost;
     const e = s.exportKw * dt;
     if (t.feedInTier) {
@@ -356,7 +364,7 @@ export function totalsSeries(steps: Step[], t: Tariff): Totals[] {
       r.exportCredit += (first * t.feedIn + (e - first) * t.feedInTier.rate2) / 100;
     } else r.exportCredit += (e * t.feedIn) / 100;
     noSolarEnergy += importCents(t, s.hour, Math.max(0, s.load - clKwAt(t, s.hour, dt)) * dt, noSolar) / 100;
-    r.byPeriod[periodAt(t, s.hour)] += (s.gridHome + s.chargeGrid) * dt;
+    r.byPeriod[period] += (s.gridHome + s.chargeGrid) * dt;
     r.maxSoc = Math.max(r.maxSoc, s.socOld + s.socSun + s.socGrid);
     const elapsedDayFraction = steps.length > 0 ? n / steps.length : 0;
     r.supplyCost = (t.supply / 100) * elapsedDayFraction;

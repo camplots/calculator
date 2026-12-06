@@ -5,11 +5,11 @@ import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { cn } from '@project/components/lib/utils';
-import { Home, Option, Prices, fmtKw } from '../lib/types';
+import { Home, Option, Prices, fmtKw, modeledSelfPoweredLabel } from '../lib/types';
 import { Settings, dollars } from '../lib/sim';
 import { yrs } from './Recommend';
 
-type Row = { label: string; a: number; b: number; fmt: (v: number) => string; good: 'up' | 'down' | 'none' };
+type Row = { label: string; a: number; b: number; fmt: (v: number) => string; deltaFmt?: (v: number) => string; good: 'up' | 'down' | 'none' };
 const pct = (v: number) => `${Math.round(v)}%`;
 const sys = (o: Option) => `+${fmtKw(o.newPv)} kW solar · ${fmtKw(o.cap)} kWh battery${o.cap > 0 ? ` · ${o.inverter} kW` : ''}${o.gridCharge ? ' · bi-directional charging' : ''}`;
 
@@ -23,7 +23,7 @@ function rows(a: Option, b: Option): Row[] {
     { label: '10-yr ROI', a: a.roi, b: b.roi, fmt: pct, good: 'up' },
     { label: 'Payback', a: a.payback, b: b.payback, fmt: yrs, good: 'down' },
     { label: 'New bill, year 1', a: a.cost, b: b.cost, fmt: dollars, good: 'down' },
-    { label: 'Self-powered', a: a.selfPct, b: b.selfPct, fmt: pct, good: 'up' },
+    { label: 'Modelled solar-supplied share', a: a.selfPct, b: b.selfPct, fmt: modeledSelfPoweredLabel, deltaFmt: pct, good: 'up' },
     { label: 'Battery cycles / yr', a: a.cyclesYr, b: b.cyclesYr, fmt: (v) => `${Math.round(v)}`, good: 'down' },
     { label: 'Battery capacity at yr 10', a: a.health10 * 100, b: b.health10 * 100, fmt: pct, good: 'up' },
   ];
@@ -36,7 +36,7 @@ function Delta({ r }: { r: Row }) {
   const Icon = tiny ? Minus : d > 0 ? TrendingUp : TrendingDown;
   return (
     <span className={cn('inline-flex items-center gap-1 font-semibold', tiny ? 'text-muted-foreground' : better ? 'text-emerald-700' : 'text-rose-700')}>
-      <Icon className="w-3.5 h-3.5" />{tiny ? 'same' : `${d > 0 ? '+' : '−'}${r.fmt(Math.abs(d)).replace('−', '')}`}
+      <Icon className="w-3.5 h-3.5" />{tiny ? 'same' : `${d > 0 ? '+' : '−'}${(r.deltaFmt ?? r.fmt)(Math.abs(d)).replace('−', '')}`}
     </span>
   );
 }
@@ -109,7 +109,7 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-muted-foreground">Uses an average day in each Brisbane season, {prices.usageGrowth}%/yr usage growth, {prices.escalation}%/yr price rises, panel wear and cycle-based battery fade with a 70% warranty floor.</p>
+            <p className="text-[11px] text-muted-foreground">Uses an average day in each Brisbane season, {prices.usageGrowth}%/yr usage growth, {prices.escalation}%/yr price rises, panel wear and cycle-based battery fade with a 70% warranty floor. Solar-supplied share is a model estimate; unknown battery carry-in is excluded, and it is not a promise of off-grid or year-round independence.</p>
           </div>
         )}
       </DialogContent>
