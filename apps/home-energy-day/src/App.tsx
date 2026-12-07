@@ -19,6 +19,7 @@ import { Settings, Tariff, withTimer } from './lib/sim';
 import type { Home, Option, Prices, Uplift } from './lib/types';
 import { leadPayload as fetchLeadPayload, calibrateBill, recommend, type RecommendOutputType } from 'zitejs/api';
 import { useWebMCP } from './lib/webmcp';
+import CampaignPage from './components/CampaignPages';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -47,14 +48,14 @@ function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go:
   );
 }
 
-export default function App() {
+function PlannerApp() {
   useWebMCP();
   // `bill` is what the form shows (blank until entered); `solid` is the same bill with blanks as 0, for the sums and the server
   const [bill, setBill] = useState<Bill>(START_BILL);
   const solid = useMemo(() => solidBill(bill), [bill]);
-  const [entry, setEntry] = useState<'upload' | 'manual'>('upload'); // how the bill figures are captured: upload first, typing them in only if chosen
+  const [entry, setEntry] = useState<'upload' | 'manual'>(() => new URLSearchParams(window.location.search).get('entry') === 'manual' ? 'manual' : 'upload'); // how the bill figures are captured: upload first, typing them in only if chosen
   const [source, setSource] = useState<UploadResult | null>(null);
-  const [visitedForm, setVisitedForm] = useState(false);
+  const [visitedForm, setVisitedForm] = useState(() => new URLSearchParams(window.location.search).get('entry') === 'manual');
   const [stage, setStage] = useState(0);
   const [maxStage, setMaxStage] = useState(0);
   const [chosen, setChosen] = useState<Settings | null>(null);
@@ -277,4 +278,12 @@ export default function App() {
       </main>}
     </div>
   );
+}
+
+export default function App() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/solar-battery-calculator') return <CampaignPage campaignKey="core" />;
+  if (path === '/add-a-battery') return <CampaignPage campaignKey="battery" />;
+  if (path === '/brisbane-solar-battery') return <CampaignPage campaignKey="brisbane" />;
+  return <PlannerApp />;
 }
