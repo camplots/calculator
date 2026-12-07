@@ -66,7 +66,8 @@ export function annual(s: Settings, seasonal = true, onDay?: (steps: Step[], day
   return y;
 }
 
-type Baselines = { y1: Year };
+/** Today's bill: the year-one figures, and the same four seasonal days averaged into a line-by-line breakdown. */
+type Baselines = { y1: Year; profile: ProfileDayResult };
 
 const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
   ({ existingPv: h.existingPv, newPv: 0, cap: 0, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
@@ -85,7 +86,9 @@ export function baselines(h: Home, tariff = h.tariff, threePhase = false, season
   // today's arrangement: any controlled load stays on its own tariff, so that moving it to a timer counts as part of the saving
   // Keep the existing system's export limit aligned with the home's phase configuration.
   const b = baseSettings(h, withTimer(tariff, false), threePhase);
-  return { y1: annual(b, seasonal) };
+  const days: ProfileDayResult[] = [];
+  const y1 = annual(b, seasonal, (steps, day) => days.push(profileOf(steps, day)));
+  return { y1, profile: averageDays(days) };
 }
 
 /** The current-system reference bill, averaged across all four seasons, anchors every year-one and year-ten savings comparison. */
@@ -315,7 +318,7 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
       same.blurb = `${same.blurb} ${p.blurb}`;
     } else picks.push({ ...p, keys: [...p.keys] });
   }
-  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
+  return { best, baseline: bl.y1, todayProfile: bl.profile, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */

@@ -10,6 +10,7 @@ export type Bill = {
   existingPv: number;
   invoiceTotal: number | null; // $ from the bill, for a cross-check
   hasSolar?: boolean | null; // answered the 'Do you have existing solar?' question
+  threePhase?: boolean | null; // answered the 3-phase question: null until answered, and plans saved before the question existed have none (single-phase)
   invoiceChoice?: 'replicated' | 'invoice';
   pattern?: Pattern; // single-rate only: when the household mostly uses power
   controlled?: Controlled | null; // a controlled load (usually hot water) on its own tariff, if the bill has one
@@ -121,7 +122,7 @@ export const START_BILL: Bill = {
   days: BLANK, season: 'spring',
   tariff: { mode: 'tou', flat: BLANK, peak: BLANK, shoulder: BLANK, offpeak: BLANK, hours: DEFAULT_HOURS, feedIn: BLANK, supply: BLANK },
   use: { flat: BLANK, peak: BLANK, shoulder: BLANK, offpeak: BLANK },
-  exported: BLANK, existingPv: BLANK, invoiceTotal: null, pattern: 'balanced', hasSolar: null,
+  exported: BLANK, existingPv: BLANK, invoiceTotal: null, pattern: 'balanced', hasSolar: null, threePhase: null,
   startDate: null, endDate: null, solarFromBill: null, pvSizeEstimated: false,
 };
 
@@ -156,6 +157,7 @@ export function billErrorsBy(b: Bill): Record<BillSection, string[]> {
   const out: Record<BillSection, string[]> = { solar: [], period: [], usage: [], controlled: [], system: [] };
   const t = b.tariff;
   if (b.hasSolar == null) out.solar.push(b.solarFromBill === 'none' ? 'Let us know whether you have solar panels (your bill shows no solar exports).' : 'Let us know whether you have solar panels.');
+  if (b.threePhase === null) out.solar.push('Let us know whether your home has 3-phase power.');
 
   if (!given(b.days)) out.period.push('Enter the dates your bill covers.');
   else if (!(b.days >= 1 && b.days <= 400)) out.period.push('Billing period should be 1–400 days.');

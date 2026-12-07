@@ -10,6 +10,7 @@ import { MAX_PV_BATT, PERIOD_META, SEASONS, SeasonKey, Tariff } from '../lib/sim
 import { FeedIn, HourGrid, PRICE_MAX, Rate } from './TariffControls';
 import { NumberBox, StepperField } from './NumberField';
 import { UploadResult } from './BillUpload';
+import ThreePhase from './ThreePhase';
 
 const has = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (v: number) => (Number.isFinite(v) ? `$${v.toFixed(2)}` : '—');
@@ -512,6 +513,7 @@ export default function BillForm({ b, set, source, onUploadAgain, screen }: { b:
     <div className="space-y-4">
       {show('solar') && <SourceBanner source={source} onUploadAgain={onUploadAgain} />}
       {show('solar') && <SolarQuestion b={b} up={up} />}
+      {show('solar') && <ThreePhase value={b.threePhase ?? null} onChange={(v) => up({ threePhase: v })} />}
       {show('period') && <PeriodBlock b={b} up={up} upT={upT} />}
       {show('usage') && <UsageBlock b={b} up={up} upT={upT} />}
       {show('controlled') && <ControlledBlock b={b} up={up} />}

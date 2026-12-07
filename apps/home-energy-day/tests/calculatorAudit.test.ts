@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { billLines, feedInCredit } from '../src/lib/bill';
+import { billErrors, billLines, feedInCredit, START_BILL } from '../src/lib/bill';
 import type { Bill } from '../src/lib/bill';
 import { BATTERY_SIZES, GOAL_LABELS, GOAL_ORDER, INDEPENDENCE_TARGET, modeledSelfPoweredLabel, solarSuppliedSharePercent, type Home, type Prices } from '../src/lib/types';
 import { DEFAULT_HOURS, SEASONS, SUN_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
@@ -410,6 +410,36 @@ describe('the four recommendation categories', () => {
         // the bill lines add up to the modelled net bill
         const cost = Object.values(p.importByPeriod).reduce((sum, row) => sum + row.cost, 0) - p.exportCredit + p.supplyCost + p.controlledLoadCost;
         close(cost, p.dailyCost, 6);
+      }
+    }
+  });
+
+  test('the phase answer is required on a new bill and sets the export limit used to rebuild the usage profile', () => {
+    expect(billErrors(START_BILL)).toContain('Let us know whether your home has 3-phase power.');
+    // plans saved before the question existed have no answer and stay single-phase
+    expect(billErrors({ ...START_BILL, threePhase: undefined }).filter((e) => e.includes('3-phase'))).toEqual([]);
+    const big = bill({ days: 90, season: 'summer', existingPv: 15, hasSolar: true, exported: 4300, use: { flat: 0, peak: 200, shoulder: 250, offpeak: 300 } });
+    const single = calibrate({ ...big, threePhase: false });
+    const three = calibrate({ ...big, threePhase: true });
+    // 47.8 kWh a day of exports can't leave a single-phase home at 5 kW, but fits at 15 kW
+    expect(single.exportModel).toBeLessThan(single.exportTarget - 1);
+    expect(single.unmatched).toContain('exports');
+    close(three.exportModel, three.exportTarget, 6);
+    expect(three.unmatched).not.toContain('exports');
+  });
+
+  test('the bill table lines up with the cards: today and each system add up to the yearly bill and the saving', () => {
+    for (const h of households) {
+      const r = resultFor(h);
+      close(r.todayProfile.dailyCost * 365, r.baseline.cost, 1);
+      for (const p of r.picks) {
+        const e = r.evaluatedSystems.find((x) => x.option === p.o)!;
+        close(e.year1AnnualProfile.dailyCost * 365, p.o.cost, 1);
+        close((r.todayProfile.dailyCost - e.year1AnnualProfile.dailyCost) * 365, p.o.yearlySaving, 1);
+        for (const profile of [r.todayProfile, e.year1AnnualProfile]) {
+          const imports = Object.values(profile.importByPeriod).reduce((sum, row) => sum + row.cost, 0);
+          close(imports - profile.exportCredit + profile.supplyCost + profile.controlledLoadCost, profile.dailyCost, 6);
+        }
       }
     }
   });

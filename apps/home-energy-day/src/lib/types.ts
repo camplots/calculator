@@ -65,7 +65,7 @@ export const GOAL_LABELS: Record<GoalKey, string> = {
   independence: 'Most energy independent',
 };
 export type Recommendation = {
-  best: Option; baseline: Year; picks: Pick[]; goalPicks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option | null>;
+  best: Option; baseline: Year; /** Today's bill, line by line, on the same basis as each system's `year1AnnualProfile`. */ todayProfile: ProfileDayResult; picks: Pick[]; goalPicks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option | null>;
   /** Every eligible system with year-one/year-ten annual-average and exact visitor bill-season profile outputs. */
   evaluatedSystems: EvaluatedSystem[];
   /** Every eligible candidate evaluated on the visitor's exact calibrated season profile at 3-minute resolution. */
