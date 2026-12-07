@@ -265,16 +265,15 @@ describe('the four recommendation categories', () => {
         expect(r.best).toBe(r.goals!.overall);
       });
 
-      test('a system that wins two categories is shown once with both names, and no category is replaced by a lesser system', () => {
+      test('every category has its own card showing its own winner, even when the same system wins more than one', () => {
         const r = resultFor(h);
+        expect(r.picks.map((p) => p.key)).toEqual(GOAL_ORDER);
         for (const k of GOAL_ORDER) {
-          const cards = r.picks.filter((p) => p.keys.includes(k));
-          expect(cards).toHaveLength(1);
-          expect(cards[0].o).toBe(r.goals![k]);
-          expect(cards[0].label).toContain(GOAL_LABELS[k]);
+          const card = r.picks.find((p) => p.key === k)!;
+          expect(card.keys).toEqual([k]);
+          expect(card.o).toBe(r.goals![k]);
+          expect(card.label).toBe(GOAL_LABELS[k]);
         }
-        expect(new Set(r.picks.map((p) => key(p.o))).size).toBe(r.picks.length);
-        expect(r.picks.flatMap((p) => p.keys).sort()).toEqual([...GOAL_ORDER].sort());
       });
 
       test('tests exactly the systems the sizing rules allow', () => {

@@ -88,7 +88,7 @@ function pickHeading(p: Rec) {
   return p.label;
 }
 
-/** Badge colour by category (a system that wins more than one takes the first of overall, payback, ROI, independence). */
+/** Badge colour by category. */
 function pickBadgeTone(p: Rec) {
   if (p.keys.includes('overall')) return 'bg-[hsl(var(--heading-yellow))]';
   if (p.keys.includes('payback')) return 'bg-[hsl(var(--heading-orange))]';
@@ -104,7 +104,7 @@ function pickTone(p: Rec) {
 
 function Results({ r, existingPv, threePhase, onPick }: { r: Result; existingPv: number; threePhase: boolean; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  // One card per system. Each category is the best of every system tested, so a system that is best on two measures carries both names.
+  // One card per category.
   const picks = r.picks;
   return (
     <div className="w-full min-w-0 space-y-2.5">

@@ -308,16 +308,8 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   });
   const goals = Object.fromEntries(goalPicks.map((p) => [p.key, p.o])) as Record<GoalKey, Option>;
   const best = goals.overall;
-  // One card per system: when the same system leads more than one category it appears once, carrying each category's name.
-  const picks: Pick[] = [];
-  for (const p of goalPicks) {
-    const same = picks.find((x) => sameSystem(x.o, p.o));
-    if (same) {
-      same.keys.push(p.key);
-      same.label = `${same.label} · ${p.label}`;
-      same.blurb = `${same.blurb} ${p.blurb}`;
-    } else picks.push({ ...p, keys: [...p.keys] });
-  }
+  // One card per category, each showing that category's winner, even when the same system wins more than one.
+  const picks: Pick[] = goalPicks.map((p) => ({ ...p, keys: [...p.keys] }));
   return { best, baseline: bl.y1, todayProfile: bl.profile, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
 }
 

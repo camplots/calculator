@@ -53,7 +53,7 @@ export const modeledSelfPoweredLabel = (value: number) => value > 99 ? '>99%' : 
 export const INDEPENDENCE_TARGET = 99;
 
 export type PickKey = 'overall' | 'payback' | 'independence' | 'roi';
-/** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
+/** One category's winner. If the same system wins more than one category, each category still has its own pick. */
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
 export type GoalKey = PickKey;
 /** The four categories, in display order, with the names shown everywhere in the app. */

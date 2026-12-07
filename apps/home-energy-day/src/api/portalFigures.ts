@@ -108,7 +108,7 @@ export default createEndpoint({
     const bases: Base[] = [];
     const add = (s: Base) => {
       const dup = bases.find(x => Math.abs(x.newPv - s.newPv) < 1e-6 && Math.abs(x.batteryKwh - s.batteryKwh) < 1e-6);
-      if (dup) { if (s.pickedOn === 'chosen') dup.label = `${dup.label} · the one you chose`; return; }
+      if (dup) { if (s.pickedOn === 'chosen') dup.label = `${dup.label} · the one you chose`; else if (s.pickedOn === 'current') { dup.label = `${dup.label} · ${s.label}`; dup.key = `${dup.key}-${s.key}`; } return; }
       bases.push(s);
     };
     const newBatt = (cap: number) => Math.max(0, r2(cap));

@@ -128,14 +128,19 @@ export default createEndpoint({
     const mineO = ev(mine);
     const picks = optimise({ ...home, tariff }, prices, runTou, tp).picks;
     const seen: { newPv: number; cap: number }[] = [];
-    const systems = picks.flatMap(pk => {
-      if (seen.some(x => Math.abs(x.newPv - pk.o.newPv) < 1e-6 && Math.abs(x.cap - pk.o.cap) < 1e-6)) return [];
+    // a system that wins more than one category is listed once, under each category's name
+    const names = new Map<number, string[]>();
+    const found = picks.flatMap(pk => {
+      const again = seen.findIndex(x => Math.abs(x.newPv - pk.o.newPv) < 1e-6 && Math.abs(x.cap - pk.o.cap) < 1e-6);
+      if (again >= 0) { names.set(again, [...(names.get(again) ?? []), pk.label]); return []; }
+      names.set(seen.length, [pk.label]);
       seen.push({ newPv: pk.o.newPv, cap: pk.o.cap });
       const s = sys(pk.o.newPv, pk.o.cap);
       // the customer's own system reuses the exact same calculation as every other page (no separately rounded copy)
       const isMine = Math.abs(s.newPv - mine.newPv) < 0.05 && Math.abs(s.cap - mine.cap) < 0.05;
       return [{ label: pk.label, blurb: pk.blurb, o: isMine ? mineO : ev(s), chosen: isMine }];
     });
+    const systems = found.map((x, i) => ({ ...x, label: (names.get(i) ?? [x.label]).join(' · ') }));
 
     const portal: PortalPart = {
       name: customerName(input.firstName, input.lastName, input.name),

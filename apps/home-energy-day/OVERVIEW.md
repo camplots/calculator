@@ -17,7 +17,7 @@ Each category is the best of all of those on its own measure, and nothing else:
 - **Strongest ROI**: total 10-year savings against the cost today.
 - **Most energy independent**: the lowest-cost system that supplies 99% or more of household use from solar and battery (the lower of Year 1 and Year 10). A modelled 100% is never stated, because there is always some loss or grid draw; it shows as `>99%`. If no system reaches 99%, the one with the highest share is shown, and where several supply exactly the same share (the solar is the limit, so a bigger battery adds nothing) the cheapest of them.
 
-Savings are always measured against today's bill; electricity price rises apply to the savings only. There are no hidden tie-break rules, tolerance bands or step-up rules. A system that is best on more than one measure is shown once with each name. `tests/calculatorAudit.test.ts` re-checks every category against the full set of tested systems.
+Savings are always measured against today's bill; electricity price rises apply to the savings only. There are no hidden tie-break rules, tolerance bands or step-up rules. Each category has its own card, even when the same system wins more than one. `tests/calculatorAudit.test.ts` re-checks every category against the full set of tested systems.
 
 The day explorer lets visitors adjust a selected system and see its modeled energy flows. Compatible browser agents can also request a single-day simulation through a WebMCP tool while visiting the site. Reports and Portal views reuse the same household inputs and system assumptions. Results are estimates: actual generation and savings depend on weather, roof conditions, equipment, tariffs and household behavior.
 
