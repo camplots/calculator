@@ -21,4 +21,6 @@ Savings are always measured against today's bill; electricity price rises apply 
 
 The day explorer lets visitors adjust a selected system and see its modeled energy flows. Compatible browser agents can also request a single-day simulation through a WebMCP tool while visiting the site. Reports and Portal views reuse the same household inputs and system assumptions. Results are estimates: actual generation and savings depend on weather, roof conditions, equipment, tariffs and household behavior.
 
+The public site also includes campaign landing pages and a bill-first solar and battery sizing guide. The guide explains daily usage, tariff structures, feed-in credits and indicative battery sizing, with links into the calculator; its ranges are clearly presented as illustrative starting points rather than recommendations or guarantees.
+
 Pricing, recommendations, profile calibration, financial projections, plan comparisons, reports and CRM handover run on the server. The interactive day simulation runs in the browser so its controls respond immediately.

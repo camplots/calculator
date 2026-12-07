@@ -20,6 +20,7 @@ import type { Home, Option, Prices, Uplift } from './lib/types';
 import { leadPayload as fetchLeadPayload, calibrateBill, recommend, type RecommendOutputType } from 'zitejs/api';
 import { useWebMCP } from './lib/webmcp';
 import CampaignPage from './components/CampaignPages';
+import BillSizingArticle from './components/BillSizingArticle';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -285,5 +286,6 @@ export default function App() {
   if (path === '/solar-battery-calculator') return <CampaignPage campaignKey="core" />;
   if (path === '/add-a-battery') return <CampaignPage campaignKey="battery" />;
   if (path === '/solar-quote-comparison') return <CampaignPage campaignKey="quotes" />;
+  if (path === '/blog/how-to-size-solar-and-battery-from-electricity-bill') return <BillSizingArticle />;
   return <PlannerApp />;
 }
