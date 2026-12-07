@@ -284,6 +284,6 @@ export default function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/solar-battery-calculator') return <CampaignPage campaignKey="core" />;
   if (path === '/add-a-battery') return <CampaignPage campaignKey="battery" />;
-  if (path === '/brisbane-solar-battery') return <CampaignPage campaignKey="brisbane" />;
+  if (path === '/solar-quote-comparison') return <CampaignPage campaignKey="quotes" />;
   return <PlannerApp />;
 }

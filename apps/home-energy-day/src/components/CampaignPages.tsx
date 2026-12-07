@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowRight, BatteryCharging, Check, Clock3, FileText, LineChart, ShieldCheck, Sun, Zap } from 'lucide-react';
 
-type CampaignKey = 'core' | 'battery' | 'brisbane';
+type CampaignKey = 'core' | 'battery' | 'quotes';
 type Campaign = {
   path: string;
   nav: string;
@@ -53,23 +53,23 @@ const campaigns: Record<CampaignKey, Campaign> = {
     ],
     truth: 'Battery value depends on your actual rates, usage, solar exports, equipment and installation cost. The results are estimates to help you compare—not a quote or a guarantee.',
   },
-  brisbane: {
-    path: '/brisbane-solar-battery', nav: 'Brisbane guide', description: 'Explore solar and battery options for Brisbane using your bill details, seasonal solar assumptions and a transparent daily energy model.', eyebrow: 'Made for Brisbane bills',
-    title: 'Compare solar and battery options using your Brisbane home’s real energy picture.',
-    intro: 'Your tariff, solar exports and evening use matter. Start with your bill, then explore a Brisbane-focused daily energy model and a shortlist built around your inputs.',
-    audience: 'For South East Queensland households looking beyond broad postcode-average estimates.',
-    promise: 'Local context. Your numbers. A transparent estimate.',
+  quotes: {
+    path: '/solar-quote-comparison', nav: 'Before you get quotes', description: 'Compare solar and battery packages against your real household load before speaking with installers. Start with a high electricity bill and see a clear system shortlist.', eyebrow: 'Clarity before quotes',
+    title: 'Know what solar & battery setup to compare before you talk to a salesperson.',
+    intro: 'A high quarterly power bill shouldn’t force you into a rushed sales pitch. Test leading solar and battery packages against your household profile, then take a clearer baseline into quote conversations.',
+    audience: 'For households with large quarterly bills who want independent numbers before inviting installers in.',
+    promise: 'A fair baseline for comparing quotes.',
     features: [
-      { icon: FileText, title: 'Use the rates on your bill', copy: 'Bring in the import prices, supply charge and feed-in tariff that apply to your home.' },
-      { icon: Sun, title: 'Account for seasonal solar', copy: 'Compare options with Brisbane seasonal solar assumptions and your household profile.' },
-      { icon: ShieldCheck, title: 'Understand the estimate', copy: 'See what the model assumes and where real weather, roofs and habits can change results.' },
+      { icon: LineChart, title: 'Cut through analysis paralysis', copy: 'See a focused shortlist of system combinations ranked against the bill details you enter.' },
+      { icon: ShieldCheck, title: 'Check package sizing', copy: 'Compare quoted solar and battery sizes against your modelled household profile—not a blanket rule.' },
+      { icon: Check, title: 'Compare on equal footing', copy: 'Review candidate packages against the same daily simulation and tariff assumptions.' },
     ],
     steps: [
-      { title: 'Start with your bill', copy: 'Upload a recent electricity bill or enter the figures manually.' },
-      { title: 'Check the profile', copy: 'Review the household use and tariff details used in the comparison.' },
-      { title: 'Explore your shortlist', copy: 'Compare candidate solar and battery combinations, then inspect a modelled day.' },
+      { title: 'Upload your bill', copy: 'Use a recent bill to start a comparison based on your household’s rates and usage.' },
+      { title: 'Review your profile', copy: 'Check the figures and the modelled energy profile before comparing packages.' },
+      { title: 'Take a baseline to quotes', copy: 'Explore best-fit systems and use the estimates to ask installers clearer questions.' },
     ],
-    truth: 'The day view is a model, not measured smart-meter data. Generation and savings vary with weather, roof conditions, equipment, tariffs and household behaviour.',
+    truth: 'System results and savings are estimates—not a quote or guarantee. The household example on this page is illustrative draft material, not verified customer data; validate its assumptions before publishing it as a real case study.',
   },
 };
 
@@ -146,7 +146,7 @@ export default function CampaignPage({ campaignKey }: { campaignKey: CampaignKey
               <h1 className="mt-5 font-display text-4xl uppercase leading-[0.98] tracking-wide text-white sm:text-5xl lg:text-6xl">{page.title}</h1>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/85 sm:text-xl">{page.intro}</p>
               <p className="mt-4 flex items-center gap-2 text-sm font-bold text-[#6fe0b0]"><Check className="h-4 w-4 shrink-0" />{page.audience}</p>
-              <div className="mt-7 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center"><PrimaryAction label={campaignKey === 'battery' ? 'Check my battery payback' : 'Upload your bill for a free report'} /><a href={manualUrl} className="text-center font-bold text-white underline decoration-[#ffc93c] decoration-2 underline-offset-4 hover:text-[#ffc93c] sm:text-left">No bill handy? Enter figures manually</a></div>
+              <div className="mt-7 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center"><PrimaryAction label={campaignKey === 'battery' ? 'Check my battery payback' : campaignKey === 'quotes' ? 'See my best-fit systems' : 'Upload your bill for a free report'} /><a href={manualUrl} className="text-center font-bold text-white underline decoration-[#ffc93c] decoration-2 underline-offset-4 hover:text-[#ffc93c] sm:text-left">No bill handy? Enter figures manually</a></div>
               <p className="mt-4 text-xs text-white/60">No installer call required to explore your estimate.</p>
             </div>
             <DayIllustration title={page.promise} />
@@ -158,9 +158,9 @@ export default function CampaignPage({ campaignKey }: { campaignKey: CampaignKey
         </section>
         {campaignKey === 'core' && <ComparisonSection />}
         {campaignKey === 'battery' && <BatterySection />}
-        {campaignKey === 'brisbane' && <BrisbaneSection />}
+        {campaignKey === 'quotes' && <QuoteSection />}
         <section className="bg-[#fff7d1] py-12 sm:py-16"><div className="mx-auto max-w-6xl px-4"><div className="mb-7 max-w-2xl"><span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#16805b]">Simple, bill-first steps</span><h2 className="mt-2 font-display text-3xl uppercase sm:text-4xl">How it works</h2></div><HowItWorks steps={page.steps} /></div></section>
-        <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16"><div className="grid items-center gap-7 rounded-[2rem] border-[3px] border-[#13204b] bg-[#6fe0b0] p-6 shadow-[8px_8px_0_#13204b] sm:p-10 md:grid-cols-[1fr_auto]"><div><span className="font-mono text-xs font-bold uppercase tracking-[0.18em]">{page.eyebrow}</span><h2 className="mt-2 max-w-3xl font-display text-3xl uppercase sm:text-4xl">Ready to see what your bill says?</h2><p className="mt-3 max-w-2xl leading-relaxed">Start with your own rates and usage. Upload a recent bill or enter the figures manually.</p></div><PrimaryAction label="Build my personalised report" /></div><div className="mt-6"><MethodNote copy={page.truth} /></div></section>
+        <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16"><div className="grid items-center gap-7 rounded-[2rem] border-[3px] border-[#13204b] bg-[#6fe0b0] p-6 shadow-[8px_8px_0_#13204b] sm:p-10 md:grid-cols-[1fr_auto]"><div><span className="font-mono text-xs font-bold uppercase tracking-[0.18em]">{page.eyebrow}</span><h2 className="mt-2 max-w-3xl font-display text-3xl uppercase sm:text-4xl">{campaignKey === 'quotes' ? 'Turn your next power bill into a clear action plan.' : 'Ready to see what your bill says?'}</h2><p className="mt-3 max-w-2xl leading-relaxed">Start with your own rates and usage. Upload a recent bill or enter the figures manually.</p></div><PrimaryAction label={campaignKey === 'battery' ? 'Simulate my battery savings now' : campaignKey === 'quotes' ? 'Upload bill & compare packages' : 'Build my personalised report'} /></div><div className="mt-6"><MethodNote copy={page.truth} /></div></section>
       </main>
       <footer className="border-t-[3px] border-[#13204b] bg-[#13204b] px-4 py-7 text-center text-sm text-white/75"><p>© 2026 Watts Better · Start with your bill, compare with clarity.</p><nav aria-label="Footer" className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">{Object.entries(campaigns).map(([key, item]) => <a key={key} href={item.path} className="underline underline-offset-4 hover:text-[#ffc93c]">{item.nav}</a>)}<a href={plannerUrl} className="underline underline-offset-4 hover:text-[#ffc93c]">Open the planner</a></nav></footer>
     </div>
@@ -175,6 +175,6 @@ function BatterySection() {
   return <section className="border-y-[3px] border-[#13204b]/15 bg-white/60 py-12 sm:py-16"><div className="mx-auto grid max-w-6xl gap-8 px-4 lg:grid-cols-[0.8fr_1.2fr]"><div><span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#16805b]">The battery question</span><h2 className="mt-2 font-display text-3xl uppercase sm:text-4xl">What does a battery add to the solar you already have?</h2><p className="mt-4 leading-relaxed text-[#13204b]/75">A battery that is too large may sit under-used; one that is too small may leave evening demand on the grid. Compare candidate sizes against the profile and tariff details you enter.</p></div><div className="grid gap-3 sm:grid-cols-2">{[['Evening peak coverage', 'Explore how much evening grid use may be replaced.'], ['Marginal payback', 'Focus on estimated battery value beyond your existing solar.'], ['Battery matches', 'Compare modelled options rather than a one-size-fits-all guess.'], ['Bill-based rates', 'Use your import and feed-in figures as the comparison inputs.']].map(([title, copy]) => <div key={title} className="rounded-2xl border-[3px] border-[#13204b] bg-white p-5"><BatteryCharging className="h-6 w-6 text-[#16805b]" /><h3 className="mt-3 font-display text-xl uppercase">{title}</h3><p className="mt-1 text-sm leading-relaxed text-[#13204b]/75">{copy}</p></div>)}</div></div></section>;
 }
 
-function BrisbaneSection() {
-  return <section className="border-y-[3px] border-[#13204b]/15 bg-white/60 py-12 sm:py-16"><div className="mx-auto max-w-6xl px-4"><div className="grid gap-8 md:grid-cols-[0.9fr_1.1fr] md:items-start"><div><span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#16805b]">Show your workings</span><h2 className="mt-2 font-display text-3xl uppercase sm:text-4xl">A clear method beats a black-box promise</h2><p className="mt-4 leading-relaxed text-[#13204b]/75">The comparison is built from the bill figures and household profile you provide, with seasonal solar assumptions for Brisbane. Inspect a modelled day and compare options before you make a buying decision.</p></div><div className="rounded-2xl border-[3px] border-[#13204b] bg-[#dff2ff] p-5 sm:p-6"><h3 className="font-display text-2xl uppercase">What the estimate can—and can’t—tell you</h3><ul className="mt-4 grid gap-3">{['Your bill rates and usage shape the comparison inputs.', 'The daily profile is modelled from the information you enter; it is not measured interval data.', 'Actual generation and savings can differ with weather, roof conditions, equipment, tariffs and household behaviour.'].map((line) => <li key={line} className="flex gap-2 text-sm leading-relaxed"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#16805b]" />{line}</li>)}</ul><a href={plannerUrl} className="mt-5 inline-flex items-center gap-2 font-extrabold underline decoration-[#ff7a2f] decoration-2 underline-offset-4">Explore your bill-based estimate <ArrowRight className="h-4 w-4" /></a></div></div></div></section>;
+function QuoteSection() {
+  return <section className="border-y-[3px] border-[#13204b]/15 bg-white/60 py-12 sm:py-16"><div className="mx-auto max-w-6xl px-4"><div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr]"><div><span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#16805b]">Clarity before quotes</span><h2 className="mt-2 font-display text-3xl uppercase sm:text-4xl">Why start with your own baseline?</h2><p className="mt-4 leading-relaxed text-[#13204b]/75">When every installer proposes a different brand, size and payback story, it is hard to compare offers fairly. Use one bill-based profile to understand the trade-offs before you request quotes.</p><ul className="mt-5 grid gap-4">{[['Reduce analysis paralysis', 'Compare a focused shortlist instead of sorting through a long list of hardware specifications.'], ['Question the sizing', 'Check a proposed package against your usage profile; a larger system is not automatically the right fit.'], ['Compare like with like', 'Use the same household simulation and tariff assumptions when reviewing candidate systems.']].map(([title, copy]) => <li key={title} className="flex gap-3 rounded-xl border-2 border-[#13204b]/15 bg-white p-4"><Check className="mt-0.5 h-5 w-5 shrink-0 text-[#16805b]" /><div><h3 className="font-extrabold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-[#13204b]/75">{copy}</p></div></li>)}</ul></div><article className="rounded-[2rem] border-[3px] border-[#13204b] bg-[#fff7d1] p-5 shadow-[7px_7px_0_#ffc93c] sm:p-7"><span className="inline-flex rounded-full border-2 border-[#13204b] bg-white px-3 py-1 font-mono text-[0.65rem] font-bold uppercase tracking-wider">Illustrative draft scenario</span><h3 className="mt-4 font-display text-2xl uppercase sm:text-3xl">A sample bill-to-package comparison</h3><p className="mt-2 text-sm leading-relaxed text-[#13204b]/75">A four-person household on a time-of-use tariff, with a sample quarterly bill of $780.</p><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border-2 border-[#13204b] bg-white p-4"><span className="font-mono text-xs font-bold uppercase tracking-wider text-[#13204b]/60">Draft match</span><p className="mt-2 font-display text-2xl uppercase">10.5 kW solar<br />+ 10 kWh battery</p></div><div className="rounded-xl border-2 border-[#13204b] bg-white p-4"><span className="font-mono text-xs font-bold uppercase tracking-wider text-[#13204b]/60">Draft model result</span><p className="mt-2 font-display text-2xl uppercase">84% lower evening grid draw</p><p className="mt-1 text-sm text-[#13204b]/75">5.4-year estimated payback</p></div></div><p className="mt-4 rounded-xl border border-[#13204b]/20 bg-white/80 p-3 text-xs leading-relaxed text-[#13204b]/75">These example figures are from the supplied draft and have not been verified against a real household or current installation pricing. They are not a customer testimonial, live calculator result or guaranteed outcome; validate before presenting as a case study.</p></article></div></div></section>;
 }
