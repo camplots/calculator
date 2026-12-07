@@ -44,8 +44,8 @@ const day = (n: number, flows: (hour: number) => Partial<Step> = () => ({})): St
   Array.from({ length: n }, (_, i) => {
     const hour = (i * 24) / n;
     return {
-      hour, pv: 0, solarMade: 0, solarPotential: 0, load: 0, sunHome: 0, battSun: 0, battOld: 0, battGrid: 0, gridHome: 0,
-      exportKw: 0, curtailed: 0, chargeSun: 0, chargeGrid: 0, clipped: 0, socOld: 0, socSun: 0, socGrid: 0, price: 0, efficiencyLoss: 0,
+      hour, pv: 0, solarMade: 0, solarPotential: 0, load: 0, sunHome: 0, battSun: 0, battOld: 0, battOldSun: 0, battGrid: 0, gridHome: 0,
+      exportKw: 0, curtailed: 0, chargeSun: 0, chargeGrid: 0, clipped: 0, socOld: 0, socSun: 0, socGrid: 0, socOldSun: 0, price: 0, efficiencyLoss: 0,
       ...flows(hour),
     };
   });
@@ -331,8 +331,10 @@ describe('the optimiser evaluates every eligible system on the exact profile at 
       expect(candidate.year10AnnualProfile.stepCount).toBe(480);
       expect(candidate.year1AnnualProfile.seasonLabel).toBe('Annual average');
       const arrayKw = home.existingPv + candidate.option.newPv;
-      expect(candidate.year1AnnualProfile.solarPotentialKwh).toBeCloseTo(arrayKw * 4.2, DOLLARS);
-      expect(candidate.year10AnnualProfile.solarPotentialKwh).toBeCloseTo(arrayKw * Math.pow(0.995, 9) * 4.2, DOLLARS);
+      // the four seasons average 4.2 kWh/kW/day, scaled by this home's own sunshine against the season its bill came from (3.1 in winter)
+      const yearSun = (SEASONS.reduce((sum, x) => sum + x.sun, 0) / SEASONS.length) * (home.sunHours! / SEASONS.find((x) => x.key === home.season)!.sun);
+      expect(candidate.year1AnnualProfile.solarPotentialKwh).toBeCloseTo(arrayKw * yearSun, DOLLARS);
+      expect(candidate.year10AnnualProfile.solarPotentialKwh).toBeCloseTo(arrayKw * Math.pow(0.995, 9) * yearSun, DOLLARS);
       expect(candidate.year1AnnualProfile.loadKwh).toBeCloseTo(
         candidate.year1AnnualProfile.solarDirectKwh + candidate.year1AnnualProfile.batterySolarToHomeKwh
         + candidate.year1AnnualProfile.batteryCarryToHomeKwh + candidate.year1AnnualProfile.batteryGridToHomeKwh

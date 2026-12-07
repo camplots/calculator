@@ -6,14 +6,9 @@ import { Button } from '@project/components/ui/button';
 import { cn } from '@project/components/lib/utils';
 import type { Settings, Step } from '../lib/sim';
 import { fmtTime } from '../lib/sim';
-import type { GoalKey, Home } from '../lib/types';
+import { GOAL_LABELS, GOAL_ORDER, type GoalKey, type Home } from '../lib/types';
 
-const GOALS: { key: GoalKey; label: string }[] = [
-  { key: 'independence', label: 'Most solar-supplied use' },
-  { key: 'payback', label: 'Fastest break even' },
-  { key: 'roi', label: 'Best return over 10 years' },
-  { key: 'overall', label: 'Best overall' },
-];
+const GOALS: { key: GoalKey; label: string }[] = GOAL_ORDER.map((key) => ({ key, label: GOAL_LABELS[key] }));
 
 /** Did the day's solar fill the battery? */
 export function ChargeIndicator({ steps, cap }: { steps: Step[]; cap: number }) {
@@ -51,7 +46,7 @@ export default function OptimisePanel({ home, s, set }: { home: Home; s: Setting
       const o = result.goals?.[goal];
       if (!o) throw new Error('No result');
       set({ newPv: o.newPv, cap: o.cap, inverter: o.inverter, exportLimit: o.exportLimit, threePhase: o.threePhase, gridCharge: false });
-      toast.success(`Optimised for ${GOALS.find((g) => g.key === goal)!.label.toLowerCase()} — adjust the sliders if you like`);
+      toast.success(`Optimised for: ${GOAL_LABELS[goal]}. Adjust the sliders if you like.`);
     } catch {
       toast.error('Couldn’t optimise right now. Please try again.');
     } finally { setBusy(false); }

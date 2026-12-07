@@ -23,7 +23,7 @@ export default function DetailCard({ part, s, t, cap }: { part: Part; s: Step; t
     home: {
       title: 'Your home',
       lines: [`Using ${kw(s.load)} right now — ${kwh(t.load)} so far today.`,
-        `Where it came from: ${pct(t.sunHome)} sun direct, ${pct(t.battSun)} sun via battery, ${pct(t.battOld + t.battGrid)} other battery, ${pct(t.gridHome)} grid.`],
+        `Where it came from: ${pct(t.sunHome)} sun direct, ${pct(t.battSun + t.battOldSun)} sun via battery, ${pct(t.battOld - t.battOldSun + t.battGrid)} grid via battery, ${pct(t.gridHome)} grid.`],
     },
     solar: {
       title: 'Solar panels',

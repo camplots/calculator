@@ -1,5 +1,5 @@
-import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, simulate, runDay, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
-import { Prices, Home, Year, Config, Option, PickKey, Pick, SystemProfile, CandidateProfileEvaluation, EvaluatedSystem, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH, solarSuppliedSharePercent } from '../lib/types';
+import { BATT_EFF, maxPv, SUN_HOURS, SEASONS, Settings, Step, Tariff, Period, simulate, runDay, settledStart, totalsUpTo, DT, netCost, chargeRate, windowLabel, hourLabel, windowOf, withTimer } from './sim';
+import { Prices, Home, Year, Config, Option, PickKey, Pick, GoalKey, GOAL_ORDER, GOAL_LABELS, SystemProfile, CandidateProfileEvaluation, EvaluatedSystem, ProfileDayResult, MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH, INDEPENDENCE_TARGET, solarSuppliedSharePercent } from '../lib/types';
 export type { Prices, Home, Year, Config, Option, PickKey, Pick };
 export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw, WARRANTY_HEALTH };
 
@@ -37,7 +37,7 @@ export function batteryHealth(cyclesYr: number, years: number) {
 /** Each season is one average day (the season's average solar, spread across the day by that season's shape).
  *  The day is run until the battery's overnight level settles, so it starts where the previous day ended. */
 /** `seasonal` false is an optional average-day mode for explicit callers; production recommendations use all four seasons. */
-export function annual(s: Settings, seasonal = true): Year {
+export function annual(s: Settings, seasonal = true, onDay?: (steps: Step[], day: Settings) => void): Year {
   const modelTariff = s.tariff;
   const modelSettings = s;
   const y: Year = { cost: 0, selfPct: 0, gridChargeKwh: 0, gridChargeCost: 0, peakKwh: 0, fillSeasons: 0, winterSelfPct: 0, battKwh: 0 };
@@ -49,16 +49,9 @@ export function annual(s: Settings, seasonal = true): Year {
   const w = 1 / days.length;
   for (const season of days) {
     const day = { ...modelSettings, sunHours: season.sun, season: season.key };
-    let start = s.cap * 0.3;
-    let steps: Step[] = [];
     // Settle the overnight battery level for this season so results don't depend on an arbitrary starting charge.
-    for (let pass = 0; pass < 20; pass++) {
-      steps = runDay(day, start);
-      const last = steps[steps.length - 1];
-      const next = last.socOld + last.socSun + last.socGrid;
-      if (Math.abs(next - start) < 0.01) break;
-      start = next;
-    }
+    const steps: Step[] = runDay(day, settledStart((c) => runDay(day, c), s.cap));
+    onDay?.(steps, day); // lets the breakdown reuse these exact days instead of running them again
     const t = totalsUpTo(steps, steps.length - 1, modelTariff);
     const self = solarSuppliedSharePercent(t) / 100;
     y.cost += netCost(t) * 365 * w;
@@ -133,10 +126,10 @@ function paybackFrom(years: number[], upfront: number) {
 }
 
 /** Ten-year projection: usage growth, price rises, panel wear and cycle-dependent battery fade. */
-export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number, seasonal = true): Option {
+export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number, seasonal = true, onDay10?: (steps: Step[], day: Settings) => void): Option {
   const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
   const health10 = s.cap > 0 ? batteryHealth(cyclesYr, 10) : 1;
-  const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)), seasonal);
+  const r10 = annual(year10(h, prices, s, batteryHealth(cyclesYr, 9)), seasonal, onDay10);
   const s1 = base.y1.cost - r1.cost;
   // Year-10 system savings stay anchored to the bill today; the future no-upgrade bill is not a system-comparison baseline.
   // Escalation is applied below to the savings cash flow, not to a projected year-10 bill.
@@ -153,8 +146,11 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
 
 /** A three-minute simulation of one candidate, with explicit solar basis and source-resolved household flows. */
 function profileDayResult(s: Settings): ProfileDayResult {
+  return profileOf(simulate({ ...s, coarse: false, tariff: s.tariff }), s);
+}
+/** The figures behind one simulated day. */
+function profileOf(steps: Step[], s: Settings): ProfileDayResult {
   const tariff = s.tariff;
-  const steps = simulate({ ...s, coarse: false, tariff });
   const t = totalsUpTo(steps, steps.length - 1, tariff);
   const arrayKw = s.existingPv + s.newPv;
   const seasonLabel = s.season ? SEASONS.find((season) => season.key === s.season)?.label ?? s.season : 'Annual average';
@@ -162,7 +158,7 @@ function profileDayResult(s: Settings): ProfileDayResult {
     stepCount: steps.length, loadKwh: t.load, pvKwh: t.pv,
     solarPotentialKwh: t.pv + t.curtailed + t.clipped,
     solarDirectKwh: t.sunHome, solarToBatteryKwh: t.chargeSun,
-    batterySolarToHomeKwh: t.battSun, batteryCarryToHomeKwh: t.battOld,
+    batterySolarToHomeKwh: t.battSun, batteryCarryToHomeKwh: t.battOld, batteryCarrySolarKwh: t.battOldSun,
     batteryGridToHomeKwh: t.battGrid, gridHomeKwh: t.gridHome,
     batteryGridKwh: t.chargeGrid, exportKwh: t.exportE, clippedKwh: t.clipped, curtailedKwh: t.curtailed,
     arrayKw, sunHoursPerKwDay: s.sunHours ?? SUN_HOURS, seasonLabel,
@@ -175,6 +171,31 @@ function profileDayResult(s: Settings): ProfileDayResult {
     mainMeterImports: { kwh: t.gridHome + t.chargeGrid, cost: t.importCost },
     exportCredit: t.exportCredit, supplyCost: t.supplyCost, controlledLoadCost: t.clCost,
     selfPct: solarSuppliedSharePercent(t),
+  };
+}
+
+/**
+ * The annual-average breakdown: the four seasonal days averaged. These are the very days `annual()` ran for the card's headline
+ * numbers, so the figures reconcile with them. (One day at the 4.2 kWh/kW/day average would give a different answer,
+ * because batteries fill and solar spills non-linearly.)
+ */
+function averageDays(days: ProfileDayResult[]): ProfileDayResult {
+  const n = days.length;
+  const mean = (pick: (r: ProfileDayResult) => number) => days.reduce((sum, r) => sum + pick(r), 0) / n;
+  const period = (p: Period) => ({ kwh: mean((r) => r.importByPeriod[p].kwh), cost: mean((r) => r.importByPeriod[p].cost) });
+  const first = days[0];
+  return {
+    stepCount: first.stepCount, loadKwh: mean((r) => r.loadKwh), pvKwh: mean((r) => r.pvKwh),
+    solarPotentialKwh: mean((r) => r.solarPotentialKwh), solarDirectKwh: mean((r) => r.solarDirectKwh), solarToBatteryKwh: mean((r) => r.solarToBatteryKwh),
+    batterySolarToHomeKwh: mean((r) => r.batterySolarToHomeKwh), batteryCarryToHomeKwh: mean((r) => r.batteryCarryToHomeKwh), batteryCarrySolarKwh: mean((r) => r.batteryCarrySolarKwh),
+    batteryGridToHomeKwh: mean((r) => r.batteryGridToHomeKwh), gridHomeKwh: mean((r) => r.gridHomeKwh),
+    batteryGridKwh: mean((r) => r.batteryGridKwh), exportKwh: mean((r) => r.exportKwh), clippedKwh: mean((r) => r.clippedKwh), curtailedKwh: mean((r) => r.curtailedKwh),
+    arrayKw: first.arrayKw, sunHoursPerKwDay: mean((r) => r.sunHoursPerKwDay), seasonLabel: 'Annual average',
+    dailyCost: mean((r) => r.dailyCost), tariffMode: first.tariffMode,
+    importByPeriod: { peak: period('peak'), shoulder: period('shoulder'), offpeak: period('offpeak') },
+    mainMeterImports: { kwh: mean((r) => r.mainMeterImports.kwh), cost: mean((r) => r.mainMeterImports.cost) },
+    exportCredit: mean((r) => r.exportCredit), supplyCost: mean((r) => r.supplyCost), controlledLoadCost: mean((r) => r.controlledLoadCost),
+    selfPct: mean((r) => r.selfPct),
   };
 }
 
@@ -196,16 +217,43 @@ export function timerValue(h: Home, prices: Prices, c: Config, tariff: Tariff) {
 }
 
 const sameSystem = (a: Option, b: Option) => Math.abs(a.newPv - b.newPv) < 1e-6 && Math.abs(a.cap - b.cap) < 1e-6 && a.inverter === b.inverter && a.gridCharge === b.gridCharge;
-// Every objective has explicit secondary preferences, so equal primary scores never fall through to candidate-generation order.
-// After the goal metric: prefer stronger net return, then lower upfront cost, then smaller equipment and simpler operation.
-const byPreference = (a: Option, b: Option) =>
+// Each category ranks every tested system on its own measure, compared exactly. There are no tolerance bands and no tie-break rules:
+// the scores are continuous, so two different systems should never score the same. `bySize` is only there so a sort is deterministic
+// if two scores ever were identical. For overall, break even and ROI the tests check that no winner relies on it.
+const bySize = (a: Option, b: Option) =>
   a.upfront - b.upfront || a.cap - b.cap || a.newPv - b.newPv
   || Number(a.gridCharge) - Number(b.gridCharge) || a.inverter - b.inverter;
-const byRoi = (a: Option, b: Option) => b.roi - a.roi || b.tenYear - a.tenYear || byPreference(a, b);
-const byPayback = (a: Option, b: Option) => a.payback - b.payback || b.tenYear - a.tenYear || byPreference(a, b);
-const byIndependence = (a: Option, b: Option) => b.selfPct - a.selfPct || b.tenYear - a.tenYear || byPreference(a, b);
-const byOverall = (a: Option, b: Option) => b.tenYear - a.tenYear || b.roi - a.roi || byPreference(a, b);
+/** Best overall: the highest 10-year gain, being bill savings over 10 years less the cost today. */
+const byOverall = (a: Option, b: Option) => b.tenYear - a.tenYear || bySize(a, b);
+/** Fastest break even: the shortest time to earn back the cost today. */
+const byPayback = (a: Option, b: Option) => a.payback - b.payback || bySize(a, b);
+/** Strongest ROI: 10-year savings against the cost today. */
+const byRoi = (a: Option, b: Option) => b.roi - a.roi || bySize(a, b);
+/**
+ * Most energy independent: the cheapest system that gets close to 100% (INDEPENDENCE_TARGET or more).
+ * If no system gets that far, the one that supplies the most. Where the solar is the limit, a bigger battery adds nothing and several
+ * systems supply exactly the same share: the cheapest of those is the one that does the job for the least money.
+ */
+const byIndependence = (a: Option, b: Option) => {
+  const aReaches = a.selfPct >= INDEPENDENCE_TARGET, bReaches = b.selfPct >= INDEPENDENCE_TARGET;
+  if (aReaches !== bReaches) return aReaches ? -1 : 1;
+  if (aReaches) return a.upfront - b.upfront || bySize(a, b);
+  return b.selfPct - a.selfPct || bySize(a, b);
+};
+/** How each category ranks two systems: a negative number means `a` is the better one. */
+export const GOAL_COMPARE: Record<GoalKey, (a: Option, b: Option) => number> = {
+  overall: byOverall, payback: byPayback, roi: byRoi, independence: byIndependence,
+};
 const winner = (pool: Option[], better: (a: Option, b: Option) => number) => [...pool].sort(better)[0];
+/** Plain-language reason shown under each category's system. */
+const goalBlurb = (key: GoalKey, o: Option) => {
+  if (key === 'overall') return o.tenYear > 0 ? 'The biggest gain over 10 years: bill savings minus what the system costs today.' : 'Loses the least over 10 years. Bill savings don’t fully cover the system cost in that time.';
+  if (key === 'payback') return o.payback < 10 ? 'Earns back what you spend today sooner than any other system tested.' : 'Closest to earning its cost back of all the systems tested, but it takes more than 10 years.';
+  if (key === 'roi') return o.tenYear > 0 ? 'The most back over 10 years for every dollar spent today.' : 'Loses the least for every dollar spent today. It doesn’t earn its cost back within 10 years.';
+  return o.selfPct >= INDEPENDENCE_TARGET
+    ? 'The lowest-cost system that supplies close to all of your household use from solar and battery.'
+    : 'No system tested gets close to 100%. This one supplies the most of your household use from solar and battery.';
+};
 
 export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhase = false) {
   // the 5 kW export limit applies to single-phase homes; 3-phase homes can export more
@@ -213,7 +261,6 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   // Evaluate every candidate against the same four-season baseline used across its full 10-year projection.
   const bl = baselines(h, h.tariff, threePhase, true);
   const night = nightUse(h);
-  const exporting = h.existingPv > 0 && simulate({ ...base, cap: 0 }).reduce((a, st) => a + st.exportKw * DT, 0) > 0.5;
   // every battery size is tried, with no required margin over the home's evening and night use: a bigger battery is only picked
   // where it earns its place, through bigger savings or more energy independence
   const caps = [0, ...BATTERY_SIZES];
@@ -230,73 +277,43 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
     const inverter = inverterFor(cap, threePhase);
     for (const newPv of cap > 0 ? pvWithBatt : pvNoBatt) {
       if (newPv === 0 && cap === 0) continue;
-      // already exporting: extra panels alone would mostly export at the low feed-in rate — only offer them with a battery
-      if (exporting && newPv > 0 && cap === 0) continue;
+      // Every valid combination is tested, including extra panels alone on a home that already exports. Leaving those out hid the
+      // best option for some homes: a small solar-only add-on can beat every battery system on payback, ROI and 10-year result.
       const s: Settings = { ...base, newPv, cap, inverter, gridCharge };
-      const r1 = annual(s, true);
-      const option = project(h, prices, bl, s, r1, costOf(h, prices, s), true);
+      // the four seasonal days behind the headline figures are kept, so the breakdown is built from the same runs
+      const days1: ProfileDayResult[] = [], days10: ProfileDayResult[] = [];
+      const r1 = annual(s, true, (steps, day) => days1.push(profileOf(steps, day)));
+      const option = project(h, prices, bl, s, r1, costOf(h, prices, s), true, (steps, day) => days10.push(profileOf(steps, day)));
       all.push(option);
       const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
       const profileBase: Settings = { ...s, sunHours: h.sunHours ?? SUN_HOURS, season: h.season };
-      const annualProfileBase: Settings = { ...s, sunHours: SUN_HOURS, season: undefined };
       const year1Profile = profileDayResult(profileBase);
       const year10Profile = profileDayResult(year10(h, prices, profileBase, batteryHealth(cyclesYr, 9)));
-      const year1AnnualProfile = profileDayResult(annualProfileBase);
-      const year10AnnualProfile = profileDayResult(year10(h, prices, annualProfileBase, batteryHealth(cyclesYr, 9)));
+      const year1AnnualProfile = averageDays(days1);
+      const year10AnnualProfile = averageDays(days10);
       profileEvaluations.push({ newPv, cap, inverter, year1: year1Profile, year10: year10Profile });
       evaluatedSystems.push({ option, year1Profile, year10Profile, year1AnnualProfile, year10AnnualProfile });
     }
   }
   if (!all.length) throw new Error('No eligible upgrade combinations were found for these inputs.');
-  /** Each goal gets its top-ranked upgrade not already assigned to an earlier goal. */
   const roiTop3 = [...all].sort(byRoi).slice(0, 3);
-  const goalDefinitions: {
-    key: Exclude<PickKey, 'alternative'>;
-    compare: (a: Option, b: Option) => number;
-    describe: (o: Option) => { label: string; blurb: string };
-  }[] = [
-    { key: 'overall', compare: byOverall, describe: (o) => ({
-      label: 'Best overall',
-      blurb: o.tenYear <= 0 ? 'The tested upgrade with the lowest projected household spend over 10 years. Its modeled savings do not fully offset its upfront cost within that period.' : 'The tested upgrade with the lowest projected household spend over 10 years, including electricity bills and upfront cost.',
-    }) },
-    { key: 'payback', compare: byPayback, describe: (o) => ({
-      label: 'Fastest break even',
-      blurb: o.payback >= 10 ? 'No distinct remaining upgrade recovers its upfront cost within 10 years; this is the one with the shortest modeled payback among those remaining.' : 'The tested upgrade with the shortest time to recover its upfront cost among the systems not already assigned to another goal.',
-    }) },
-    { key: 'independence', compare: byIndependence, describe: () => ({
-      label: 'Most solar-supplied use',
-      blurb: 'The remaining tested upgrade with the highest lower-of-Year-1-and-Year-10 annual-average solar-supplied share; unknown battery carry-in is not credited.',
-    }) },
-    { key: 'roi', compare: byRoi, describe: (o) => ({
-      label: 'Best return on investment',
-      blurb: o.tenYear <= 0 ? 'The strongest-return distinct upgrade remaining after the earlier goal picks, although its projected 10-year savings do not recover its upfront cost.' : 'The highest net 10-year return among the upgrades not already assigned to another goal.',
-    }) },
-  ];
-  const raw: { key: Exclude<PickKey, 'alternative'>; label: string; blurb: string; o: Option }[] = [];
-  for (const goal of goalDefinitions) {
-    const available = all.filter((option) => !raw.some((pick) => sameSystem(pick.o, option)));
-    if (available.length === 0) break;
-    const o = winner(available, goal.compare);
-    raw.push({ key: goal.key, ...goal.describe(o), o });
-  }
-  const goalPicks: Pick[] = raw.map((p) => ({ ...p, keys: [p.key] }));
-  const picks: Pick[] = [...goalPicks];
-  const goals: Record<'overall' | 'payback' | 'independence' | 'roi', Option | null> = {
-    overall: null, payback: null, independence: null, roi: null,
-  };
-  for (const pick of goalPicks) goals[pick.key] = pick.o;
-  const best = goals.overall!;
-  // If fewer than three distinct goals can be assigned, include other distinct high-return alternatives to complete the shortlist.
-  let alternative = 0;
-  while (picks.length < Math.min(3, all.length)) {
-    const next = [...all].sort(byRoi).find((o) => !picks.some((p) => sameSystem(p.o, o)));
-    if (!next) break;
-    alternative++;
-    picks.push({
-      key: 'alternative', keys: ['alternative'],
-      label: alternative === 1 ? 'High-return alternative' : `High-return alternative ${alternative}`,
-      blurb: 'A different system with one of the strongest 10-year returns among the options tested.', o: next,
-    });
+  // Every category is worked out on its own, from every system tested. A system is never held back because another category
+  // already took it, and "keep the current system" is never a candidate: each category always gets a real upgrade.
+  const goalPicks: Pick[] = GOAL_ORDER.map((key) => {
+    const o = winner(all, GOAL_COMPARE[key]);
+    return { key, keys: [key], label: GOAL_LABELS[key], blurb: goalBlurb(key, o), o };
+  });
+  const goals = Object.fromEntries(goalPicks.map((p) => [p.key, p.o])) as Record<GoalKey, Option>;
+  const best = goals.overall;
+  // One card per system: when the same system leads more than one category it appears once, carrying each category's name.
+  const picks: Pick[] = [];
+  for (const p of goalPicks) {
+    const same = picks.find((x) => sameSystem(x.o, p.o));
+    if (same) {
+      same.keys.push(p.key);
+      same.label = `${same.label} · ${p.label}`;
+      same.blurb = `${same.blurb} ${p.blurb}`;
+    } else picks.push({ ...p, keys: [...p.keys] });
   }
   return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
 }
@@ -317,7 +334,7 @@ export function profileSystems(h: Home, r: ReturnType<typeof optimise>, threePha
     });
     return {
       newPv: o.newPv, cap: o.cap, inverter: o.inverter,
-      steps: t.map(({ hour, load, pv, sunHome, battSun, battOld, battGrid, gridHome, exportKw }) => ({ hour, load, pv, sunHome, battSun, battOld, battGrid, gridHome, exportKw })),
+      steps: t.map(({ hour, load, pv, sunHome, battSun, battOld, battOldSun, battGrid, gridHome, exportKw }) => ({ hour, load, pv, sunHome, battSun, battOld, battOldSun, battGrid, gridHome, exportKw })),
     };
   });
 }
