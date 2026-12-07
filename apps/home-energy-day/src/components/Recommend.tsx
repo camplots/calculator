@@ -24,19 +24,19 @@ function Metrics({ o, baseCost }: { o: Option; baseCost: number }) {
       <p className="col-span-full text-[11px] text-muted-foreground tnum text-center leading-relaxed mt-1">
         Today’s bill is {dollars(baseCost)}/yr; the Year 1 system bill is {dollars(o.cost)}/yr. Year 10 savings ({dollars(o.saving10)}/yr at today’s rates) are still compared with today’s bill.
         {o.cap > 0 && ` Battery ~${Math.round(o.cyclesYr)} cycles/yr → ~${Math.round(o.health10 * 100)}% capacity at year 10${o.health10 <= WARRANTY_HEALTH + 0.001 ? ' (warranty floor)' : ''}.`}
-        {' '}Solar-supplied share is the lower of the Year 1/Year 10 model results; unknown battery carry-in is not credited as solar. It is not a year-round self-sufficiency guarantee.
+        {' '}Solar-supplied share is the lower of the Year 1/Year 10 model results; energy the grid put into the battery is not counted as solar. It is not a year-round self-sufficiency guarantee.
       </p>
     </div>
   );
 }
 
-function OptionCard({ o, title, blurb, baseCost, tone, onPick, profile }: { o: Option; title: string; blurb?: string; baseCost: number; tone: string; onPick: () => void; profile?: EvaluatedSystem }) {
+function OptionCard({ o, title, badge, blurb, baseCost, tone, onPick, profile }: { o: Option; title: string; badge: string; blurb?: string; baseCost: number; tone: string; onPick: () => void; profile?: EvaluatedSystem }) {
   const panels = Math.round(o.newPv / o.panelKw);
   return (
     <div className={cn('box-border w-full min-w-0 max-w-full rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3 sm:p-4', tone)}>
       <div className="flex flex-col items-center text-center gap-3">
         <div className="min-w-0">
-          <p className={cn('mx-auto mb-2 inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', pickBadgeTone(title))}>{title}</p>
+          <p className={cn('mx-auto mb-2 inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', badge)}>{title}</p>
           <p className="font-serif text-base sm:text-lg font-bold leading-snug">
             {`${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'} · ${fmtKw(o.cap)} kWh battery${o.cap > 0 ? ` · ${o.inverter} kW inverter` : ''}`}
           </p>
@@ -50,14 +50,14 @@ function OptionCard({ o, title, blurb, baseCost, tone, onPick, profile }: { o: O
       {profile && <details className="mt-3 rounded-xl border bg-background/80 p-3 text-left">
         <summary className="cursor-pointer text-xs font-bold">Show annual-average energy flows and TOU costs</summary>
         <div className="mt-3 space-y-2">
-          <p className="text-[11px] text-muted-foreground">Year 1 and Year 10 use the 4.2 kWh/kW/day annual-average solar curve. Import rows include the visitor’s actual TOU rates by interval; this is not a year-round independence guarantee.</p>
-          <ProfileFigures title="Year 1 · annual-average day" p={profile.year1AnnualProfile} />
-          <ProfileFigures title="Year 10 · annual-average day" p={profile.year10AnnualProfile} />
+          <p className="text-[11px] text-muted-foreground">Year 1 and Year 10 are the average of the four seasons, and they add up to the figures on the card. Import rows use your actual rates for each interval. This is not a guarantee of year-round independence.</p>
+          <ProfileFigures title="Year 1 · annual-average day" p={profile.year1AnnualProfile} installedKw={profile.year1AnnualProfile.arrayKw} />
+          <ProfileFigures title="Year 10 · annual-average day" p={profile.year10AnnualProfile} installedKw={profile.year1AnnualProfile.arrayKw} />
           <details className="rounded-lg border p-3">
             <summary className="cursor-pointer text-xs font-semibold">Show exact bill-season profile ({profile.year1Profile.seasonLabel})</summary>
             <div className="mt-3 space-y-2">
-              <ProfileFigures title="Year 1 · bill-season day" p={profile.year1Profile} />
-              <ProfileFigures title="Year 10 · bill-season day" p={profile.year10Profile} />
+              <ProfileFigures title="Year 1 · bill-season day" p={profile.year1Profile} installedKw={profile.year1Profile.arrayKw} />
+              <ProfileFigures title="Year 10 · bill-season day" p={profile.year10Profile} installedKw={profile.year1Profile.arrayKw} />
             </div>
           </details>
         </div>
@@ -74,10 +74,12 @@ function pickHeading(p: Rec) {
   return p.label;
 }
 
-function pickBadgeTone(title: string) {
-  if (title.includes('Most solar-supplied use')) return 'bg-[hsl(var(--heading-blue))]';
-  if (title.includes('Fastest Break Even')) return 'bg-[hsl(var(--heading-orange))]';
-  return 'bg-[hsl(var(--heading-yellow))]';
+/** Badge colour by category (a system that wins more than one takes the first of overall, payback, ROI, independence). */
+function pickBadgeTone(p: Rec) {
+  if (p.keys.includes('overall')) return 'bg-[hsl(var(--heading-yellow))]';
+  if (p.keys.includes('payback')) return 'bg-[hsl(var(--heading-orange))]';
+  if (p.keys.includes('roi')) return 'bg-[hsl(var(--heading-yellow))]';
+  return 'bg-[hsl(var(--heading-blue))]';
 }
 
 function pickTone(p: Rec) {
@@ -88,11 +90,11 @@ function pickTone(p: Rec) {
 
 function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  // Each goal is assigned a distinct tested system, so the category cards are unique winners.
+  // One card per system. Each category is the best of every system tested, so a system that is best on two measures carries both names.
   const picks = r.picks;
   return (
     <div className="w-full min-w-0 space-y-2.5">
-      {picks.length > 0 && <p className="px-1 text-xs text-muted-foreground">Each goal gets a different system. If one upgrade leads multiple goals, it goes to the first category and later categories show their best remaining option.</p>}
+      {picks.length > 0 && <p className="px-1 text-xs text-muted-foreground">Every system was tested. Each category shows the best one on its own measure. Most energy independent is the lowest-cost system that supplies 99% or more of your use from solar and battery. If one system is best on two measures, it appears once with both names.</p>}
       {picks.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No eligible upgrade systems were calculated for these inputs.</p>}
       {picks.map((p: Rec) => {
         const o = p.o;
@@ -105,7 +107,7 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
           <div key={key}>
             {isOpen ? (
               <div className="space-y-1.5">
-                <OptionCard o={o} title={pickHeading(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} profile={profile} onPick={() => onPick(p)} />
+                <OptionCard o={o} title={pickHeading(p)} badge={pickBadgeTone(p)} blurb={p.blurb} baseCost={r.baseline.cost} tone={tone} profile={profile} onPick={() => onPick(p)} />
                 <button type="button" onClick={() => setOpen(null)} className="text-xs font-bold text-muted-foreground inline-flex items-center gap-1 px-1">
                   Show less <ChevronDown className="w-3.5 h-3.5 rotate-180" />
                 </button>
@@ -115,7 +117,7 @@ function Results({ r, onPick }: { r: Result; onPick: (pick: Rec) => void }) {
                 className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', tone)}>
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex items-center gap-1.5 flex-wrap">
-                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(pickHeading(p)))}>{pickHeading(p)}</span>
+                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(p))}>{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug">
                     {`${o.newPv > 0 ? `+${fmtKw(o.newPv)} kW solar` : 'No new solar'}${o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh battery` : ' · no battery'}`}

@@ -80,9 +80,9 @@ export function calibrate(b: Bill): Calibration {
     const load = sunHome + gridHome;
     return {
       hour, pv: solarMade[i], solarMade: solarMade[i], solarPotential: solarPotential[i], load,
-      sunHome, battSun: 0, battOld: 0, battGrid: 0, gridHome,
+      sunHome, battSun: 0, battOld: 0, battOldSun: 0, battGrid: 0, gridHome,
       exportKw, curtailed: 0, chargeSun: 0, chargeGrid: 0, clipped: Math.max(0, solarPotential[i] - solarMade[i]),
-      socOld: 0, socSun: 0, socGrid: 0, price: priceAt(tariff, hour), efficiencyLoss: 0,
+      socOld: 0, socSun: 0, socGrid: 0, socOldSun: 0, price: priceAt(tariff, hour), efficiencyLoss: 0,
     };
   });
   const totals = totalsUpTo(steps, steps.length - 1, tariff);

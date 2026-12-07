@@ -107,7 +107,7 @@ export function FitCard({ t, s }: { t: Totals; s: Settings }) {
     { ok: dod <= 0.75, label: 'Battery cycle depth', value: `${Math.round(dod * 100)}% per day`,
       tip: dod <= 0.75 ? 'Gentle daily cycling — kinder to battery life.' : 'Battery works hard every day; a bigger battery spreads the strain.' },
     { ok: solarSuppliedShare >= 80, label: 'Modelled solar-supplied share', value: modeledSelfPoweredLabel(solarSuppliedShare),
-      tip: 'Share of this modelled day’s household use supplied by current solar or solar charged into the battery today. Unknown battery carry-in is excluded; this is not a year-round self-sufficiency guarantee.' },
+      tip: 'Share of this modelled day’s household use supplied by solar, straight from the panels or out of the battery. Energy the grid put into the battery is not counted. This is not a year-round self-sufficiency guarantee.' },
   ];
   return (
     <ul className="space-y-3">

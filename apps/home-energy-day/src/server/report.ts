@@ -728,7 +728,7 @@ ${both ? sysTiles(S) : ''}
 <div class="keep">${meter('Solar headroom', S.day.pv / Math.max(0.1, S.day.load), 2.5, [1.3, 2.5], `${n1(S.day.pv / Math.max(0.1, S.day.load))}× your daily use`, 'Green zone: about 1.3× or more, so the battery still fills through winter.', C.sun)}
 ${o.cap > 0 ? meter('Battery use per day', S.dodPct, 100, [0, 75], pct(S.dodPct), 'Green zone: under 75% a day for a long battery life.', C.green) : ''}
 ${o.cap > 0 ? meter('Battery capacity left at year 10', o.health10 * 100, 100, [WARRANTY_HEALTH * 100, 100], pct(o.health10 * 100), `About ${Math.round(o.cyclesYr)} cycles a year. Green zone: above the ${WARRANTY_HEALTH * 100}% warranty floor.`, C.teal) : ''}
-${meter('Modelled solar-supplied share', Math.min(o.selfPct, 99), 100, null, modeledSelfPoweredLabel(o.selfPct), 'Estimate across the modelled year-one/year-ten cases. Unattributed battery carry-in is excluded; this is not an off-grid or year-round guarantee.', C.violet)}</div>
+${meter('Modelled solar-supplied share', Math.min(o.selfPct, 99), 100, null, modeledSelfPoweredLabel(o.selfPct), 'Estimate across the modelled year-one/year-ten cases. Energy the grid put into the battery is not counted; this is not an off-grid or year-round guarantee.', C.violet)}</div>
 `, both));
 
     // payback
@@ -862,7 +862,7 @@ ${cols(`<ul>
 <li><b>kWh</b> — energy over time; what your bill charges for.</li>
 <li><b>Payback</b> — years until savings equal the upfront cost.</li>
 <li><b>ROI</b> — 10-year net return as a % of upfront cost.</li></ul>`, `<ul>
-<li><b>Modelled solar-supplied share</b> — estimated household use supplied by direct solar or solar charged into the battery in the model. Unattributed battery carry-in is not credited. This is not a promise of off-grid or year-round independence.</li>
+<li><b>Modelled solar-supplied share</b> — estimated household use supplied by direct solar or solar charged into the battery in the model, on the day or on an earlier day. Energy the grid put into the battery is not counted. This is not a promise of off-grid or year-round independence.</li>
 <li><b>Cycle</b> — one full charge and discharge of the battery.</li>
 <li><b>Usable capacity</b> — energy the battery can actually deliver.</li>
 <li><b>Feed-in tariff</b> — what you’re paid for exported solar.</li></ul>`)}
