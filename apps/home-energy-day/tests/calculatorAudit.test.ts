@@ -170,7 +170,8 @@ describe('savings stay anchored to today’s bill', () => {
     expect(withEscalation.years[0]).toBeCloseTo(withoutEscalation.years[0], 6);
     expect(withEscalation.years[9]).toBeCloseTo(withEscalation.saving10 * 1.03 ** 9, 6);
     expect(withEscalation.tenYear).not.toBeCloseTo(withoutEscalation.tenYear, 2);
-    expect(withEscalation.roi).toBeCloseTo((withEscalation.tenYear / upfront) * 100, 6);
+    // ROI is total 10-year savings divided by the outlay today
+    expect(withEscalation.roi).toBeCloseTo(((withEscalation.tenYear + upfront) / upfront) * 100, 6);
   });
 });
 
@@ -314,7 +315,7 @@ describe('the four recommendation categories', () => {
           expect(o.upfront).toBe(costOf(h.home, DEFAULT_PRICES, o));
           expect(o.yearlySaving).toBeCloseTo(r.baseline.cost - o.cost, 6);
           expect(o.tenYear).toBeCloseTo(o.years.reduce((a, b) => a + b, 0) - o.upfront, 6);
-          expect(o.roi).toBeCloseTo((o.tenYear / o.upfront) * 100, 6);
+          expect(o.roi).toBeCloseTo(((o.tenYear + o.upfront) / o.upfront) * 100, 6);
           // payback is the point where the savings added up reach the outlay
           if (o.payback <= 10) expect(o.years.slice(0, Math.floor(o.payback)).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(o.upfront + 1e-6);
           expect(o.payback <= 10).toBe(o.tenYear >= 0);
@@ -411,6 +412,23 @@ describe('the four recommendation categories', () => {
         close(cost, p.dailyCost, 6);
       }
     }
+  });
+
+  test('worked example: 20 kWh a day, summer, 36c flat, $1.41 supply, no solar', () => {
+    const b = bill({ days: 90, season: 'summer', existingPv: 0, hasSolar: false, tariff: touTariff({ mode: 'flat', flat: 36, supply: 141, feedIn: 3 }), use: { flat: 1800, peak: 0, shoulder: 0, offpeak: 0 } });
+    close(billLines(b).total, 774.9, 2); // 1800 kWh x 36c + 90 days x $1.41
+    const home = homeFrom(b);
+    const r = optimise(home, DEFAULT_PRICES, false, false);
+    close(r.baseline.cost, 3143, -1); // $774.90 x 365 / 90, within $5
+    const quick = r.goals!.payback;
+    expect(quick.cap).toBe(0);
+    expect(Math.round(quick.newPv / quick.panelKw)).toBe(12);
+    expect(quick.upfront).toBe(5140);
+    // ROI is total 10-year savings divided by the outlay today
+    const total = quick.years.reduce((sum, v) => sum + v, 0);
+    close(quick.roi, (total / quick.upfront) * 100, 6);
+    expect(quick.roi).toBeGreaterThan(200);
+    expect(quick.roi).toBeLessThan(211);
   });
 
   test('the phase answer is required on a new bill and sets the export limit used to rebuild the usage profile', () => {

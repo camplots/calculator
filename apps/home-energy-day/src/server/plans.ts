@@ -24,7 +24,7 @@ export function upliftOf(a: Run, b: Run, escalation = 0): Uplift {
   const grossB = yearsB.reduce((sum, saving) => sum + saving, 0);
   const tenYearB = grossB - b.best.upfront;
   const roiA = Math.max(0, a.best.roi);
-  const roiB = b.best.upfront > 0 ? Math.max(0, (tenYearB / b.best.upfront) * 100) : 0;
+  const roiB = b.best.upfront > 0 ? Math.max(0, (grossB / b.best.upfront) * 100) : 0;
   const roiPct = roiA > 1 ? ((roiB - roiA) / roiA) * 100 : roiB > 1 ? 100 : 0;
   const upfrontPct = a.best.upfront > 0 ? ((a.best.upfront - b.best.upfront) / a.best.upfront) * 100 : 0;
   const yearA = Math.max(0, a.best.yearlySaving);

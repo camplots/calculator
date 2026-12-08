@@ -143,7 +143,8 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   return {
     ...r1, newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase, panelKw: panelKw(prices), upfront,
     selfPct: Math.min(r1.selfPct, r10.selfPct), yearlySaving: s1, saving10: s10, cost10: r10.cost, years, tenYear, payback: paybackFrom(years, upfront),
-    roi: upfront > 0 ? (tenYear / upfront) * 100 : 0, cyclesYr, health10,
+    // ROI is the total savings over 10 years as a percentage of the outlay today
+    roi: upfront > 0 ? (accumulatedSavings10 / upfront) * 100 : 0, cyclesYr, health10,
   };
 }
 

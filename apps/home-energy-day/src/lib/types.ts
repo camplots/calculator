@@ -36,7 +36,7 @@ export type Year = {
 };
 export type Config = { newPv: number; cap: number; inverter: number; gridCharge: boolean; exportLimit?: number; threePhase?: boolean };
 export type Option = Year & Config & {
-  panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
+  panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; /** Total savings over 10 years as a % of the outlay today. */ roi: number;
   cyclesYr: number; health10: number; years: number[]; cost10: number;
 };
 /**

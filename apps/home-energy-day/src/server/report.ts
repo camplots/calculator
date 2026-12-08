@@ -516,7 +516,7 @@ ${legend([['Solar, direct', C.sun], ['Battery', C.green], ['Grid', C.slate], ['S
     hero('Upfront (after rebates)', dollars(S.o.upfront), C.navy),
     hero('Saves in year 1', dollars(S.o.yearlySaving), C.green, `${dollars(S.o.yearlySaving / 12)} a month`),
     hero('Pays for itself in', yrs(S.o.payback), C.orange),
-    hero('10-year net', dollars(S.o.tenYear), C.violet, `${pct(S.o.roi)} return`),
+    hero('10-year net', dollars(S.o.tenYear), C.violet, `${dollars(S.o.tenYear + S.o.upfront)} saved · ${pct(S.o.roi)} ROI`),
   ]);
 
   const cmpRows: [string, (o: Option) => string, (o: Option) => number, boolean][] = [
@@ -735,7 +735,7 @@ ${meter('Modelled solar-supplied share', Math.min(o.selfPct, 99), 100, null, mod
     out.push(section(`${h2(pt('When you’re in front'), accent(S))}
 <p class="lead">Your running total after today’s upfront cost of ${dollars(o.upfront)}. Year 1 and Year 10 savings are both measured against today’s bill; electricity price rises of ${prices.escalation}%/yr are applied to the savings cash flow, alongside modeled usage growth, panel wear and battery fade.</p>
 <div class="keep">${payChart([{ o, color: accent(S), label: shortName(S) }])}
-${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green), hero('10-year net', dollars(o.tenYear), C.violet, `${pct(o.roi)} return`), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>
+${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green, `${pct(o.roi)} ROI`), hero('10-year net', dollars(o.tenYear), C.violet), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>
 <p class="small muted">CO<sub>2</sub> avoided includes the emissions displaced by the solar you export.</p>`));
 
     // a day with the system
