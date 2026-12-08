@@ -1,0 +1,28 @@
+{
+  "accessMode": "external",
+  "pwaSettings": {
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/pwa/01da4629da0038d5/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/pwa/01da4629da0038d5/icon-512.png",
+      "favicon32Url": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/pwa/01da4629da0038d5/favicon-32.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/pwa/01da4629da0038d5/apple-touch-icon.png"
+    },
+    "title": "EnergyIQ",
+    "enabled": true,
+    "appIconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/pwa/01da4629da0038d5/source-fddecdc554bc5d6b72e93d5e55900951",
+    "backgroundColor": "#4b3535"
+  },
+  "seoSettings": {
+    "title": "EnergyIQ",
+    "faviconUrl": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/widgetid-default/jfXLYZAQRSyyU3TUuHebua/Screenshot-2026-05-03-at-1.50.33aAM.png",
+    "description": "Solutions Assessor ",
+    "thumbnailUrl": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/widgetid-default/qKNfKdR4Y9BMq8b66mVtuq/Screenshot-2026-05-17-at-11.49.49aAM.png"
+  },
+  "integrations": {
+    "openai": {
+      "type": "openai",
+      "connectionId": "svc_569426"
+    }
+  },
+  "id": "dkgbvv8e9n"
+}
