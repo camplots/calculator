@@ -427,8 +427,9 @@ describe('the four recommendation categories', () => {
     // ROI is total 10-year savings divided by the outlay today
     const total = quick.years.reduce((sum, v) => sum + v, 0);
     close(quick.roi, (total / quick.upfront) * 100, 6);
-    expect(quick.roi).toBeGreaterThan(200);
-    expect(quick.roi).toBeLessThan(211);
+    // household use is held at today's level, so the saving falls only through panel wear (year 1 $1,127, year 10 $1,110)
+    expect(quick.roi).toBeGreaterThan(245);
+    expect(quick.roi).toBeLessThan(253);
   });
 
   test('the phase answer is required on a new bill and sets the export limit used to rebuild the usage profile', () => {

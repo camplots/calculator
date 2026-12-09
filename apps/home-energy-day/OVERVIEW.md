@@ -12,7 +12,7 @@ Every valid combination is tested: solar in whole panels (solar-only starts at 1
 
 Each category is the best of all of those on its own measure, and nothing else:
 
-- **Best overall**: the highest 10-year result, being savings over 10 years less the cost today. Usage growth (2% a year), panel wear and battery fade are all in that result. Battery fade follows the cycles the battery does: a full cycle a day loses 30% over 10 years, half a cycle a day 15%, within the 70% warranty floor. So a larger battery that cycles less keeps more capacity and covers growing use.
+- **Best overall**: the highest 10-year result, being savings over 10 years less the cost today. Panel wear and battery fade are in that result. Household use is held at today's level. Battery fade follows the cycles the battery does: a full cycle a day loses 30% over 10 years, half a cycle a day 15%, within the 70% warranty floor. So a larger battery that cycles less keeps more capacity and covers growing use.
 - **Fastest break even**: the shortest time to earn back the cost today.
 - **Strongest ROI**: total 10-year savings against the cost today.
 - **Most energy independent**: the lowest-cost system that supplies 99% or more of household use from solar and battery (the lower of Year 1 and Year 10). A modelled 100% is never stated, because there is always some loss or grid draw; it shows as `>99%`. If no system reaches 99%, the one with the highest share is shown, and where several supply exactly the same share (the solar is the limit, so a bigger battery adds nothing) the cheapest of them.

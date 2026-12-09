@@ -116,7 +116,7 @@ export default function CompareReport({ open, onOpenChange, home, prices, rec, c
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="text-[11px] text-muted-foreground">Both systems’ year-one and year-ten savings use today’s bill as the reference; price rises ({prices.escalation}%/yr) are applied to savings only in the ten-year cash-flow. Usage growth ({prices.usageGrowth}%/yr), panel wear and cycle-based battery fade are modeled. Solar-supplied share is an estimate, not a promise of off-grid or year-round independence.</p>
+            <p className="text-[11px] text-muted-foreground">Both systems’ year-one and year-ten savings use today’s bill as the reference; price rises ({prices.escalation}%/yr) are applied to savings only in the ten-year cash-flow. Panel wear and cycle-based battery fade are modeled. Solar-supplied share is an estimate, not a promise of off-grid or year-round independence.</p>
           </div>
         )}
       </DialogContent>

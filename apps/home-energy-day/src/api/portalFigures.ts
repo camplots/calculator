@@ -31,7 +31,7 @@ const systemInputSchema = z.object({
 });
 const inputsSchema = z.object({
   home: z.object({ existingPv: z.number(), loadScale: z.array(z.number()).length(24), loadProfileKw: z.array(z.number()).length(480).optional(), sunHours: z.number().optional(), season: z.enum(['summer', 'autumn', 'winter', 'spring']).optional(), tariff: tariffSchema }),
-  prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), usageGrowth: z.number(), panelW: z.number() }).partial().optional(),
+  prices: z.object({ solarPerKw: z.number(), battPerKwh: z.number(), escalation: z.number(), panelW: z.number() }).partial().optional(),
   rec: systemInputSchema,
   /** The system the visitor ended with in the planner (saved since tweaks were carried over; older results only have rec) */
   cur: systemInputSchema.optional(),
@@ -44,7 +44,7 @@ const rowSchema = z.object({
   upfrontModel: z.number(),
   /** What the battery part costs at the planner's prices, so the Portal can swap in a real battery's price */
   batteryModelCost: z.number(),
-  /** Savings in each of the next ten years, against today's bill (price rises, usage growth and battery wear included) */
+  /** Savings in each of the next ten years, against today's bill (price rises, panel wear and battery fade included) */
   years: z.array(z.number()),
   selfPct: z.number(),
   inverter: z.number(),

@@ -306,7 +306,7 @@ describe('solar output is limited to energy the system can actually use, store o
 });
 
 describe('the optimiser evaluates every eligible system on the exact profile at full resolution', () => {
-  const prices: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
+  const prices: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, panelW: 475 };
   const home: Home = {
     existingPv: 0, loadScale: Array(24).fill(1), sunHours: 3.1, season: 'winter',
     tariff: tariff({

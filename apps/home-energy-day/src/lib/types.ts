@@ -5,7 +5,7 @@ import type { Period, SeasonKey, Tariff } from './sim';
  * The pricing, recommendation engine, 10-year projections, plan comparison and report/CRM building live in `src/server/`
  * and only run in backend endpoints.
  */
-export type Prices = { solarPerKw: number; battPerKwh: number; escalation: number; usageGrowth: number; panelW: number };
+export type Prices = { solarPerKw: number; battPerKwh: number; escalation: number; panelW: number };
 export type Home = { existingPv: number; loadScale: number[]; loadProfileKw?: number[]; tariff: Tariff; sunHours?: number; season?: SeasonKey };
 export type ProfileStep = { hour: number; load: number; pv: number; sunHome: number; battSun: number; battOld: number; battOldSun: number; battGrid: number; gridHome: number; exportKw: number };
 export type SystemProfile = { newPv: number; cap: number; inverter: number; steps: ProfileStep[] };

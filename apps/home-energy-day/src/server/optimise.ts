@@ -9,7 +9,7 @@ export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw
  */
 export const solarRate = (prices: Prices, kw: number) =>
   prices.solarPerKw * (kw > 10.5 + 1e-6 ? 825 / 900 : kw > 8 + 1e-6 ? 860 / 900 : 1);
-export const DEFAULT_PRICES: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
+export const DEFAULT_PRICES: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, panelW: 475 };
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
@@ -72,12 +72,11 @@ type Baselines = { y1: Year; profile: ProfileDayResult };
 const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
   ({ existingPv: h.existingPv, newPv: 0, cap: 0, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
 
-/** Year-10 household: usage has grown, panels have worn, and batteries have faded. */
+/** Year-10 home: the same household use, with panels worn and the battery faded. */
 function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Settings {
-  const g = Math.pow(1 + prices.usageGrowth / 100, 9);
   const wear = Math.pow(PANEL_WEAR, 9);
   return {
-    ...s, loadScale: h.loadScale.map((x) => x * g), loadProfileKw: h.loadProfileKw?.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
+    ...s, existingPv: s.existingPv * wear, newPv: s.newPv * wear,
     cap: s.cap * newCapHealth,
   };
 }
@@ -128,7 +127,7 @@ function paybackFrom(years: number[], upfront: number) {
   return last > 0 ? Math.min(99, years.length + (upfront - cum) / last) : 99;
 }
 
-/** Ten-year projection: usage growth, price rises, panel wear and cycle-dependent battery fade. */
+/** Ten-year projection: price rises, panel wear and cycle-dependent battery fade. */
 export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number, seasonal = true, onDay10?: (steps: Step[], day: Settings) => void): Option {
   const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
   const health10 = s.cap > 0 ? batteryHealth(cyclesYr, 10) : 1;
