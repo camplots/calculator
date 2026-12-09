@@ -52,7 +52,7 @@ export default function EnergyTally({ steps, elapsed, hasBattery }: { steps: Ste
             <span className="relative h-3 rounded-full border-2 border-[#13204b] bg-white overflow-hidden">
               <i className="absolute inset-y-0 left-0" style={{ width: `${(row.now / max) * 100}%`, background: row.color }} />
             </span>
-            <span className="text-right text-xs font-semibold tnum text-[#13204b]/80">{row.now.toFixed(1)} kWh</span>
+            <span className="text-right text-xs font-semibold tnum text-[#13204b]/80">{Math.max(0, row.now).toFixed(1)} kWh</span>
           </div>
         ))}
         {rows.length === 0 && <p className="text-sm">No energy moved today.</p>}

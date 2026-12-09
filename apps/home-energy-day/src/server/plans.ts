@@ -44,7 +44,7 @@ export function upliftOf(a: Run, b: Run, escalation = 0): Uplift {
     { key: 'roi', label: 'better return on your money', pct: roiPct },
     { key: 'upfront', label: 'lower upfront cost', pct: upfrontPct },
     { key: 'payback', label: 'faster payback', pct: payPct },
-  ] as Win[]).filter((w) => w.pct >= 3).map((w) => ({ ...w, pct: Math.round(w.pct) })).sort((x, y) => y.pct - x.pct);
+  ] as Win[]).filter((w) => w.pct > 0).map((w) => ({ ...w, pct: Math.round(w.pct) })).sort((x, y) => y.pct - x.pct);
   const top = Math.max(roiA, roiB, 1);
   const fig = (o: Option, yearly: number, payback: number, tenYear: number, roi: number): PlanFigures => ({
     newPv: o.newPv, panelKw: o.panelKw, cap: o.cap, inverter: o.inverter, upfront: o.upfront,

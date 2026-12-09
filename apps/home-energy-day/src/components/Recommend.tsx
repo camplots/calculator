@@ -148,11 +148,29 @@ function Results({ r, existingPv, threePhase, onPick }: { r: Result; existingPv:
 }
 
 /**
+ * What the same search finds on a battery-friendly plan, against the visitor's own plan. Both figures come straight from the
+ * engine. Which plans, the batteries that connect to them and the full comparison are in the Portal.
+ */
+function PlanRange({ u, onUnlock }: { u: Uplift; onUnlock: () => void }) {
+  const { current: c, plan: p } = u.figures;
+  if (!(p.yearlySaving > c.yearlySaving)) return null;
+  const sys = (f: typeof c) => `${f.newPv > 0 ? `+${fmtKw(f.newPv)} kW solar` : 'no new solar'} · ${f.cap > 0 ? `${fmtKw(f.cap)} kWh battery` : 'no battery'}`;
+  return (
+    <div className="rounded-2xl border-[3px] border-[#13204b] bg-[#fff0a8] shadow-[5px_5px_0_#13204b] p-3.5 sm:p-4">
+      <p className="font-serif text-base sm:text-lg font-bold leading-snug">The right plan changes these numbers</p>
+      <p className="text-sm mt-1 tnum">Your best system saves <b>{dollars(c.yearlySaving)}</b>/yr on your current plan, and up to <b>{dollars(p.yearlySaving)}</b>/yr on a plan built for batteries.</p>
+      <p className="text-xs text-muted-foreground mt-1 tnum">On such a plan the best system is {sys(p)}, with payback in {yrs(p.payback)} against {yrs(c.payback)} today. This assumes free power in the middle of the day and a plan available where you live.</p>
+      <Button size="sm" className="btn-go mt-3 font-extrabold" onClick={onUnlock}>See which plans and batteries <ArrowRight className="ml-1 h-4 w-4" /></Button>
+    </div>
+  );
+}
+
+/**
  * Stage 3. The systems are modelled on the visitor's own electricity plan, with the battery filled from their own panels —
  * choosing a different plan is a separate stage. Once these are in, the same search is run again on a battery-friendly plan
  * in the background, and only the size of the gap is shown (the rest sits behind the visitor's Portal).
  */
-export default function Recommend({ home, threePhase, onTimer, onExplore, onPreview, seed }: {
+export default function Recommend({ home, threePhase, onTimer, onExplore, onPreview, onUnlock, seed }: {
   home: Home;
   /** From the bill form: sets the export limit (5 kW single-phase, 15 kW 3-phase) and the battery inverter. */
   threePhase: boolean;
@@ -161,6 +179,8 @@ export default function Recommend({ home, threePhase, onTimer, onExplore, onPrev
   onExplore: (pick: Rec, picks: Rec[], t: Tariff, p: Prices) => void;
   /** How much better the preview plan looks, for the explorer stage to show too. */
   onPreview: (u: Uplift | null) => void;
+  /** Open the Portal sign-up, with the best system chosen. */
+  onUnlock: (pick: Rec, t: Tariff, p: Prices) => void;
   /** Recommendations already calculated for the Energy Profile screen, for this home's phase. */
   seed: { result: Recommendation; prices: Prices; timerWorth: number | null } | null;
 }) {
@@ -169,10 +189,11 @@ export default function Recommend({ home, threePhase, onTimer, onExplore, onPrev
   const [a, setA] = useState<Result | null>(null);
   const [timerWorth, setTimerWorth] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uplift, setUplift] = useState<Uplift | null>(null);
 
   useEffect(() => {
     let live = true;
-    setBusy(true); onPreview(null);
+    setBusy(true); onPreview(null); setUplift(null);
     // Reuse the search already run for the profile; only search again if the seed isn't ready yet.
     const result = seed ? Promise.resolve(seed) : recommend({ home, threePhase });
     result
@@ -180,7 +201,7 @@ export default function Recommend({ home, threePhase, onTimer, onExplore, onPrev
         if (!live) return;
         setA(r.result); setPrices(r.prices); setTimerWorth(r.timerWorth); setBusy(false);
         // the better-plan preview follows once the visitor's own results are on screen
-        return planUplift({ home, threePhase }).then(({ uplift: u }) => { if (live) onPreview(u); });
+        return planUplift({ home, threePhase }).then(({ uplift: u }) => { if (live) { onPreview(u); setUplift(u); } });
       })
       .catch(() => { if (live) { setBusy(false); toast.error('Couldn’t work out your recommendations. Please try again.'); } });
     return () => { live = false; };
@@ -194,6 +215,7 @@ export default function Recommend({ home, threePhase, onTimer, onExplore, onPrev
         {busy || !a || !prices
           ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
           : <Results r={a} existingPv={home.existingPv} threePhase={threePhase} onPick={(pick) => onExplore(pick, a.picks, home.tariff, prices)} />}
+        {!busy && a && prices && uplift && a.picks[0] && <div className="mt-3"><PlanRange u={uplift} onUnlock={() => onUnlock(a.picks[0], home.tariff, prices)} /></div>}
       </section>
     </div>
   );

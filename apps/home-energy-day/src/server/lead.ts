@@ -48,7 +48,7 @@ const solutionSchema = z.object({
 export const leadInputSchema = z.object({
     name: z.string().trim().min(2).max(120),
     email: z.string().trim().email().max(200),
-    phone: z.string().trim().min(8).max(40),
+    phone: z.string().trim().max(40).optional(),
     /** Returned by the email check (sendEmailCode / verifyEmailCode / the button in the email): proves the visitor owns this address. */
     emailProof: z.string().min(10).max(200),
     address: z.string().trim().max(250).optional(),
@@ -132,7 +132,7 @@ export async function createLeadCore(input: LeadInput): Promise<LeadOutput> {
             // (which would overwrite that lead and hand back its portal, including to someone who only typed another person's email)
             allowDuplicate: true,
             ...(input.scheduledChat ? { scheduledChat: true } : {}),
-            apiKey, name: input.name, phone: input.phone, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
+            apiKey, name: input.name, phone: input.phone || undefined, email: input.email, address: input.address || undefined, leadSource: 'Web', notes,
             ...(input.energy ?? {}),
             // the report and the unlocked solution show in the lead's Portal, and the report is linked from the email they get
             ...(reportUrl ? { reportUrl } : {}),

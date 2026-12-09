@@ -420,7 +420,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
           <p className="text-sm opacity-90 tnum mt-1">{Math.round(sum.kWh + (sum.controlled?.kWh ?? 0)).toLocaleString()} kWh used{sum.credit > 0 && has(b.exported) ? ` · ${Math.round(b.exported).toLocaleString()} kWh exported` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-center tnum">
-          {([['Per quarter', (total / days) * 91.25], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
+          {([['Per quarter', (total / days) * 91], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
             <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] uppercase tracking-wide opacity-70">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
           ))}
         </div>

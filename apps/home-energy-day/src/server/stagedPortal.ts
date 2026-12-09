@@ -14,7 +14,7 @@ import { bookChatCore } from './chatBooking';
 export const stagedDetailsSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(200),
-  phone: z.string().trim().min(8).max(40),
+  phone: z.string().trim().max(40).optional(),
   address: z.string().trim().max(250).optional(),
   consentText: z.string().trim().min(10).max(1200),
   scheduledChat: z.boolean().optional(),
@@ -84,7 +84,7 @@ export async function completeStaged(by: { proof: string } | { proofHash: string
     out = { status: 'done', lead };
     if (details.scheduledChat && details.slot) {
       try {
-        const b = await bookChatCore({ name: details.name, email: details.email, phone: details.phone, startTime: details.slot, notes: details.chatQuestions, emailProof: rec.proof, portalToken: lead.portalToken ?? undefined });
+        const b = await bookChatCore({ name: details.name, email: details.email, phone: details.phone ?? '', startTime: details.slot, notes: details.chatQuestions, emailProof: rec.proof, portalToken: lead.portalToken ?? undefined });
         out = { ...out, chatAt: b.startTime, lead: { ...lead, portalUrl: b.portalUrl ?? lead.portalUrl } };
       } catch (e) {
         console.error('completeStaged: chat booking failed', e instanceof Error ? e.message : e);

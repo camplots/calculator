@@ -20,10 +20,15 @@ export type Lead = {
   chatAt?: string;
 };
 
-const schema = z.object({
+/** Email-only consent, used when the visitor hasn't given a mobile number. */
+export const CONSENT_TEXT_EMAIL = 'I agree to Watts Better contacting me by email about my solar and battery options, and to my bill figures, energy profile and report being saved to my Watts Better portal. If I go out to tender, my suburb and system needs are shared with invited installers, and my name, contact details and address are shared only with the installer I choose. I can opt out at any time.';
+
+const phoneOk = (v: string) => v.replace(/\D/g, '').length >= 8;
+/** A mobile is needed to book a chat; for the Portal it is optional, but if it is given it has to be a real number. */
+const schemaFor = (mode: 'portal' | 'chat') => z.object({
   name: z.string().trim().min(2, 'Enter your name'),
   email: z.string().trim().email('Enter a valid email'),
-  phone: z.string().refine((v) => v.replace(/\D/g, '').length >= 8, 'Enter a valid mobile number'),
+  phone: z.string().refine((v) => (mode === 'chat' ? phoneOk(v) : !v.trim() || phoneOk(v)), 'Enter a valid mobile number'),
 });
 
 function Field({ id, label, err, children }: { id: string; label: string; err?: string; children: React.ReactNode }) {
@@ -62,7 +67,8 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
   const [slot, setSlot] = useState<string | null>(null);
   const [slotErr, setSlotErr] = useState('');
   const [verified, setVerified] = useState<{ email: string; proof: string } | null>(null);
-  const check = schema.safeParse(f);
+  const check = schemaFor(mode).safeParse(f);
+  const consent = mode === 'chat' || f.phone.trim() ? CONSENT_TEXT : CONSENT_TEXT_EMAIL;
   const errs = touched && !check.success ? Object.fromEntries(check.error.issues.map((i) => [i.path[0], i.message])) : {};
   const up = (p: Partial<typeof f>) => setF({ ...f, ...p });
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -95,7 +101,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
     try {
       const { notes, reportHtml, energy, solution, replayData } = await getPayload();
       const r = await createLead({
-        ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: CONSENT_TEXT, notes, energy, solution, replayData, reportHtml,
+        ...f, emailProof: proof, address: f.address.trim() || undefined, consentText: consent, notes, energy, solution, replayData, reportHtml,
         ...(mode === 'chat' ? { scheduledChat: true, chatQuestions: questions.trim() || undefined } : {}),
       });
       const saved: Lead = { ...r, name: f.name.trim(), email: f.email.trim() };
@@ -130,6 +136,8 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
     if (!slot) return;
     setSlotErr('');
     if (!lead) { setTouched(false); setStep('form'); return; }
+    // a Portal can be saved with email only; the chat is a call, so it needs a mobile number
+    if (!phoneOk(f.phone)) { setSlotErr('Add a mobile number so we can call you at that time.'); return; }
     const proof = verified && same(verified.email, lead.email) ? verified.proof : null;
     if (proof) {
       setBusy(true);
@@ -149,7 +157,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
     void stagePortal({
       proof,
       details: {
-        name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), address: f.address.trim() || undefined, consentText: CONSENT_TEXT,
+        name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim(), address: f.address.trim() || undefined, consentText: consent,
         ...(mode === 'chat' ? { scheduledChat: true, chatQuestions: questions.trim() || undefined, slot: slot ?? undefined } : {}),
       },
       planner: plannerInputs(),
@@ -270,6 +278,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
             </DialogHeader>
             <div className="space-y-4">
               <ChatTimePicker value={slot} onChange={(s) => { setSlot(s); setSlotErr(''); }} />
+              {lead && !phoneOk(f.phone) && <Field id="lpc" label="Mobile, for the chat call"><Input id="lpc" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => { up({ phone: e.target.value }); setSlotErr(''); }} /></Field>}
               {slotErr && <p role="alert" className="text-sm font-bold text-destructive">{slotErr}</p>}
               {slot && (
                 <Button className="btn-go w-full" onClick={() => void confirmTime()} disabled={busy}>
@@ -300,7 +309,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
               )}
               <div className="grid sm:grid-cols-2 gap-3">
                 <Field id="ln" label="Name" err={errs.name}><Input id="ln" autoComplete="name" value={f.name} onChange={(e) => up({ name: e.target.value })} /></Field>
-                <Field id="lp" label="Mobile" err={errs.phone}><Input id="lp" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => up({ phone: e.target.value })} /></Field>
+                <Field id="lp" label={mode === 'chat' ? 'Mobile' : 'Mobile (optional, only if you want a call about installer pricing)'} err={errs.phone}><Input id="lp" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => up({ phone: e.target.value })} /></Field>
               </div>
               <Field id="le" label="Email" err={errs.email}><Input id="le" type="email" autoComplete="email" value={f.email} onChange={(e) => up({ email: e.target.value })} /></Field>
               {mode === 'chat' && <Field id="lq" label="Anything you’d like to cover? (optional)"><Textarea id="lq" rows={3} value={questions} onChange={(e) => setQuestions(e.target.value)} /></Field>}
@@ -309,7 +318,7 @@ export function PortalDialog({ open, onOpenChange, onLead, lead, getPayload, pla
                 <span aria-hidden className={`grid place-items-center w-8 h-8 shrink-0 rounded-lg border-[3px] border-[#13204b] peer-focus-visible:ring-2 peer-focus-visible:ring-[#13204b] peer-focus-visible:ring-offset-2 ${agree ? 'bg-emerald-500 text-white' : 'bg-white'}`}>
                   {agree && <Check className="w-5 h-5" strokeWidth={3.5} />}
                 </span>
-                <span className="text-xs text-foreground/80 leading-snug"><b className="block text-sm text-foreground mb-0.5">{agree ? 'Thanks, you’ve agreed' : 'Tap to agree'}</b>{CONSENT_TEXT}</span>
+                <span className="text-xs text-foreground/80 leading-snug"><b className="block text-sm text-foreground mb-0.5">{agree ? 'Thanks, you’ve agreed' : 'Tap to agree'}</b>{consent}</span>
               </label>
               {touched && !agree && <p className="text-xs text-destructive -mt-1">Please tick to continue.</p>}
               <Button className="btn-go w-full" onClick={() => void submit()} disabled={busy}>{busy ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking…</> : mode === 'chat' ? 'Confirm my chat' : 'Save my Report & open my Portal'}</Button>
