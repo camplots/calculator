@@ -45,10 +45,11 @@ function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () 
 function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'flow' | 'house') => void }) {
   return (
     <div className="flex flex-col items-center gap-1.5 text-center">
-      <div className="inline-flex rounded-full border-[3px] border-[#4f316a] bg-white p-0.5 shadow-[3px_3px_0_#4f316a]" role="group" aria-label="Choose how to show your day">
+      <span className="text-[10px] font-black uppercase tracking-[0.12em] text-muted-foreground">Choose a view</span>
+      <div className="inline-flex gap-1 rounded-2xl border-2 border-[#4f316a] bg-[#f3eff8] p-1 shadow-[2px_2px_0_#4f316a]" role="group" aria-label="Choose how to show your day">
         {([['flow', 'Energy flow', Workflow], ['house', 'House view', HouseIcon]] as const).map(([k, label, Icon]) => (
           <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
-            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#6fe0b0] text-[#4f316a]' : 'text-[#4f316a]/70 hover:text-[#4f316a]')}>
+            className={cn('inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f316a] focus-visible:ring-offset-2', view === k ? 'border-[#4f316a]/20 bg-[#6fe0b0] text-[#4f316a] shadow-sm' : 'border-transparent bg-white/70 text-[#4f316a]/75 hover:bg-white hover:text-[#4f316a]')}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
