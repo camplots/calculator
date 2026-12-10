@@ -68,18 +68,27 @@ function SystemSummary({ s, prices, recalculating }: { s: Settings; prices: Pric
     { label: 'Power supply', value: s.threePhase ? '3-phase' : 'Single-phase', detail: 'Home connection' },
   ];
   return (
-    <section className="mb-3 rounded-2xl border-[3px] border-[#13204b] bg-card p-3 shadow-[4px_4px_0_#13204b] sm:mb-4 sm:p-4" aria-label="System specifications">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div><p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">System you’re exploring</p><h2 className="font-serif text-lg font-bold leading-tight sm:text-xl">System specifications</h2></div>
-        {recalculating && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground" role="status"><Loader2 className="h-3.5 w-3.5 animate-spin" />Updating estimates</span>}
+    <section className="mb-2.5 rounded-2xl border-[3px] border-[#13204b] bg-card px-3 py-2.5 shadow-[3px_3px_0_#13204b] sm:mb-4 sm:p-3" aria-label="Proposed system">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[9px] font-black uppercase tracking-[0.14em] text-muted-foreground">System you’re exploring</p>
+          <p className="truncate text-sm font-extrabold leading-snug tnum">{fmtKw(totalSolar)} kW solar · {fmtKw(s.cap)} kWh battery</p>
+          <p className="text-[11px] leading-snug text-muted-foreground">{fmtKw(s.inverter)} kW inverter · {s.threePhase ? '3-phase' : 'Single-phase'}</p>
+        </div>
+        {recalculating && <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-muted-foreground" role="status"><Loader2 className="h-3.5 w-3.5 animate-spin" /><span className="hidden sm:inline">Updating</span></span>}
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {specs.map((spec) => <div key={spec.label} className="min-w-0 rounded-xl border border-[#13204b]/15 bg-background/70 px-2.5 py-2">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{spec.label}</p>
-          <p className="mt-0.5 break-words font-serif text-base font-bold leading-tight tnum sm:text-lg">{spec.value}</p>
-          <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{spec.detail}</p>
-        </div>)}
-      </div>
+      <details className="group mt-2 border-t border-border/70 pt-1.5">
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-[11px] font-bold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          Show full specifications<ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+          {specs.map((spec) => <div key={spec.label} className="min-w-0 rounded-lg border border-border/70 bg-background/70 px-2 py-1.5">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{spec.label}</p>
+            <p className="break-words text-sm font-extrabold leading-tight tnum">{spec.value}</p>
+            <p className="text-[10px] leading-snug text-muted-foreground">{spec.detail}</p>
+          </div>)}
+        </div>
+      </details>
     </section>
   );
 }
