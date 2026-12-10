@@ -23,10 +23,9 @@ import type { Lead } from './PortalPanel';
 import DetailCard, { liveSentence } from './DetailCard';
 import { DT, STEPS, Settings, fmtTime, isTweaked } from '../lib/sim';
 
-export function Section({ title, note, tone = 'chart-4', children }: { title: string; note?: string; tone?: string; children: React.ReactNode }) {
+export function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-card border p-3.5 sm:p-4 lg:p-5 pt-5 sm:pt-6">
-      <div className="absolute inset-x-0 top-0 h-3 border-b-[3px] border-[#4f316a]" style={{ background: `hsl(var(--${tone}))` }} />
+    <section className="sim-card relative overflow-hidden rounded-2xl bg-card border p-3.5 sm:p-4 lg:p-5">
       <h2 className="font-serif text-lg sm:text-xl font-bold">{title}</h2>
       {note ? <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3 sm:mb-4">{note}</p> : <div className="mb-3 sm:mb-4" />}
       {children}
@@ -69,7 +68,7 @@ function SystemSummary({ s, prices, recalculating }: { s: Settings; prices: Pric
     { label: 'Power supply', value: s.threePhase ? '3-phase' : 'Single-phase', detail: 'Home connection' },
   ];
   return (
-    <section className="mb-2.5 rounded-2xl border-[3px] border-[#4f316a] bg-card px-3 py-2.5 shadow-[3px_3px_0_#4f316a] sm:mb-4 sm:p-3" aria-label="Proposed system">
+    <section className="sim-card mb-2.5 rounded-2xl border-[3px] border-[#4f316a] bg-card px-3 py-2.5 sm:mb-4 sm:p-3" aria-label="Proposed system">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[9px] font-black uppercase tracking-[0.14em] text-muted-foreground">System you’re exploring</p>
@@ -256,7 +255,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
           {s.tariff.controlled && (tab === 'live' || tab === 'setup') && (
             <ControlledLoadCard tariff={s.tariff} onChange={onTimer} yearly={timerWorth} />
           )}
-          <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
+          <div className={show('live')}><Section title="Key moments today" note="Tap a moment to jump there.">
             {momentsOpen && <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />}
             <button type="button" onClick={() => setMomentsOpen((open) => !open)} aria-expanded={momentsOpen}
               className="mx-auto mt-2 flex w-fit items-center justify-center gap-2 rounded-lg border border-[#4f316a]/35 bg-transparent px-3 py-1.5 text-xs font-semibold text-[#4f316a] transition-colors hover:bg-muted/60">
@@ -280,7 +279,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
               <Button size="sm" onClick={() => setReport(true)}>Compare</Button>
             </div>
           )}
-            <section className="rounded-xl border bg-card p-3 sm:p-4">
+            <section className="sim-card rounded-xl border bg-card p-3 sm:p-4">
               <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <h2 className="font-serif text-base font-bold sm:text-lg">Your bill vs this system</h2>
                 <p className="text-[11px] text-muted-foreground">Estimated daily cost</p>
@@ -296,8 +295,8 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
             <Button variant="outline" onClick={() => setTab('live')}><ArrowLeft className="w-4 h-4 mr-2" />Back to my system</Button>
           </div>
           <div className={cn('grid md:grid-cols-2 gap-4 lg:gap-6', show('setup'))}>
-            <Section tone="chart-5" title="Optimise" note="Pick a goal and we’ll find the best combination. You can then fine-tune it with the sliders."><OptimisePanel home={home} s={s} set={set} /></Section>
-            <Section tone="chart-4" title="System size" note="Try different solar and battery sizes.">
+            <Section title="Optimise" note="Pick a goal and we’ll find the best combination. You can then fine-tune it with the sliders."><OptimisePanel home={home} s={s} set={set} /></Section>
+            <Section title="System size" note="Try different solar and battery sizes.">
               <div className="space-y-4">
                 {recalculating ? <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">{calculationError ? 'Couldn’t refresh the energy estimate. Try another adjustment.' : <><Loader2 className="h-3.5 w-3.5 animate-spin" />Updating energy estimate…</>}</p> : <ChargeIndicator steps={steps} cap={s.cap} />}
                 <SystemControls s={s} set={set} panelKw={panelKw(prices)} />
