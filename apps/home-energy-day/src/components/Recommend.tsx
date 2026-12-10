@@ -91,7 +91,7 @@ function pickHeading(p: Rec) {
 /** Badge colour by category. */
 function pickBadgeTone(p: Rec) {
   if (p.keys.includes('overall')) return 'bg-[hsl(var(--heading-yellow))]';
-  if (p.keys.includes('payback')) return 'bg-[hsl(var(--heading-orange))]';
+  if (p.keys.includes('payback')) return 'bg-secondary';
   if (p.keys.includes('roi')) return 'bg-[hsl(var(--heading-yellow))]';
   return 'bg-[hsl(var(--heading-blue))]';
 }

@@ -73,9 +73,9 @@ export function CostCard({ t, billDaily, bill, yearlySaving, projectionLoading, 
           <p className="tnum text-lg font-bold leading-tight">{money(net)}<span className="ml-1 text-[11px] font-medium text-muted-foreground">/day</span></p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground">
-        <p className="text-sm font-bold">{saved >= 0 ? 'Estimated saving' : 'Estimated extra'} <span className="tnum">{money(Math.abs(saved))}/day</span>{saved >= 0 && billDaily > 0 && <span className="ml-1 text-xs font-medium text-primary-foreground/75">({savedPct}%)</span>}</p>
-        <p className="text-xs text-primary-foreground/80">{yearlyType} {annual}{yearlySaving === undefined ? '' : '/year'}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border-l-4 border-primary bg-foreground px-3 py-2 text-background">
+        <p className="text-sm font-bold">{saved >= 0 ? 'Estimated saving' : 'Estimated extra'} <span className="tnum">{money(Math.abs(saved))}/day</span>{saved >= 0 && billDaily > 0 && <span className="ml-1 text-xs font-medium text-background/75">({savedPct}%)</span>}</p>
+        <p className="text-xs text-background/80">{yearlyType} {annual}{yearlySaving === undefined ? '' : '/year'}</p>
       </div>
       <details className="group rounded-lg border bg-background">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">

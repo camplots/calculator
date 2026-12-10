@@ -415,7 +415,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
   const total = sum.total;
   const [answer, setAnswer] = useState<'yes' | 'no' | null>(b.invoiceTotal ? 'no' : null);
   return (
-    <aside className="lg:sticky lg:top-24 rounded-2xl p-5 bg-primary text-primary-foreground shadow-[var(--shadow-soft)] space-y-3">
+    <aside className="lg:sticky lg:top-24 rounded-2xl border-l-4 border-primary p-5 bg-foreground text-background shadow-[var(--shadow-soft)] space-y-3">
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]"><ReceiptText className="w-4 h-4" />Your bill{days ? ` · ${days} days` : ''}</div>
       {Number.isFinite(total) && days ? <>
         <div className="text-center">
@@ -425,13 +425,13 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-center tnum">
           {([['Per quarter', (total / days) * 91], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
-            <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
+            <div key={k} className="rounded-lg bg-background/10 px-1.5 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
           ))}
         </div>
         <p className="font-semibold text-center pt-1">Does this match your bill?</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button size="sm" aria-pressed={answer === 'yes'} className={cn('border-2 border-[#13204b] bg-[#6fe0b0] text-[#13204b] font-extrabold hover:bg-[#6fe0b0] hover:brightness-105', answer === 'yes' ? 'ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary' : 'animate-pulse shadow-[0_0_0_5px_rgba(111,224,176,0.55)] hover:animate-none')} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}><CheckCircle2 className="w-4 h-4 mr-1.5" />Yes, looks right</Button>
-          <Button size="sm" variant="outline" className="bg-transparent text-primary-foreground border-primary-foreground/40 data-[on=true]:bg-primary-foreground data-[on=true]:text-primary" data-on={answer === 'no'} onClick={() => { setAnswer('no'); up({ invoiceChoice: undefined }); }}>No, let me check</Button>
+          <Button size="sm" aria-pressed={answer === 'yes'} className={cn('border-2 border-[#13204b] bg-[#6fe0b0] text-[#13204b] font-extrabold hover:bg-[#6fe0b0] hover:brightness-105', answer === 'yes' ? 'ring-2 ring-background ring-offset-2 ring-offset-foreground' : 'animate-pulse shadow-[0_0_0_5px_rgba(111,224,176,0.55)] hover:animate-none')} onClick={() => { setAnswer('yes'); up({ invoiceChoice: 'replicated' }); }}><CheckCircle2 className="w-4 h-4 mr-1.5" />Yes, looks right</Button>
+          <Button size="sm" variant="outline" className="bg-transparent text-background border-background/40 data-[on=true]:bg-background data-[on=true]:text-foreground" data-on={answer === 'no'} onClick={() => { setAnswer('no'); up({ invoiceChoice: undefined }); }}>No, let me check</Button>
         </div>
         {answer === 'yes' && <p className="text-xs text-center opacity-80">✓ Great — continue to build your energy profile.</p>}
       </> : <p className="text-xs opacity-70">The totals appear once every figure is in.</p>}
@@ -447,7 +447,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
             <tr><td className="py-1">Controlled load supply</td><td className="text-right">{money(sum.controlled.supply)}</td></tr>
           </>}
           {sum.credit > 0 && <tr><td className="py-1">Solar credit</td><td className="text-right">−{money(sum.credit)}</td></tr>}
-          <tr className="border-t border-primary-foreground/20 font-bold text-base"><td className="pt-2">Total</td><td className="pt-2 text-right">{money(total)}</td></tr>
+          <tr className="border-t border-background/20 font-bold text-base"><td className="pt-2">Total</td><td className="pt-2 text-right">{money(total)}</td></tr>
         </tbody>
       </table>
       <p className="text-xs opacity-80">Check each line against your bill and go back to fix any figure, or enter your bill total below.</p>
@@ -455,7 +455,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
         Total on your bill (optional — to check it matches)
         <Input type="number" min={0} step="any" placeholder="e.g. 612.40" value={b.invoiceTotal ?? ''} onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => up({ invoiceTotal: e.target.value === '' ? null : Number(e.target.value) })}
-          className="mt-1 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/40" />
+          className="mt-1 bg-background text-foreground placeholder:text-muted-foreground" />
       </label>
       {Number.isFinite(total) && b.invoiceTotal !== null && b.invoiceTotal > 0 && (() => {
         const d = total - b.invoiceTotal; const pct = Math.abs(d) / b.invoiceTotal;
