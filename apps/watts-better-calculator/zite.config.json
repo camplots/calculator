@@ -1,0 +1,14 @@
+{
+  "id": "hw2rcnmb3g",
+  "accessMode": "external",
+  "brandKitId": "bk_8vSGobuW5P",
+  "brandKitThemeHash": "d66oo1",
+  "envVars": {
+    "ZITE_CRM_API_KEY": {
+      "description": "API key used by the calculator to securely create CRM handoff records when a visitor requests a personalised report or installer offer."
+    },
+    "ZITE_GEMINI_API_KEY": {
+      "description": "Google AI Studio Gemini API key for reading uploaded electricity bills and extracting their figures in the calculator."
+    }
+  }
+}

@@ -1,0 +1,317 @@
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&family=Geist+Mono:wght@300;400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .solution-overall { background-color: hsl(var(--solution-overall)); }
+  .solution-payback { background-color: hsl(var(--solution-payback)); }
+  .solution-independent { background-color: hsl(var(--solution-independent)); }
+}
+
+@layer base {
+  :root {
+    /* Theme variables */
+    --shadow-rgb: 0 0 0;
+
+    /* Auto-restored theme variables */
+    --shadow-x: 0px;
+    --shadow-y: 4px;
+    --shadow-blur: 12px;
+    --shadow-spread: -1px;
+    --shadow-opacity: 0.8;
+    --shadow-color: #000000;
+    --shadow-2xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-sm: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) / 4) calc(var(--shadow-blur) / 2) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-md: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) / 2) calc(var(--shadow-blur) * 2) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-lg: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-2xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 2.5));
+    --shadow: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) / 2) calc(var(--shadow-blur) / 2) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+
+    --background: 40 65% 95%;
+    --foreground: 231 44% 12%;
+    --muted: 40 65% 92%;
+    --muted-foreground: 0 0% 42%;
+    --popover: 40 65% 95%;
+    --popover-foreground: 231 44% 12%;
+    --border: 40 65% 86%;
+    --input: 40 65% 86%;
+    --card: 40 65% 95%;
+    --card-foreground: 231 44% 12%;
+    --primary: 24 100% 40%;
+    --primary-foreground: 0 0% 4%;
+    --secondary: 155 80% 76%;
+    --secondary-foreground: 0 0% 4%;
+    --accent: 50 100% 68%;
+    --accent-foreground: 0 0% 4%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 4%;
+    --ring: 24 100% 40%;
+    --radius: 0.75rem;
+    --sidebar-background: 40 65% 95%;
+    --sidebar-foreground: 231 44% 12%;
+    --sidebar-primary: 24 100% 40%;
+    --sidebar-primary-foreground: 0 0% 4%;
+    --sidebar-accent: 50 100% 68%;
+    --sidebar-accent-foreground: 0 0% 4%;
+    --sidebar-border: 40 65% 86%;
+    --sidebar-ring: 24 100% 40%;
+    --chart-1: 24 100% 40%;
+    --chart-2: 72 70% 34%;
+    --chart-3: 173 70% 35%;
+    --chart-4: 197 70% 44%;
+    --chart-5: 103 70% 36%;
+    --heading-yellow: 51 100% 57%;
+    --heading-blue: 203 91% 72%;
+    --heading-lavender: 258 91% 76%;
+    --heading-orange: 25 100% 54%;
+    --solution-overall: 45 72% 93%;
+    --solution-payback: 151 36% 92%;
+    --solution-independent: 205 48% 93%;
+    --explorer-results: 20 100% 58%;
+    --font-sans: 'Hanken Grotesk', sans-serif;
+    --font-serif: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --accent-ink: 340 78% 42%;
+    --font-mono: 'Geist Mono', 'Courier New', monospace;
+    --chart-1-ink: 16 70% 42%;
+    --chart-2-ink: 36 85% 34%;
+    --chart-3-ink: 155 55% 30%;
+    --chart-4-ink: 208 65% 38%;
+    --chart-5-ink: 262 40% 45%;
+    --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 2px 3px rgb(30 25 60 / 0.06), 0 12px 28px -10px rgb(30 25 60 / 0.22);
+  }
+
+  .dark {
+    --background: 0 0% 9.0196%;
+    --foreground: 0 0% 89.8039%;
+
+    --card: 0 0% 14.9020%;
+    --card-foreground: 0 0% 89.8039%;
+
+    --popover: 0 0% 14.9020%;
+    --popover-foreground: 0 0% 89.8039%;
+
+    --primary: 217.2193 91.2195% 59.8039%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 14.9020%;
+    --secondary-foreground: 0 0% 89.8039%;
+
+    --muted: 0 0% 12.1569%;
+    --muted-foreground: 0 0% 63.9216%;
+
+    --accent: 224.4444 64.2857% 32.9412%;
+    --accent-foreground: 213.3333 96.9231% 87.2549%;
+
+    --destructive: 0 84% 67%;
+    --destructive-foreground: 0 63% 10%;
+
+    --border: 0 0% 25.0980%;
+    --input: 0 0% 25.0980%;
+    --ring: 217.2193 91.2195% 59.8039%;
+
+    --chart-1: 213.1169 93.9024% 67.8431%;
+    --chart-2: 217.2193 91.2195% 59.8039%;
+    --chart-3: 221.2121 83.1933% 53.3333%;
+    --chart-4: 224.2781 76.3265% 48.0392%;
+    --chart-5: 225.9310 70.7317% 40.1961%;
+
+    --sidebar-background: 0 0% 9.0196%;
+    --sidebar-foreground: 0 0% 89.8039%;
+    --sidebar-primary: 217.2193 91.2195% 59.8039%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224.4444 64.2857% 32.9412%;
+    --sidebar-accent-foreground: 213.3333 96.9231% 87.2549%;
+    --sidebar-border: 0 0% 25.0980%;
+    --sidebar-ring: 217.2193 91.2195% 59.8039%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.flow-line {
+  stroke-dasharray: 2 10;
+  animation: flow 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-line { animation: none; }
+}
+
+/* =====================================================================
+   Watts Better look: navy + sun yellow on sky blue, thick navy outlines,
+   hard offset shadows, condensed Anton headlines and Space Mono labels.
+   ===================================================================== */
+:root {
+  --navy: #13204b;
+  --sun: #ffc93c;
+  --nb-shadow: #ff8fb1;
+}
+body { font-weight: 500; }
+
+/* Headline face: Barlow Condensed Bold — still compact, but with open letter shapes that stay readable at small sizes */
+.font-serif, .font-display {
+  font-family: var(--font-display);
+  font-weight: 700 !important;
+  font-synthesis: none;
+  letter-spacing: 0.025em !important;
+  line-height: 1.08;
+}
+.font-mono { letter-spacing: 0.04em; }
+
+/* 3D headline: a hard coloured copy behind the letters */
+.h-3d { text-transform: uppercase; line-height: 1; }
+/* only on bigger screens: on a phone the offset copy is too small to read as an effect and just muddies the letters */
+@media (min-width: 768px) { .h-3d { text-shadow: 5px 5px 0 var(--h3d, #ff8fb1); } }
+
+/* eyebrow pill */
+.nb-pill {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  border: 2.5px solid var(--navy); border-radius: 999px;
+  padding: 0.18rem 0.75rem;
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--navy);
+  background: #fff;
+}
+@media (min-width: 640px) { .nb-pill { font-size: 0.74rem; } }
+
+/* cards */
+.nb-card { border: 3px solid var(--navy); border-radius: 1.5rem; box-shadow: 6px 6px 0 var(--nb-shadow); color: var(--navy); }
+.bg-card {
+  background-image: none;
+  background-color: #fff;
+  border-width: 3px;
+  border-color: var(--navy);
+  box-shadow: 5px 5px 0 var(--nb-shadow);
+}
+.sh-sun { --nb-shadow: #ffc93c; } .sh-pink { --nb-shadow: #ff8fb1; } .sh-lav { --nb-shadow: #b7a4f4; }
+.sh-mint { --nb-shadow: #6fe0b0; } .sh-peach { --nb-shadow: #ffb482; } .sh-navy { --nb-shadow: #13204b; }
+.bg-muted, .bg-secondary { box-shadow: none; }
+
+/* buttons: navy pills with a yellow hard shadow; yellow ones with a navy outline */
+button.inline-flex.rounded-md, a.inline-flex.rounded-md { border-radius: 999px; font-weight: 800; }
+button.inline-flex.bg-primary, a.inline-flex.bg-primary {
+  background-color: var(--navy); color: #fff;
+  border: 3px solid var(--navy);
+  box-shadow: 4px 4px 0 var(--sun);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+button.inline-flex.bg-accent, a.inline-flex.bg-accent {
+  background-color: var(--sun); color: var(--navy);
+  border: 3px solid var(--navy);
+  box-shadow: 4px 4px 0 var(--navy);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+button.inline-flex.border-input, a.inline-flex.border-input {
+  background-color: #fff; color: var(--navy);
+  border: 3px solid var(--navy);
+  box-shadow: 3px 3px 0 var(--navy);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+button.inline-flex.border-input:hover { background-color: var(--sun); }
+button.inline-flex.bg-primary:hover:not(:disabled), button.inline-flex.bg-accent:hover:not(:disabled), button.inline-flex.border-input:hover:not(:disabled) { transform: translate(-1px, -1px); }
+button.inline-flex.bg-primary:active:not(:disabled), button.inline-flex.bg-accent:active:not(:disabled), button.inline-flex.border-input:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--navy); }
+button.inline-flex.bg-primary:disabled { background-color: #8a93b4; border-color: #8a93b4; box-shadow: none; }
+.nb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  border: 3px solid var(--navy); border-radius: 999px; color: var(--navy);
+  font-weight: 800; font-size: 0.875rem; white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--navy);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.nb-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--navy); }
+.nb-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+.nb-btn svg { width: 1rem; height: 1rem; }
+
+/* The "do this next" button: electric orange with a slow pulse, so it's obvious what to press to carry on.
+   .btn-wait = something still needs answering first: paler and still, but it stays tappable and takes the visitor to the gap. */
+button.inline-flex.btn-go, a.inline-flex.btn-go {
+  background-color: #ff6a13; color: var(--navy);
+  border: 3px solid var(--navy); box-shadow: 4px 4px 0 var(--navy);
+  animation: go-pulse 2.2s ease-out infinite;
+}
+button.inline-flex.btn-go:hover:not(:disabled), a.inline-flex.btn-go:hover { background-color: #ff8238; }
+button.inline-flex.btn-go:disabled { animation: none; }
+button.inline-flex.btn-go.btn-wait { background-color: #ffe3d0; color: rgba(19, 32, 75, 0.7); border-style: dashed; box-shadow: 3px 3px 0 rgba(19, 32, 75, 0.35); animation: none; }
+@keyframes go-pulse {
+  0% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 0 rgba(255, 106, 19, 0.7); }
+  70%, 100% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 14px rgba(255, 106, 19, 0); }
+}
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.nudge { animation: nudge 0.55s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { button.inline-flex.btn-go, a.inline-flex.btn-go, .nudge { animation: none; } }
+
+/* fields */
+input.border-input, textarea.border-input, select.border-input {
+  background-color: #fff; border: 3px solid var(--navy); border-radius: 0.9rem; box-shadow: none; font-weight: 700;
+}
+input.border-input:focus-visible, textarea.border-input:focus-visible { outline: none; box-shadow: 3px 3px 0 hsl(var(--ring)); }
+
+/* tabs become a navy-outlined pill switch */
+[role='tablist'] {
+  background: #fff; border: 3px solid var(--navy); border-radius: 999px;
+  padding: 3px; height: auto; box-shadow: 3px 3px 0 var(--navy); color: var(--navy);
+}
+[role='tab'] { border-radius: 999px; font-weight: 800; color: var(--navy); padding-top: 0.3rem; padding-bottom: 0.3rem; }
+[role='tablist'] [role='tab'][data-state='active'] { background-color: var(--navy); color: #fff; box-shadow: none; }
+
+/* the rate-bracket cards on the rate clock */
+.rate-card { border: 3px solid var(--navy); border-radius: 1rem; background: #fff; color: var(--navy); transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
+.rate-card:hover { background: #fff7d1; }
+.rate-card.is-active { background: #fff0a8; transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--navy); }
+
+/* sliders */
+.slider-track { background: #fff; border: 3px solid var(--navy); height: 14px; }
+.slider-range { background: var(--sun); box-shadow: none; }
+.slider-thumb { background: var(--sun); border: 3px solid var(--navy); box-shadow: 2px 3px 0 var(--navy); }
+.flow-scrub { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; cursor: pointer; }
+.flow-scrub:focus-visible { outline: none; }
+.flow-scrub::-webkit-slider-runnable-track { box-sizing: border-box; height: 14px; border: 3px solid var(--navy); border-radius: 999px; background: #fff; }
+.flow-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -6px; border-radius: 50%; background: var(--sun); border: 3px solid var(--navy); box-shadow: 2px 3px 0 var(--navy); }
+.flow-scrub::-moz-range-track { box-sizing: border-box; height: 14px; border: 3px solid var(--navy); border-radius: 999px; background: #fff; }
+.flow-scrub::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--sun); border: 3px solid var(--navy); box-shadow: 2px 3px 0 var(--navy); }
+
+/* accent text: raspberry on light surfaces, sun yellow on navy ones */
+.text-accent { color: hsl(var(--accent-ink)); }
+.bg-primary .text-accent, .bg-navy .text-accent, .on-navy .text-accent { color: hsl(var(--accent)); }
+
+/* marquee band + sun */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { display: flex; width: max-content; animation: marquee 217s linear infinite; }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 60s linear infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .marquee-track, .spin-slow { animation: none; } }
+
+/* Slow fluoro glow for questions that need an answer */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #ff8a00, 0 0 10px 2px rgba(255, 138, 0, 0.35); border-color: #ff8a00; }
+  50% { box-shadow: 0 0 0 3px #ffe600, 0 0 34px 10px rgba(255, 200, 0, 0.75); border-color: #ffd000; }
+}
+.glow-pulse { animation: glow-pulse 3.2s ease-in-out infinite; border-color: #ff8a00; }
+@media (prefers-reduced-motion: reduce) { .glow-pulse { animation: none; box-shadow: 0 0 0 3px #ff8a00; } }
+
+/* Stronger version for the "Do you have existing solar?" question: the glow plus a slow background colour pulse */
+@keyframes answer-pulse {
+  0%, 100% { background-color: #fffbea; box-shadow: 0 0 0 2px #ff8a00, 0 0 10px 2px rgba(255, 138, 0, 0.35); border-color: #ff8a00; }
+  50% { background-color: #ffe27a; box-shadow: 0 0 0 3px #ffe600, 0 0 34px 10px rgba(255, 200, 0, 0.75); border-color: #ffd000; }
+}
+.answer-pulse { animation: answer-pulse 3.2s ease-in-out infinite; border-color: #ff8a00; background-color: #fff3c4; }
+@media (prefers-reduced-motion: reduce) { .answer-pulse { animation: none; background-color: #ffeaa0; box-shadow: 0 0 0 3px #ff8a00; } }

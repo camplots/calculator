@@ -1,0 +1,3 @@
+# Watts Better Calculator
+
+A separate public planning tool for Brisbane households considering solar and battery upgrades. Visitors can enter or upload electricity-bill figures, review an estimated daily energy profile, compare recommended systems, and explore how a selected setup performs across a modeled day. The calculator is designed to help people understand their options before deciding whether to request a personalised report or installer offer. Results are estimates, not guarantees.

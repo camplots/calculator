@@ -18,11 +18,5 @@
     "description": "Solutions Assessor ",
     "thumbnailUrl": "https://images.fillout.com/orgid-875502/flowpublicid-dkgbvv8e9n/widgetid-default/qKNfKdR4Y9BMq8b66mVtuq/Screenshot-2026-05-17-at-11.49.49aAM.png"
   },
-  "integrations": {
-    "openai": {
-      "type": "openai",
-      "connectionId": "svc_569426"
-    }
-  },
   "id": "dkgbvv8e9n"
 }
