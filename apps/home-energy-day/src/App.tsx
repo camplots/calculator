@@ -19,8 +19,6 @@ import { Settings, Tariff, withTimer } from './lib/sim';
 import type { Home, Option, Prices, Uplift } from './lib/types';
 import { leadPayload as fetchLeadPayload, calibrateBill, recommend, type RecommendOutputType } from 'zitejs/api';
 import { useWebMCP } from './lib/webmcp';
-import CampaignPage from './components/CampaignPages';
-import BillSizingArticle from './components/BillSizingArticle';
 
 document.title = 'Watts Better — solar & battery planner';
 
@@ -49,14 +47,14 @@ function Stepper({ stage, maxStage, go }: { stage: number; maxStage: number; go:
   );
 }
 
-function PlannerApp() {
+export default function App() {
   useWebMCP();
   // `bill` is what the form shows (blank until entered); `solid` is the same bill with blanks as 0, for the sums and the server
   const [bill, setBill] = useState<Bill>(START_BILL);
   const solid = useMemo(() => solidBill(bill), [bill]);
-  const [entry, setEntry] = useState<'upload' | 'manual'>(() => new URLSearchParams(window.location.search).get('entry') === 'manual' ? 'manual' : 'upload'); // how the bill figures are captured: upload first, typing them in only if chosen
+  const [entry, setEntry] = useState<'upload' | 'manual'>('upload'); // how the bill figures are captured: upload first, typing them in only if chosen
   const [source, setSource] = useState<UploadResult | null>(null);
-  const [visitedForm, setVisitedForm] = useState(() => new URLSearchParams(window.location.search).get('entry') === 'manual');
+  const [visitedForm, setVisitedForm] = useState(false);
   const [stage, setStage] = useState(0);
   const [maxStage, setMaxStage] = useState(0);
   const [chosen, setChosen] = useState<Settings | null>(null);
@@ -70,7 +68,7 @@ function PlannerApp() {
   // the energy profile is replicated on the server once the bill figures settle
   const [calib, setCalib] = useState<Calibration | null>(null);
   const [calibFailed, setCalibFailed] = useState(false);
-  const [recommendation, setRecommendation] = useState<{ home: Home; data: RecommendOutputType } | null>(null);
+  const [recommendation, setRecommendation] = useState<{ home: Home; threePhase: boolean; data: RecommendOutputType } | null>(null);
   const [recommendationBusy, setRecommendationBusy] = useState(false);
   const [recommendationFailed, setRecommendationFailed] = useState(false);
   const [settledBill] = useDebounce(bill, 500);
@@ -82,18 +80,19 @@ function PlannerApp() {
     return () => { live = false; };
   }, [settledBill]);
   const [clTimer, setClTimer] = useState(false); // the visitor's choice for a controlled load: overnight as it is, or a daytime timer on solar
+  const threePhase = !!solid.threePhase;
   const home = useMemo(() => calib && { existingPv: solid.existingPv, loadScale: calib.loadScale, loadProfileKw: calib.loadProfileKw, tariff: tariffOf(solid, clTimer), sunHours: calib.settings.sunHours, season: calib.settings.season }, [calib, solid, clTimer]);
   useEffect(() => {
     if (!home) return;
     let live = true;
     setRecommendation(null); setRecommendationBusy(true); setRecommendationFailed(false);
-    recommend({ home, threePhase: false })
-      .then((data) => { if (live) setRecommendation({ home, data }); })
+    recommend({ home, threePhase })
+      .then((data) => { if (live) setRecommendation({ home, threePhase, data }); })
       .catch(() => { if (live) setRecommendationFailed(true); })
       .finally(() => { if (live) setRecommendationBusy(false); });
     return () => { live = false; };
-  }, [home]);
-  const recommendationSeed = recommendation?.home === home ? recommendation.data : null;
+  }, [home, threePhase]);
+  const recommendationSeed = recommendation?.home === home && recommendation.threePhase === threePhase ? recommendation.data : null;
   const total = billLines(solid).total;
   /** Move the controlled load to a daytime timer (or back): the systems being looked at follow the choice. */
   const setTimer = (on: boolean) => {
@@ -249,7 +248,7 @@ function PlannerApp() {
           : <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>)}
         {stage === 2 && !home && <p className="text-sm text-muted-foreground flex items-center gap-2 py-10"><Loader2 className="w-4 h-4 animate-spin" />Replicating your energy profile from your bill…</p>}
         {stage === 2 && home && (
-          <Recommend home={home} seed={recommendationSeed} onTimer={setTimer} onPreview={setUplift} onExplore={(pick, _picks, tariff, p) => {
+          <Recommend home={home} threePhase={threePhase} seed={recommendationSeed} onTimer={setTimer} onPreview={setUplift} onExplore={(pick, _picks, tariff, p) => {
             const st = settingsFor(pick.o, tariff);
             setPrices(p);
             setChosen(st); setSim(st); go(3); toast.success('System loaded into the day explorer');
@@ -279,13 +278,4 @@ function PlannerApp() {
       </main>}
     </div>
   );
-}
-
-export default function App() {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/solar-battery-calculator') return <CampaignPage campaignKey="core" />;
-  if (path === '/add-a-battery') return <CampaignPage campaignKey="battery" />;
-  if (path === '/solar-quote-comparison') return <CampaignPage campaignKey="quotes" />;
-  if (path === '/blog/how-to-size-solar-and-battery-from-electricity-bill') return <BillSizingArticle />;
-  return <PlannerApp />;
 }

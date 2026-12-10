@@ -9,7 +9,7 @@ export { MIN_NEW_PV, BATTERY_SIZES, THREE_PHASE_CAP, inverterFor, panelKw, fmtKw
  */
 export const solarRate = (prices: Prices, kw: number) =>
   prices.solarPerKw * (kw > 10.5 + 1e-6 ? 825 / 900 : kw > 8 + 1e-6 ? 860 / 900 : 1);
-export const DEFAULT_PRICES: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, usageGrowth: 2, panelW: 475 };
+export const DEFAULT_PRICES: Prices = { solarPerKw: 900, battPerKwh: 10200 / 9, escalation: 3, panelW: 475 };
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 /** New-solar sizes in whole panels, from MIN_NEW_PV up. Existing + new can't exceed 13.3 kW without a battery, or 15 kW with one. */
@@ -66,17 +66,17 @@ export function annual(s: Settings, seasonal = true, onDay?: (steps: Step[], day
   return y;
 }
 
-type Baselines = { y1: Year };
+/** Today's bill: the year-one figures, and the same four seasonal days averaged into a line-by-line breakdown. */
+type Baselines = { y1: Year; profile: ProfileDayResult };
 
 const baseSettings = (h: Home, tariff: Tariff, threePhase = false): Settings =>
   ({ existingPv: h.existingPv, newPv: 0, cap: 0, gridCharge: false, inverter: 5, exportLimit: threePhase ? 15 : 5, threePhase, loadScale: h.loadScale, loadProfileKw: h.loadProfileKw, sunHours: h.sunHours, season: h.season, tariff });
 
-/** Year-10 household: usage has grown, panels have worn, and batteries have faded. */
+/** Year-10 home: the same household use, with panels worn and the battery faded. */
 function year10(h: Home, prices: Prices, s: Settings, newCapHealth: number): Settings {
-  const g = Math.pow(1 + prices.usageGrowth / 100, 9);
   const wear = Math.pow(PANEL_WEAR, 9);
   return {
-    ...s, loadScale: h.loadScale.map((x) => x * g), loadProfileKw: h.loadProfileKw?.map((x) => x * g), existingPv: s.existingPv * wear, newPv: s.newPv * wear,
+    ...s, existingPv: s.existingPv * wear, newPv: s.newPv * wear,
     cap: s.cap * newCapHealth,
   };
 }
@@ -85,7 +85,9 @@ export function baselines(h: Home, tariff = h.tariff, threePhase = false, season
   // today's arrangement: any controlled load stays on its own tariff, so that moving it to a timer counts as part of the saving
   // Keep the existing system's export limit aligned with the home's phase configuration.
   const b = baseSettings(h, withTimer(tariff, false), threePhase);
-  return { y1: annual(b, seasonal) };
+  const days: ProfileDayResult[] = [];
+  const y1 = annual(b, seasonal, (steps, day) => days.push(profileOf(steps, day)));
+  return { y1, profile: averageDays(days) };
 }
 
 /** The current-system reference bill, averaged across all four seasons, anchors every year-one and year-ten savings comparison. */
@@ -125,7 +127,7 @@ function paybackFrom(years: number[], upfront: number) {
   return last > 0 ? Math.min(99, years.length + (upfront - cum) / last) : 99;
 }
 
-/** Ten-year projection: usage growth, price rises, panel wear and cycle-dependent battery fade. */
+/** Ten-year projection: price rises, panel wear and cycle-dependent battery fade. */
 export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r1: Year, upfront: number, seasonal = true, onDay10?: (steps: Step[], day: Settings) => void): Option {
   const cyclesYr = s.cap > 0 ? (r1.battKwh * 365) / s.cap : 0;
   const health10 = s.cap > 0 ? batteryHealth(cyclesYr, 10) : 1;
@@ -140,7 +142,8 @@ export function project(h: Home, prices: Prices, base: Baselines, s: Settings, r
   return {
     ...r1, newPv: s.newPv, cap: s.cap, inverter: s.inverter, gridCharge: s.gridCharge, exportLimit: s.exportLimit, threePhase: s.threePhase, panelKw: panelKw(prices), upfront,
     selfPct: Math.min(r1.selfPct, r10.selfPct), yearlySaving: s1, saving10: s10, cost10: r10.cost, years, tenYear, payback: paybackFrom(years, upfront),
-    roi: upfront > 0 ? (tenYear / upfront) * 100 : 0, cyclesYr, health10,
+    // ROI is the total savings over 10 years as a percentage of the outlay today
+    roi: upfront > 0 ? (accumulatedSavings10 / upfront) * 100 : 0, cyclesYr, health10,
   };
 }
 
@@ -305,17 +308,9 @@ export function optimise(h: Home, prices: Prices, gridCharge: boolean, threePhas
   });
   const goals = Object.fromEntries(goalPicks.map((p) => [p.key, p.o])) as Record<GoalKey, Option>;
   const best = goals.overall;
-  // One card per system: when the same system leads more than one category it appears once, carrying each category's name.
-  const picks: Pick[] = [];
-  for (const p of goalPicks) {
-    const same = picks.find((x) => sameSystem(x.o, p.o));
-    if (same) {
-      same.keys.push(p.key);
-      same.label = `${same.label} · ${p.label}`;
-      same.blurb = `${same.blurb} ${p.blurb}`;
-    } else picks.push({ ...p, keys: [...p.keys] });
-  }
-  return { best, baseline: bl.y1, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
+  // One card per category, each showing that category's winner, even when the same system wins more than one.
+  const picks: Pick[] = goalPicks.map((p) => ({ ...p, keys: [...p.keys] }));
+  return { best, baseline: bl.y1, todayProfile: bl.profile, picks, goalPicks, roiTop3, night, profileEvaluations, evaluatedSystems, goals };
 }
 
 /** Re-run each shortlisted combination on the household's calibrated bill-season profile for the Energy Profile comparison. */

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { billLines, feedInCredit } from '../src/lib/bill';
+import { billErrors, billLines, feedInCredit, START_BILL } from '../src/lib/bill';
 import type { Bill } from '../src/lib/bill';
 import { BATTERY_SIZES, GOAL_LABELS, GOAL_ORDER, INDEPENDENCE_TARGET, modeledSelfPoweredLabel, solarSuppliedSharePercent, type Home, type Prices } from '../src/lib/types';
 import { DEFAULT_HOURS, SEASONS, SUN_HOURS, netCost, simulate, totalsSeries, totalsUpTo, type Settings, type Tariff } from '../src/server/sim';
@@ -170,7 +170,8 @@ describe('savings stay anchored to today’s bill', () => {
     expect(withEscalation.years[0]).toBeCloseTo(withoutEscalation.years[0], 6);
     expect(withEscalation.years[9]).toBeCloseTo(withEscalation.saving10 * 1.03 ** 9, 6);
     expect(withEscalation.tenYear).not.toBeCloseTo(withoutEscalation.tenYear, 2);
-    expect(withEscalation.roi).toBeCloseTo((withEscalation.tenYear / upfront) * 100, 6);
+    // ROI is total 10-year savings divided by the outlay today
+    expect(withEscalation.roi).toBeCloseTo(((withEscalation.tenYear + upfront) / upfront) * 100, 6);
   });
 });
 
@@ -265,16 +266,15 @@ describe('the four recommendation categories', () => {
         expect(r.best).toBe(r.goals!.overall);
       });
 
-      test('a system that wins two categories is shown once with both names, and no category is replaced by a lesser system', () => {
+      test('every category has its own card showing its own winner, even when the same system wins more than one', () => {
         const r = resultFor(h);
+        expect(r.picks.map((p) => p.key)).toEqual(GOAL_ORDER);
         for (const k of GOAL_ORDER) {
-          const cards = r.picks.filter((p) => p.keys.includes(k));
-          expect(cards).toHaveLength(1);
-          expect(cards[0].o).toBe(r.goals![k]);
-          expect(cards[0].label).toContain(GOAL_LABELS[k]);
+          const card = r.picks.find((p) => p.key === k)!;
+          expect(card.keys).toEqual([k]);
+          expect(card.o).toBe(r.goals![k]);
+          expect(card.label).toBe(GOAL_LABELS[k]);
         }
-        expect(new Set(r.picks.map((p) => key(p.o))).size).toBe(r.picks.length);
-        expect(r.picks.flatMap((p) => p.keys).sort()).toEqual([...GOAL_ORDER].sort());
       });
 
       test('tests exactly the systems the sizing rules allow', () => {
@@ -315,7 +315,7 @@ describe('the four recommendation categories', () => {
           expect(o.upfront).toBe(costOf(h.home, DEFAULT_PRICES, o));
           expect(o.yearlySaving).toBeCloseTo(r.baseline.cost - o.cost, 6);
           expect(o.tenYear).toBeCloseTo(o.years.reduce((a, b) => a + b, 0) - o.upfront, 6);
-          expect(o.roi).toBeCloseTo((o.tenYear / o.upfront) * 100, 6);
+          expect(o.roi).toBeCloseTo(((o.tenYear + o.upfront) / o.upfront) * 100, 6);
           // payback is the point where the savings added up reach the outlay
           if (o.payback <= 10) expect(o.years.slice(0, Math.floor(o.payback)).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(o.upfront + 1e-6);
           expect(o.payback <= 10).toBe(o.tenYear >= 0);
@@ -410,6 +410,54 @@ describe('the four recommendation categories', () => {
         // the bill lines add up to the modelled net bill
         const cost = Object.values(p.importByPeriod).reduce((sum, row) => sum + row.cost, 0) - p.exportCredit + p.supplyCost + p.controlledLoadCost;
         close(cost, p.dailyCost, 6);
+      }
+    }
+  });
+
+  test('worked example: 20 kWh a day, summer, 36c flat, $1.41 supply, no solar', () => {
+    const b = bill({ days: 90, season: 'summer', existingPv: 0, hasSolar: false, tariff: touTariff({ mode: 'flat', flat: 36, supply: 141, feedIn: 3 }), use: { flat: 1800, peak: 0, shoulder: 0, offpeak: 0 } });
+    close(billLines(b).total, 774.9, 2); // 1800 kWh x 36c + 90 days x $1.41
+    const home = homeFrom(b);
+    const r = optimise(home, DEFAULT_PRICES, false, false);
+    close(r.baseline.cost, 3143, -1); // $774.90 x 365 / 90, within $5
+    const quick = r.goals!.payback;
+    expect(quick.cap).toBe(0);
+    expect(Math.round(quick.newPv / quick.panelKw)).toBe(12);
+    expect(quick.upfront).toBe(5140);
+    // ROI is total 10-year savings divided by the outlay today
+    const total = quick.years.reduce((sum, v) => sum + v, 0);
+    close(quick.roi, (total / quick.upfront) * 100, 6);
+    // household use is held at today's level, so the saving falls only through panel wear (year 1 $1,127, year 10 $1,110)
+    expect(quick.roi).toBeGreaterThan(245);
+    expect(quick.roi).toBeLessThan(253);
+  });
+
+  test('the phase answer is required on a new bill and sets the export limit used to rebuild the usage profile', () => {
+    expect(billErrors(START_BILL)).toContain('Let us know whether your home has 3-phase power.');
+    // plans saved before the question existed have no answer and stay single-phase
+    expect(billErrors({ ...START_BILL, threePhase: undefined }).filter((e) => e.includes('3-phase'))).toEqual([]);
+    const big = bill({ days: 90, season: 'summer', existingPv: 15, hasSolar: true, exported: 4300, use: { flat: 0, peak: 200, shoulder: 250, offpeak: 300 } });
+    const single = calibrate({ ...big, threePhase: false });
+    const three = calibrate({ ...big, threePhase: true });
+    // 47.8 kWh a day of exports can't leave a single-phase home at 5 kW, but fits at 15 kW
+    expect(single.exportModel).toBeLessThan(single.exportTarget - 1);
+    expect(single.unmatched).toContain('exports');
+    close(three.exportModel, three.exportTarget, 6);
+    expect(three.unmatched).not.toContain('exports');
+  });
+
+  test('the bill table lines up with the cards: today and each system add up to the yearly bill and the saving', () => {
+    for (const h of households) {
+      const r = resultFor(h);
+      close(r.todayProfile.dailyCost * 365, r.baseline.cost, 1);
+      for (const p of r.picks) {
+        const e = r.evaluatedSystems.find((x) => x.option === p.o)!;
+        close(e.year1AnnualProfile.dailyCost * 365, p.o.cost, 1);
+        close((r.todayProfile.dailyCost - e.year1AnnualProfile.dailyCost) * 365, p.o.yearlySaving, 1);
+        for (const profile of [r.todayProfile, e.year1AnnualProfile]) {
+          const imports = Object.values(profile.importByPeriod).reduce((sum, row) => sum + row.cost, 0);
+          close(imports - profile.exportCredit + profile.supplyCost + profile.controlledLoadCost, profile.dailyCost, 6);
+        }
       }
     }
   });

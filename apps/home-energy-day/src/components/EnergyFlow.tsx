@@ -460,20 +460,20 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
 
               {/* solar: a dot for every kWh made so far */}
               <Card x={690} y={63} w={232} h={cardHeight(84, solarDots.length, 8, 6)} tab={{ color: '#3ba55d', h: 68 }} />
-              <FitText x={722} y={105} size={hasSolar ? 40 : 30} maxW={184} style={bigText}>{hasSolar ? `${solarMade.toFixed(1)} kWh` : 'No solar'}</FitText>
+              <FitText x={722} y={105} size={hasSolar ? 40 : 30} maxW={184} style={bigText}>{hasSolar ? `${Math.max(0, solarMade).toFixed(1)} kWh` : 'No solar'}</FitText>
               {hasSolar && <FitText x={722} y={133} size={22} maxW={184} style={smallText}>{`NOW ${kwTxt(s.solarMade)}`}</FitText>}
               <DotField x={722} y={63 + 84} cols={8} maxRows={6} dots={solarDots} />
 
               {/* home: a dot for every kWh used so far, coloured by where it came from */}
               <Card x={41} y={541} w={212} h={cardHeight(84, homeDots.length, 7, 6)} tab={{ color: '#f4a21c', h: 68 }} />
-              <FitText x={73} y={583} size={40} maxW={166} style={bigText}>{`${homeUsed.toFixed(1)} kWh`}</FitText>
+              <FitText x={73} y={583} size={40} maxW={166} style={bigText}>{`${Math.max(0, homeUsed).toFixed(1)} kWh`}</FitText>
               <FitText x={73} y={611} size={22} maxW={166} style={smallText}>{`NOW ${kwTxt(s.load)}`}</FitText>
               <DotField x={73} y={541 + 84} cols={7} maxRows={6} dots={homeDots} />
 
               {/* grid: dots bought from it, then dots sold to it */}
               <Card x={940} y={541} w={240} h={cardHeight(104, gridDots.length, 8, 6)} tab={{ color: '#8b53d6', h: 88 }} />
-              <FitText x={972} y={575} size={22} maxW={194} style={smallText}>{`BOUGHT ${gridBought.toFixed(1)} kWh`}</FitText>
-              <FitText x={972} y={603} size={22} maxW={194} style={smallText}>{`SOLD ${gridSold.toFixed(1)} kWh`}</FitText>
+              <FitText x={972} y={575} size={22} maxW={194} style={smallText}>{`BOUGHT ${Math.max(0, gridBought).toFixed(1)} kWh`}</FitText>
+              <FitText x={972} y={603} size={22} maxW={194} style={smallText}>{`SOLD ${Math.max(0, gridSold).toFixed(1)} kWh`}</FitText>
               <FitText x={972} y={631} size={20} maxW={194} style={smallText}>{exporting ? `NOW SELLING ${kwTxt(s.exportKw)}` : importing ? `NOW BUYING ${kwTxt(gridKw)}` : 'NOW IDLE'}</FitText>
               <DotField x={972} y={541 + 104} cols={8} maxRows={6} dots={gridDots} />
 
@@ -513,9 +513,9 @@ export default function EnergyFlow({ steps, tariff, hasSolar, hasBattery = false
         </div>
         <div className={cn('sm:hidden mt-2 grid grid-cols-2 gap-2', full && 'hidden')}>
           {[
-            { color: '#3ba55d', label: 'Solar', now: hasSolar ? `now ${kwTxt(s.solarMade)}` : '', value: hasSolar ? `${solarMade.toFixed(1)} kWh` : 'None yet', wide: false },
-            { color: '#f4a21c', label: 'Home', now: `now ${kwTxt(s.load)}`, value: `${homeUsed.toFixed(1)} kWh`, wide: false },
-            { color: '#8b53d6', label: 'Grid', now: exporting ? `selling ${kwTxt(s.exportKw)}` : importing ? `buying ${kwTxt(gridKw)}` : 'idle', value: `${gridBought.toFixed(1)} bought · ${gridSold.toFixed(1)} sold`, wide: true },
+            { color: '#3ba55d', label: 'Solar', now: hasSolar ? `now ${kwTxt(s.solarMade)}` : '', value: hasSolar ? `${Math.max(0, solarMade).toFixed(1)} kWh` : 'None yet', wide: false },
+            { color: '#f4a21c', label: 'Home', now: `now ${kwTxt(s.load)}`, value: `${Math.max(0, homeUsed).toFixed(1)} kWh`, wide: false },
+            { color: '#8b53d6', label: 'Grid', now: exporting ? `selling ${kwTxt(s.exportKw)}` : importing ? `buying ${kwTxt(gridKw)}` : 'idle', value: `${Math.max(0, gridBought).toFixed(1)} bought · ${Math.max(0, gridSold).toFixed(1)} sold`, wide: true },
             ...(hasBattery ? [{ color: '#e5494d', label: pct !== null ? `Battery ${pct}%` : 'Battery', now: '', value: battWord === 'IDLE' ? 'Idle' : `${battWord === 'CHARGING' ? 'Charging' : 'Powering'} ${kwTxt(battVal)}`, wide: true }] : []),
           ].map((c) => (
             <p key={c.label} className={cn('flex items-center gap-2 rounded-full border-[3px] border-[#13204b] bg-white px-3 py-1 text-sm font-bold leading-tight', c.wide && 'col-span-2')}>

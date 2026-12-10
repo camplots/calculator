@@ -5,7 +5,7 @@ import type { Period, SeasonKey, Tariff } from './sim';
  * The pricing, recommendation engine, 10-year projections, plan comparison and report/CRM building live in `src/server/`
  * and only run in backend endpoints.
  */
-export type Prices = { solarPerKw: number; battPerKwh: number; escalation: number; usageGrowth: number; panelW: number };
+export type Prices = { solarPerKw: number; battPerKwh: number; escalation: number; panelW: number };
 export type Home = { existingPv: number; loadScale: number[]; loadProfileKw?: number[]; tariff: Tariff; sunHours?: number; season?: SeasonKey };
 export type ProfileStep = { hour: number; load: number; pv: number; sunHome: number; battSun: number; battOld: number; battOldSun: number; battGrid: number; gridHome: number; exportKw: number };
 export type SystemProfile = { newPv: number; cap: number; inverter: number; steps: ProfileStep[] };
@@ -36,7 +36,7 @@ export type Year = {
 };
 export type Config = { newPv: number; cap: number; inverter: number; gridCharge: boolean; exportLimit?: number; threePhase?: boolean };
 export type Option = Year & Config & {
-  panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; roi: number;
+  panelKw: number; upfront: number; yearlySaving: number; saving10: number; payback: number; tenYear: number; /** Total savings over 10 years as a % of the outlay today. */ roi: number;
   cyclesYr: number; health10: number; years: number[]; cost10: number;
 };
 /**
@@ -53,7 +53,7 @@ export const modeledSelfPoweredLabel = (value: number) => value > 99 ? '>99%' : 
 export const INDEPENDENCE_TARGET = 99;
 
 export type PickKey = 'overall' | 'payback' | 'independence' | 'roi';
-/** One recommended system. If the same system wins more than one measure it appears once, with all its labels (`keys`). */
+/** One category's winner. If the same system wins more than one category, each category still has its own pick. */
 export type Pick = { key: PickKey; keys: PickKey[]; label: string; blurb: string; o: Option };
 export type GoalKey = PickKey;
 /** The four categories, in display order, with the names shown everywhere in the app. */
@@ -65,7 +65,7 @@ export const GOAL_LABELS: Record<GoalKey, string> = {
   independence: 'Most energy independent',
 };
 export type Recommendation = {
-  best: Option; baseline: Year; picks: Pick[]; goalPicks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option | null>;
+  best: Option; baseline: Year; /** Today's bill, line by line, on the same basis as each system's `year1AnnualProfile`. */ todayProfile: ProfileDayResult; picks: Pick[]; goalPicks: Pick[]; roiTop3: Option[]; night: number; goals?: Record<GoalKey, Option | null>;
   /** Every eligible system with year-one/year-ten annual-average and exact visitor bill-season profile outputs. */
   evaluatedSystems: EvaluatedSystem[];
   /** Every eligible candidate evaluated on the visitor's exact calibrated season profile at 3-minute resolution. */

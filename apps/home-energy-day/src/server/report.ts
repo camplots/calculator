@@ -181,7 +181,6 @@ function analyse(ctx: Ctx, tag: 'A' | 'B', s0: Settings) {
   const sens = [
     { label: 'No electricity price rises', p: { ...prices, escalation: 0 } },
     { label: `Faster price rises (${prices.escalation + 3}%/yr)`, p: { ...prices, escalation: prices.escalation + 3 } },
-    { label: 'Usage stays flat', p: { ...prices, usageGrowth: 0 } },
     { label: 'Install costs 15% higher', p: { ...prices, solarPerKw: prices.solarPerKw * 1.15, battPerKwh: prices.battPerKwh * 1.15 } },
   ].map((x) => ({ ...x, o: evaluate(sHome, x.p, cfg(s), s.tariff, bt).o }));
 
@@ -516,7 +515,7 @@ ${legend([['Solar, direct', C.sun], ['Battery', C.green], ['Grid', C.slate], ['S
     hero('Upfront (after rebates)', dollars(S.o.upfront), C.navy),
     hero('Saves in year 1', dollars(S.o.yearlySaving), C.green, `${dollars(S.o.yearlySaving / 12)} a month`),
     hero('Pays for itself in', yrs(S.o.payback), C.orange),
-    hero('10-year net', dollars(S.o.tenYear), C.violet, `${pct(S.o.roi)} return`),
+    hero('10-year net', dollars(S.o.tenYear), C.violet, `${dollars(S.o.tenYear + S.o.upfront)} saved · ${pct(S.o.roi)} ROI`),
   ]);
 
   const cmpRows: [string, (o: Option) => string, (o: Option) => number, boolean][] = [
@@ -733,9 +732,9 @@ ${meter('Modelled solar-supplied share', Math.min(o.selfPct, 99), 100, null, mod
 
     // payback
     out.push(section(`${h2(pt('When you’re in front'), accent(S))}
-<p class="lead">Your running total after today’s upfront cost of ${dollars(o.upfront)}. Year 1 and Year 10 savings are both measured against today’s bill; electricity price rises of ${prices.escalation}%/yr are applied to the savings cash flow, alongside modeled usage growth, panel wear and battery fade.</p>
+<p class="lead">Your running total after today’s upfront cost of ${dollars(o.upfront)}. Year 1 and Year 10 savings are both measured against today’s bill; electricity price rises of ${prices.escalation}%/yr are applied to the savings cash flow, alongside modeled panel wear and battery fade.</p>
 <div class="keep">${payChart([{ o, color: accent(S), label: shortName(S) }])}
-${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green), hero('10-year net', dollars(o.tenYear), C.violet, `${pct(o.roi)} return`), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>
+${tiles([hero('Pays back in', yrs(o.payback), C.orange), hero('Saved in 10 years', dollars(o.tenYear + o.upfront), C.green, `${pct(o.roi)} ROI`), hero('10-year net', dollars(o.tenYear), C.violet), hero('CO<sub>2</sub> avoided', `${n1(S.co2)} t/yr`, C.teal, `about ${Math.round(S.co2 * 45)} trees`)])}</div>
 <p class="small muted">CO<sub>2</sub> avoided includes the emissions displaced by the solar you export.</p>`));
 
     // a day with the system
@@ -854,7 +853,7 @@ ${systems.map((S) => `${h2(`${both ? shortName(S) + ' · ' : ''}Seasons`, C.teal
 ${S.seasons.map((x) => `<tr><td style="font-weight:700;color:${BNE[x.key].ink}">${x.label}</td><td class="num">${n1(x.pv)} kWh</td><td class="num">$${x.before.toFixed(2)}</td><td class="num"><b>$${x.cost.toFixed(2)}</b></td><td class="num">${modeledSelfPoweredLabel(x.self)}</td></tr>`).join('')}
 </tbody></table>`).join('')}
 ${h2('Assumptions', C.slate)}
-${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `about $${prices.solarPerKw}/kW on average; larger systems cost less per kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Household usage growth', `${prices.usageGrowth}%/yr`], ['Panel wear', '0.5%/yr'], ['Battery fade', '30% over 10 years at 1 equivalent full cycle/day, scaled to actual throughput'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
+${kv([['Solar output', 'About 4.2 kWh per kW of panels a day on average over the year; more in summer, less in winter, and spread across the day for each season (checked against APVI Queensland solar curves)'], ['Solar installed (after rebates)', `about $${prices.solarPerKw}/kW on average; larger systems cost less per kW`], ['Panel size', `${prices.panelW} W`], ['Battery installed (after rebates)', P?.favourite ? `From your favourite, ${esc(P.favourite.name)} (${P.favourite.priceText} for ${fmtKw(P.favourite.kwh)} kWh, standard estimate); the calculator scales a straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh` : `Straight-line total-price curve from $${Math.round(9 * battRate(prices, 9))} at 9 kWh to $${Math.round(48 * battRate(prices, 48))} at 48 kWh`], ['Electricity price rises', `${prices.escalation}%/yr`], ['Panel wear', '0.5%/yr'], ['Battery fade', '30% over 10 years at 1 equivalent full cycle/day, scaled to actual throughput'], ['Efficiency loss in the battery', '8% of what goes in'], ['Battery warranty floor', `${WARRANTY_HEALTH * 100}% at 10 years`]])}
 <p class="small muted">Prices are after rebates. New solar is built from whole panels, starting at ${MIN_NEW_PV} kW; the whole array, existing plus new, is limited to 13.3 kW, or 15 kW when a battery is part of the system. A battery needs solar, so homes with no existing solar are only offered batteries together with at least the minimum new system. Single-phase homes use a 10 kW inverter; 3-phase homes step up to 20 kW above 24 kWh.</p>
 ${h2('Plain-English terms', C.slate)}
 ${cols(`<ul>

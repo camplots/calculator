@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&family=Geist+Mono:wght@300;400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -12,55 +12,60 @@
 
 @layer base {
   :root {
+    /* Theme variables */
+    --shadow-rgb: 0 0 0;
+
     /* Auto-restored theme variables */
     --shadow-x: 0px;
-    --shadow-y: 1px;
-    --shadow-blur: 4px;
-    --shadow-spread: 0px;
-    --shadow-opacity: 0.2;
+    --shadow-y: 4px;
+    --shadow-blur: 12px;
+    --shadow-spread: -1px;
+    --shadow-opacity: 0.8;
     --shadow-color: #000000;
-    --shadow-2xs: var(--shadow-x) var(--shadow-y) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-sm: var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 1.5) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-md: calc(var(--shadow-x) * 2) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-lg: calc(var(--shadow-x) * 4) calc(var(--shadow-y) * 4) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 3px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-xl: calc(var(--shadow-x) * 6) calc(var(--shadow-y) * 6) calc(var(--shadow-blur) * 7) calc(var(--shadow-spread) - 5px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
-    --shadow-2xl: calc(var(--shadow-x) * 8) calc(var(--shadow-y) * 8) calc(max(0px, var(--shadow-blur) * 9 - 8px)) calc(var(--shadow-spread) - 12px) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 250%), transparent);
-    --shadow: var(--shadow-md);
+    --shadow-2xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 0.5));
+    --shadow-sm: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) / 4) calc(var(--shadow-blur) / 2) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-md: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) / 2) calc(var(--shadow-blur) * 2) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-lg: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) var(--shadow-y) calc(var(--shadow-blur) * 3) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
+    --shadow-2xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 2.5));
+    --shadow: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) / 2) calc(var(--shadow-blur) / 2) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
 
-    --background: 206 100% 90%;
-    --foreground: 226 60% 18%;
-    --muted: 206 100% 95%;
-    --muted-foreground: 226 25% 36%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 226 60% 18%;
-    --border: 226 35% 80%;
-    --input: 226 60% 18%;
-    --card: 0 0% 100%;
-    --card-foreground: 226 60% 18%;
-    --primary: 226 60% 18%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 255 100% 91%;
-    --secondary-foreground: 226 60% 18%;
-    --accent: 44 100% 62%;
-    --accent-foreground: 226 60% 18%;
-    --destructive: 4 80% 52%;
-    --destructive-foreground: 0 0% 100%;
-    --ring: 340 100% 70%;
-    --radius: 1rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-    --chart-1: 16 90% 76%;
-    --chart-2: 44 95% 70%;
-    --chart-3: 152 50% 66%;
-    --chart-4: 205 80% 76%;
-    --chart-5: 262 55% 80%;
+    --background: 40 65% 95%;
+    --foreground: 231 44% 12%;
+    --muted: 40 65% 92%;
+    --muted-foreground: 0 0% 42%;
+    --popover: 40 65% 95%;
+    --popover-foreground: 231 44% 12%;
+    --border: 40 65% 86%;
+    --input: 40 65% 86%;
+    --card: 40 65% 95%;
+    --card-foreground: 231 44% 12%;
+    --primary: 24 100% 40%;
+    --primary-foreground: 0 0% 4%;
+    --secondary: 155 80% 76%;
+    --secondary-foreground: 0 0% 4%;
+    --accent: 50 100% 68%;
+    --accent-foreground: 0 0% 4%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 4%;
+    --ring: 24 100% 40%;
+    --radius: 0.75rem;
+    --sidebar-background: 40 65% 95%;
+    --sidebar-foreground: 231 44% 12%;
+    --sidebar-primary: 24 100% 40%;
+    --sidebar-primary-foreground: 0 0% 4%;
+    --sidebar-accent: 50 100% 68%;
+    --sidebar-accent-foreground: 0 0% 4%;
+    --sidebar-border: 40 65% 86%;
+    --sidebar-ring: 24 100% 40%;
+    --chart-1: 24 100% 40%;
+    --chart-2: 72 70% 34%;
+    --chart-3: 173 70% 35%;
+    --chart-4: 197 70% 44%;
+    --chart-5: 103 70% 36%;
+    --contrast-teal: 173 70% 26%;
+    --contrast-teal-hover: 173 70% 22%;
     --heading-yellow: 51 100% 57%;
     --heading-blue: 203 91% 72%;
     --heading-lavender: 258 91% 76%;
@@ -69,11 +74,11 @@
     --solution-payback: 151 36% 92%;
     --solution-independent: 205 48% 93%;
     --explorer-results: 20 100% 58%;
-    --font-sans: 'Hanken Grotesk', system-ui, sans-serif;
+    --font-sans: 'Hanken Grotesk', sans-serif;
     --font-serif: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --accent-ink: 340 78% 42%;
-    --font-mono: 'Space Mono', ui-monospace, monospace;
+    --font-mono: 'Geist Mono', 'Courier New', monospace;
     --chart-1-ink: 16 70% 42%;
     --chart-2-ink: 36 85% 34%;
     --chart-3-ink: 155 55% 30%;
@@ -83,25 +88,48 @@
   }
 
   .dark {
-    --background: 232 38% 9%;
-    --foreground: 36 40% 95%;
-    --muted: 232 25% 16%;
-    --muted-foreground: 232 12% 65%;
-    --accent: 28 95% 58%;
-    --accent-foreground: 0 0% 100%;
-    --popover: 232 38% 11%;
-    --popover-foreground: 36 40% 95%;
-    --border: 232 20% 22%;
-    --input: 232 20% 22%;
-    --card: 232 32% 12%;
-    --card-foreground: 36 40% 95%;
-    --primary: 36 40% 95%;
-    --primary-foreground: 232 38% 12%;
-    --secondary: 232 25% 16%;
-    --secondary-foreground: 36 40% 95%;
-    --destructive: 8 75% 55%;
-    --destructive-foreground: 0 0% 100%;
-    --ring: 28 95% 58%;
+    --background: 0 0% 9.0196%;
+    --foreground: 0 0% 89.8039%;
+
+    --card: 0 0% 14.9020%;
+    --card-foreground: 0 0% 89.8039%;
+
+    --popover: 0 0% 14.9020%;
+    --popover-foreground: 0 0% 89.8039%;
+
+    --primary: 217.2193 91.2195% 59.8039%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 14.9020%;
+    --secondary-foreground: 0 0% 89.8039%;
+
+    --muted: 0 0% 12.1569%;
+    --muted-foreground: 0 0% 63.9216%;
+
+    --accent: 224.4444 64.2857% 32.9412%;
+    --accent-foreground: 213.3333 96.9231% 87.2549%;
+
+    --destructive: 0 84% 67%;
+    --destructive-foreground: 0 63% 10%;
+
+    --border: 0 0% 25.0980%;
+    --input: 0 0% 25.0980%;
+    --ring: 217.2193 91.2195% 59.8039%;
+
+    --chart-1: 213.1169 93.9024% 67.8431%;
+    --chart-2: 217.2193 91.2195% 59.8039%;
+    --chart-3: 221.2121 83.1933% 53.3333%;
+    --chart-4: 224.2781 76.3265% 48.0392%;
+    --chart-5: 225.9310 70.7317% 40.1961%;
+
+    --sidebar-background: 0 0% 9.0196%;
+    --sidebar-foreground: 0 0% 89.8039%;
+    --sidebar-primary: 217.2193 91.2195% 59.8039%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224.4444 64.2857% 32.9412%;
+    --sidebar-accent-foreground: 213.3333 96.9231% 87.2549%;
+    --sidebar-border: 0 0% 25.0980%;
+    --sidebar-ring: 217.2193 91.2195% 59.8039%;
   }
 }
 

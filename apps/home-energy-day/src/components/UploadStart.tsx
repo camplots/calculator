@@ -8,7 +8,7 @@ import ConfirmFigures from './ConfirmFigures';
 
 export function Marquee() {
   // enough repeats that one run is wider than any screen, so the loop never shows a gap
-  const steps = ['Replicate your energy profile', 'Compare batteries', 'Generate full report', 'Schedule 15-min Chat', 'Go out to tender'];
+  const steps = ['Your bill', 'Your energy profile', 'Explore solutions', 'Explore a day', 'Save your report', 'Schedule 15-min chat', 'Go out to tender'];
   const items = [...steps, ...steps];
   const run = (k: string) => (
     <div key={k} className="flex items-center shrink-0" aria-hidden={k === 'b' ? true : undefined}>

@@ -2,7 +2,8 @@ import { Bill, Calibration, UseKey, patternShape, tariffOf, useKeys } from '../l
 import { DT, INVERTER_AC_KW, SEASONS, STEPS, Settings, Step, loadAt, periodAt, priceAt, totalsUpTo } from './sim';
 import { sunShare } from '../lib/sunShape';
 
-const EXPORT_LIMIT_KW = 5;
+/** Single-phase homes export at most 5 kW at a time; 3-phase homes 15 kW. */
+const exportLimitKw = (b: Bill) => (b.threePhase ? 15 : 5);
 const MATCH_TOLERANCE_KWH = 0.005;
 
 function distribute(totalKwh: number, slots: number[], weights: number[], caps?: number[]) {
@@ -52,7 +53,7 @@ export function calibrate(b: Bill): Calibration {
   });
   // Reserve the strongest solar intervals for exports first. This keeps net-meter imports and exports separate without inventing
   // minute-by-minute household spikes; the remaining bracket imports follow the smooth reference curve.
-  const exportCaps = solarMade.map((kw) => Math.min(kw, EXPORT_LIMIT_KW) * dt);
+  const exportCaps = solarMade.map((kw) => Math.min(kw, exportLimitKw(b)) * dt);
   const exportSlots: number[] = [];
   let reservedExportCapacity = 0;
   const reserveCapacity = exportTarget > 0 ? Math.max(exportTarget * 8, exportTarget + 4) : 0;

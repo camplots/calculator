@@ -10,6 +10,7 @@ import { MAX_PV_BATT, PERIOD_META, SEASONS, SeasonKey, Tariff } from '../lib/sim
 import { FeedIn, HourGrid, PRICE_MAX, Rate } from './TariffControls';
 import { NumberBox, StepperField } from './NumberField';
 import { UploadResult } from './BillUpload';
+import ThreePhase from './ThreePhase';
 
 const has = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (v: number) => (Number.isFinite(v) ? `$${v.toFixed(2)}` : '—');
@@ -419,7 +420,7 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
           <p className="text-sm opacity-90 tnum mt-1">{Math.round(sum.kWh + (sum.controlled?.kWh ?? 0)).toLocaleString()} kWh used{sum.credit > 0 && has(b.exported) ? ` · ${Math.round(b.exported).toLocaleString()} kWh exported` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-center tnum">
-          {([['Per quarter', (total / days) * 91.25], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
+          {([['Per quarter', (total / days) * 91], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
             <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] uppercase tracking-wide opacity-70">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
           ))}
         </div>
@@ -512,6 +513,7 @@ export default function BillForm({ b, set, source, onUploadAgain, screen }: { b:
     <div className="space-y-4">
       {show('solar') && <SourceBanner source={source} onUploadAgain={onUploadAgain} />}
       {show('solar') && <SolarQuestion b={b} up={up} />}
+      {show('solar') && <ThreePhase value={b.threePhase ?? null} onChange={(v) => up({ threePhase: v })} />}
       {show('period') && <PeriodBlock b={b} up={up} upT={upT} />}
       {show('usage') && <UsageBlock b={b} up={up} upT={upT} />}
       {show('controlled') && <ControlledBlock b={b} up={up} />}
