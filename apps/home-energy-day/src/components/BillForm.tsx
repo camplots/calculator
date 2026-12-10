@@ -412,16 +412,16 @@ function BillSummary({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
   const [answer, setAnswer] = useState<'yes' | 'no' | null>(b.invoiceTotal ? 'no' : null);
   return (
     <aside className="lg:sticky lg:top-24 rounded-2xl p-5 bg-primary text-primary-foreground shadow-[var(--shadow-soft)] space-y-3">
-      <div className="flex items-center gap-2 text-xs uppercase tracking-[0.16em] opacity-70"><ReceiptText className="w-4 h-4" />Your bill{days ? ` · ${days} days` : ''}</div>
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]"><ReceiptText className="w-4 h-4" />Your bill{days ? ` · ${days} days` : ''}</div>
       {Number.isFinite(total) && days ? <>
         <div className="text-center">
-          <p className="text-[10px] uppercase tracking-wide opacity-70">Total for {days} days</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wide">Total for {days} days</p>
           <p className="font-bold text-4xl tnum">{money(total)}</p>
           <p className="text-sm opacity-90 tnum mt-1">{Math.round(sum.kWh + (sum.controlled?.kWh ?? 0)).toLocaleString()} kWh used{sum.credit > 0 && has(b.exported) ? ` · ${Math.round(b.exported).toLocaleString()} kWh exported` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-1.5 text-center tnum">
           {([['Per quarter', (total / days) * 91], ['Per month', (total / days) * 30.42], ['Per day', total / days]] as [string, number][]).map(([k, v]) => (
-            <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] uppercase tracking-wide opacity-70">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
+            <div key={k} className="rounded-lg bg-primary-foreground/10 px-1.5 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide">{k}</p><p className="font-bold text-base">${v.toFixed(2)}</p></div>
           ))}
         </div>
         <p className="font-semibold text-center pt-1">Does this match your bill?</p>

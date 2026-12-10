@@ -12,10 +12,10 @@ export default function CompareSolutions({ onCustomize }: { onCustomize: () => v
           </span>
           <div className="min-w-0">
             <div className="mb-1.5 flex items-center gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground">Explore your options</span>
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#13204b]">Explore your options</span>
             </div>
             <h2 className="font-serif text-2xl font-bold leading-none text-primary sm:text-[1.7rem]">Compare solutions</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed text-[#13204b]">
               Try different system sizes, or optimise for best overall, fastest break even, strongest ROI or most energy independent.
             </p>
           </div>
@@ -23,7 +23,7 @@ export default function CompareSolutions({ onCustomize }: { onCustomize: () => v
         <Button
           type="button"
           onClick={onCustomize}
-          className="group h-12 w-full shrink-0 justify-center gap-2 rounded-full bg-[hsl(var(--contrast-teal))] px-5 text-white transition-colors hover:bg-[hsl(var(--contrast-teal-hover))] sm:w-auto"
+          className="group h-12 w-full shrink-0 justify-center gap-2 rounded-full border-2 border-[#13204b] bg-secondary px-5 text-secondary-foreground shadow-[3px_3px_0_#13204b] transition-colors hover:bg-secondary/90 sm:w-auto"
         >
           <SlidersHorizontal className="h-4 w-4" />
           Adjust system
