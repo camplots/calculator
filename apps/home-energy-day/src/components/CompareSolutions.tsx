@@ -16,7 +16,7 @@ export default function CompareSolutions({ onCustomize }: { onCustomize: () => v
             </div>
             <h2 className="font-serif text-2xl font-bold leading-none text-primary sm:text-[1.7rem]">Compare solutions</h2>
             <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed text-[#13204b]">
-              Try different system sizes, or optimise for best overall, fastest break even, strongest ROI or most energy independent.
+              Try different system sizes, or optimise for best overall, strongest ROI or most energy independent.
             </p>
           </div>
         </div>

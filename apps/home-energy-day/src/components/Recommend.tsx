@@ -53,7 +53,7 @@ function OptionCard({ o, title, badge, blurb, baseCost, tone, onPick, profile, t
     <div className={cn('box-border w-full min-w-0 max-w-full rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] p-3 sm:p-4', tone)}>
       <div className="flex flex-col items-center text-center gap-3">
         <div className="min-w-0">
-          <p className={cn('mx-auto mb-2 inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b] sm:text-sm', badge)}>{title}</p>
+          <p className={cn('mx-auto mb-2 inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-[#13204b] shadow-[2px_2px_0_#13204b] sm:text-sm', badge)}>{title}</p>
           <SystemLines o={o} existingPv={existingPv} threePhase={threePhase} />
           {blurb && <p className="text-xs text-muted-foreground mt-2">{blurb}</p>}
         </div>
@@ -105,7 +105,7 @@ function pickTone(p: Rec) {
 function Results({ r, existingPv, threePhase, onPick }: { r: Result; existingPv: number; threePhase: boolean; onPick: (pick: Rec) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   // One card per category.
-  const picks = r.picks;
+  const picks = r.picks.filter((pick) => pick.key !== 'payback');
   return (
     <div className="w-full min-w-0 space-y-2.5">
       {picks.length === 0 && <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No eligible upgrade systems were calculated for these inputs.</p>}
@@ -130,7 +130,7 @@ function Results({ r, existingPv, threePhase, onPick }: { r: Result; existingPv:
                 className={cn('w-full text-left rounded-2xl border-[3px] border-[#13204b] shadow-[5px_5px_0_#13204b] px-3.5 py-3 flex items-center gap-3', tone)}>
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex items-center gap-1.5 flex-wrap">
-                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-primary shadow-[2px_2px_0_#13204b]', pickBadgeTone(p))}>{pickHeading(p)}</span>
+                    <span className={cn('inline-flex max-w-full rounded-full border-2 border-[#13204b] px-3.5 py-1.5 font-serif text-xs font-black uppercase leading-snug tracking-wide text-[#13204b] shadow-[2px_2px_0_#13204b]', pickBadgeTone(p))}>{pickHeading(p)}</span>
                   </div>
                   <p className="font-serif text-[15px] sm:text-lg font-bold leading-snug">
                     {`${existingPv > 0 ? `${fmtKw(existingPv)} kW existing + ` : ''}${o.newPv > 0 ? `${fmtKw(o.newPv)} kW new solar` : 'no new solar'}${o.cap > 0 ? ` · ${fmtKw(o.cap)} kWh new battery` : ' · no new battery'}`}
@@ -193,7 +193,7 @@ export default function Recommend({ home, threePhase, onTimer, onExplore, onPrev
       <section>
         {busy || !a || !prices
           ? <div className="space-y-2"><Skeleton className="h-36 w-full rounded-2xl" /><p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Testing combinations across four seasons and ten years…</p></div>
-          : <Results r={a} existingPv={home.existingPv} threePhase={threePhase} onPick={(pick) => onExplore(pick, a.picks, home.tariff, prices)} />}
+          : <Results r={a} existingPv={home.existingPv} threePhase={threePhase} onPick={(pick) => onExplore(pick, a.picks.filter((item) => item.key !== 'payback'), home.tariff, prices)} />}
       </section>
     </div>
   );

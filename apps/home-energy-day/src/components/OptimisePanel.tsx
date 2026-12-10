@@ -8,7 +8,7 @@ import type { Settings, Step } from '../lib/sim';
 import { fmtTime } from '../lib/sim';
 import { GOAL_LABELS, GOAL_ORDER, type GoalKey, type Home } from '../lib/types';
 
-const GOALS: { key: GoalKey; label: string }[] = GOAL_ORDER.map((key) => ({ key, label: GOAL_LABELS[key] }));
+const GOALS: { key: GoalKey; label: string }[] = GOAL_ORDER.filter((key) => key !== 'payback').map((key) => ({ key, label: GOAL_LABELS[key] }));
 
 /** Did the day's solar fill the battery? */
 export function ChargeIndicator({ steps, cap }: { steps: Step[]; cap: number }) {
