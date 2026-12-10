@@ -208,6 +208,75 @@ body { font-weight: 500; }
   box-shadow: 4px 4px 0 var(--brand-purple);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
+
+/* The bill-based profile predates the simulation refresh. Keep its original palette. */
+.energy-profile-screen {
+  --profile-navy: #13204b;
+}
+.energy-profile-screen .bg-card {
+  border-width: 3px;
+  border-color: var(--profile-navy);
+  box-shadow: 5px 5px 0 var(--nb-shadow);
+}
+.energy-profile-screen button.inline-flex.bg-primary,
+.energy-profile-screen a.inline-flex.bg-primary {
+  background-color: var(--profile-navy);
+  color: #fff;
+  border: 3px solid var(--profile-navy);
+  box-shadow: 4px 4px 0 var(--sun);
+}
+.energy-profile-screen button.inline-flex.bg-accent,
+.energy-profile-screen a.inline-flex.bg-accent {
+  background-color: var(--sun);
+  color: var(--profile-navy);
+  border: 3px solid var(--profile-navy);
+  box-shadow: 4px 4px 0 var(--profile-navy);
+}
+.energy-profile-screen button.inline-flex.border-input,
+.energy-profile-screen a.inline-flex.border-input {
+  background-color: #fff;
+  color: var(--profile-navy);
+  border: 3px solid var(--profile-navy);
+  box-shadow: 3px 3px 0 var(--profile-navy);
+}
+.energy-profile-screen button.inline-flex.bg-primary:active:not(:disabled),
+.energy-profile-screen button.inline-flex.bg-accent:active:not(:disabled),
+.energy-profile-screen button.inline-flex.border-input:active:not(:disabled) {
+  box-shadow: 1px 1px 0 var(--profile-navy);
+}
+.energy-profile-screen button.inline-flex.bg-primary:disabled {
+  background-color: #8a93b4;
+  border-color: #8a93b4;
+  box-shadow: none;
+}
+.energy-profile-screen button.inline-flex.btn-go,
+.energy-profile-screen a.inline-flex.btn-go {
+  background-color: #ff6a13;
+  color: var(--profile-navy);
+  border: 3px solid var(--profile-navy);
+  box-shadow: 4px 4px 0 var(--profile-navy);
+  animation: profile-go-pulse 2.2s ease-out infinite;
+}
+.energy-profile-screen button.inline-flex.btn-go:hover:not(:disabled),
+.energy-profile-screen a.inline-flex.btn-go:hover { background-color: #ff8238; }
+.energy-profile-screen button.inline-flex.btn-go:disabled,
+.energy-profile-screen button.inline-flex.btn-go.btn-wait {
+  animation: none;
+}
+.energy-profile-screen button.inline-flex.btn-go.btn-wait {
+  background-color: #ffe3d0;
+  color: rgba(19, 32, 75, 0.7);
+  border-style: dashed;
+  box-shadow: 3px 3px 0 rgba(19, 32, 75, 0.35);
+}
+@keyframes profile-go-pulse {
+  0% { box-shadow: 4px 4px 0 var(--profile-navy), 0 0 0 0 rgba(255, 106, 19, 0.7); }
+  70%, 100% { box-shadow: 4px 4px 0 var(--profile-navy), 0 0 0 14px rgba(255, 106, 19, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .energy-profile-screen button.inline-flex.btn-go,
+  .energy-profile-screen a.inline-flex.btn-go { animation: none; }
+}
 @media (min-width: 640px) {
   .sim-card { box-shadow: 6px 6px 0 var(--brand-purple); }
 }
