@@ -87,7 +87,7 @@ export default function ProfileView({ b, c }: { b: Bill; c: Calibration }) {
     ...solarStats,
   ];
   return (
-    <div className="energy-profile-view space-y-4">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2">
         {stats.map(([k, v, sub]) => (
           <div key={k} className="rounded-xl border bg-card p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-serif text-base sm:text-xl font-bold tnum">{v}</p>{sub && <p className="text-[11px] leading-tight text-muted-foreground mt-0.5">{sub}</p>}</div>

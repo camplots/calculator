@@ -208,12 +208,6 @@ body { font-weight: 500; }
   box-shadow: 4px 4px 0 var(--brand-purple);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
-/* Keep the bill-based Energy Profile cards on their original restrained treatment. */
-.energy-profile-view .bg-card {
-  border-width: 3px;
-  border-color: #13204b;
-  box-shadow: 5px 5px 0 var(--nb-shadow);
-}
 @media (min-width: 640px) {
   .sim-card { box-shadow: 6px 6px 0 var(--brand-purple); }
 }
