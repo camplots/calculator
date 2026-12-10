@@ -240,14 +240,17 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
   const periodDays = printed('days');
   const covered = m.usage_lines_days ?? 0;
   const confirmedPartial = m.usage_covers_whole_period === false && covered > 0 && periodDays !== null && periodDays > 0 && covered < periodDays;
-  const averageTotal = confirmedPartial && m.brackets.length === 1 && typeof m.average_daily_usage === 'number' && Number.isFinite(m.average_daily_usage) && m.average_daily_usage >= 0
+  const usageKey = `use_${m.brackets[0]}` as FigureKey;
+  const averageTotal = m.brackets.length === 1 && periodDays !== null && periodDays > 0
+    && typeof m.average_daily_usage === 'number' && Number.isFinite(m.average_daily_usage) && m.average_daily_usage >= 0
     ? m.average_daily_usage * periodDays : null;
-  if (averageTotal !== null) notices.push('We used the bill’s printed average daily usage to estimate electricity use for the full billing period.');
+  const useAverage = averageTotal !== null && (m.usage_covers_whole_period === false || !sure(usageKey));
+  if (useAverage) notices.push('We used the bill’s printed average daily usage to estimate electricity use for the full billing period.');
   let scale = 1;
   const value = (k: FigureKey): number | null => {
     const [kind, bracket] = k.split('_') as [string, TierBracket];
     const s = stepped.get(bracket);
-    if (kind === 'use' && averageTotal !== null && bracket === m.brackets[0]) return averageTotal;
+    if (kind === 'use' && useAverage && bracket === m.brackets[0]) return averageTotal!;
     if (s && kind === 'rate') return s.rate * gst;
     if (s && kind === 'use' && printed(k) === null) return s.kwh * scale;
     const v = withGst(k, printed(k));
@@ -261,7 +264,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
   const days = value('days');
   const spanDays = days && days > 0 ? days : 91;
   // Scale a confirmed partial usage block only when no printed whole-period average can replace it.
-  const partialUse = confirmedPartial && averageTotal === null;
+  const partialUse = confirmedPartial && !useAverage;
   if (partialUse) scale = days! / covered;
   const checks: BillCheck[] = [];
   const ask = (key: FigureKey, v: number | null, note: string) => {
@@ -290,7 +293,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
       ask(key, v, f?.note?.trim() && !sure(key) ? f.note.trim() : v < meta.lo ? 'This is lower than a normal bill shows.' : 'This is higher than a normal bill shows.');
       continue;
     }
-    if (!sure(key) && !(averageTotal !== null && key.startsWith('use_')) && !(key.startsWith('rate_') && stepped.has(bracket))) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
+    if (!sure(key) && !(useAverage && key.startsWith('use_')) && !(key.startsWith('rate_') && stepped.has(bracket))) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
   }
 
   const startDate = m.period_start && /^\d{4}-\d{2}-\d{2}$/.test(m.period_start) ? m.period_start : undefined;
