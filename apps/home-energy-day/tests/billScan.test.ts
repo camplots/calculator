@@ -51,6 +51,43 @@ describe('bill reader partial-usage confirmations', () => {
     expect(result.fields?.use?.flat).toBe(400);
   });
 
+  test('uses a printed whole-period daily average for a partial single-rate bill', () => {
+    const result = interpret(output({
+      figures: [
+        { key: 'days', value: 92, sure: true },
+        { key: 'supply', value: 91.179, sure: true },
+        { key: 'rate_flat', value: 29.799, sure: true },
+        { key: 'use_flat', value: 220, sure: false },
+      ],
+      usage_covers_whole_period: false,
+      usage_lines_days: 16,
+      average_daily_usage: 13.75,
+    }));
+
+    expect(result.checks).toEqual([]);
+    expect(result.fields?.use?.flat).toBe(1265);
+    expect(result.notices).toContain('We used the bill’s printed average daily usage to estimate electricity use for the full billing period.');
+  });
+
+  test('does not use a whole-period average to invent time-of-use bracket splits', () => {
+    const result = interpret(output({
+      brackets: ['peak', 'offpeak'],
+      figures: [
+        { key: 'days', value: 92, sure: true },
+        { key: 'supply', value: 91.179, sure: true },
+        { key: 'rate_peak', value: 29.799, sure: true },
+        { key: 'rate_offpeak', value: 15, sure: true },
+        { key: 'use_peak', value: 220, sure: true },
+        { key: 'use_offpeak', value: 0, sure: true },
+      ],
+      usage_covers_whole_period: false,
+      usage_lines_days: 16,
+      average_daily_usage: 13.75,
+    }));
+
+    expect(result.checks.map((check) => check.key)).toContain('use_peak');
+  });
+
   test('does not ask when the reported usage days cover the full bill period', () => {
     const result = interpret(output({
       usage_covers_whole_period: false,

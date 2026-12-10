@@ -87,6 +87,7 @@ export const modelOutputSchema = z.object({
   different_bills: z.boolean().nullish(),
   usage_covers_whole_period: z.boolean().nullish(),
   usage_lines_days: z.number().nullish(),
+  average_daily_usage: z.number().nullish(),
   pages_note: z.string().nullish(),
   figures: z.array(z.object({
     key: z.enum(FIGURE_KEYS),
@@ -116,6 +117,7 @@ export const MODEL_TOOL = {
       different_bills: { type: ['boolean', 'null'], description: 'true if the files clearly come from different bills (different billing periods or issue dates, or different accounts). Do not repeat any of those details' },
       usage_covers_whole_period: { type: ['boolean', 'null'], description: 'true if the usage charges for the WHOLE billing period are on the pages you were given; false if part of them are missing (for example the pages are only part of a longer bill, or the usage lines cover fewer days than the billing period)' },
       usage_lines_days: { type: ['number', 'null'], description: 'How many days the usage lines you can see add up to (for example a block of 44 days plus a block of 8 days is 52). null if you cannot tell' },
+      average_daily_usage: { type: ['number', 'null'], description: 'The printed average daily electricity usage in kWh/day only when explicitly stated for the whole billing period; null if absent or only calculated from a partial usage block' },
       pages_note: { type: ['string', 'null'], description: 'When pages look to be missing: one plain sentence saying which (for example "This is page 3 of 3, so pages 1 and 2 with your usage and prices are missing"). Otherwise null' },
       tiers: {
         type: ['array', 'null'],
@@ -149,10 +151,11 @@ export const MODEL_TOOL = {
   },
 } as const;
 
-export const MODEL_INSTRUCTIONS = `You read Australian household electricity bills for an energy-use calculator. The attachments can be one or more photos and/or PDFs; a PDF can contain several pages, and each photo is usually one page. Inspect every page in every attachment, in the order provided, before extracting anything. The pages are intended to be ONE bill, but the customer may have omitted pages, uploaded a duplicate page, or accidentally included pages from different bills. Treat repeated/overlapping pages as one page and never count their usage twice. Combine figures only when the pages clearly belong to the same billing period; if they clearly come from different bills, set different_bills to true and do not combine or choose between them. Set usage_covers_whole_period to false only when there is clear evidence that some of the period’s usage charges are missing (for example, a visible page number shows other pages are absent, or the usage-line dates/days cover less than the billing period). Do not infer missing usage just because only one page or file was uploaded, or because the bill is laid out across several pages. When you can establish a partial period, explain the evidence in pages_note and give usage_lines_days; otherwise leave usage_covers_whole_period null. Still report every figure that IS visible (prices, supply charge, usage lines visible, and the total for the period). Read printed figures and units carefully, including decimals, cents versus dollars, kWh versus kW, and date ranges. Never infer a figure from the amount due or calculate a rate from a line total. Report the figures by calling report_bill. Never repeat personal details (name, address, account or meter numbers); only the numbers asked for.
+export const MODEL_INSTRUCTIONS = `You read Australian household electricity bills for an energy-use calculator. The attachments can be one or more photos and/or PDFs; a PDF can contain several pages, and each photo is usually one page. Inspect every page in every attachment, in the order provided, before extracting anything. The pages are intended to be ONE bill, but the customer may have omitted pages, uploaded a duplicate page, or accidentally included pages from different bills. Treat repeated/overlapping pages as one page and never count their usage twice. Combine figures only when the pages clearly belong to the same billing period; if they clearly come from different bills, set different_bills to true and do not combine or choose between them. Set usage_covers_whole_period to false only when there is clear evidence that some of the period’s usage charges are missing (for example, a visible page number shows other pages are absent, or the usage-line dates/days cover less than the billing period). Do not infer missing usage just because only one page or file was uploaded, or because the bill is laid out across several pages. When you can establish a partial period, explain the evidence in pages_note and give usage_lines_days; otherwise leave usage_covers_whole_period null. Extract average_daily_usage only when the bill explicitly prints an average daily usage for the entire billing period; do not calculate it from a partial usage line. Still report every figure that IS visible (prices, supply charge, usage lines visible, and the total for the period). Read printed figures and units carefully, including decimals, cents versus dollars, kWh versus kW, and date ranges. Never infer a figure from the amount due or calculate a rate from a line total. Report the figures by calling report_bill. Never repeat personal details (name, address, account or meter numbers); only the numbers asked for.
 
 Figures to report, each in the unit shown:
 - days: days in the billing period.
+- average_daily_usage: average daily electricity usage in kWh/day, only when the bill explicitly prints a whole-period average.
 - supply: the daily supply charge, in cents per day, exactly as printed.
 - use_flat / use_peak / use_shoulder / use_offpeak: kWh bought from the grid over the whole billing period in that price bracket. Add up lines that belong to the same bracket.
 - rate_flat / rate_peak / rate_shoulder / rate_offpeak: usage price in cents per kWh, exactly as printed.
@@ -233,11 +236,18 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
       stepped.set(k, { kwh, rate: t.reduce((a, x) => a + x.kwh * x.cents, 0) / kwh, steps: t.map((x) => x.cents) });
     }
   }
-  // when the pages show the usage for only part of the billing period, usage is scaled up to the whole bill (and the visitor is asked to check it)
+  // When a single-rate bill prints a whole-period daily average, it gives us a better full-period total than a partial usage line.
+  const periodDays = printed('days');
+  const covered = m.usage_lines_days ?? 0;
+  const confirmedPartial = m.usage_covers_whole_period === false && covered > 0 && periodDays !== null && periodDays > 0 && covered < periodDays;
+  const averageTotal = confirmedPartial && m.brackets.length === 1 && typeof m.average_daily_usage === 'number' && Number.isFinite(m.average_daily_usage) && m.average_daily_usage >= 0
+    ? m.average_daily_usage * periodDays : null;
+  if (averageTotal !== null) notices.push('We used the bill’s printed average daily usage to estimate electricity use for the full billing period.');
   let scale = 1;
   const value = (k: FigureKey): number | null => {
     const [kind, bracket] = k.split('_') as [string, TierBracket];
     const s = stepped.get(bracket);
+    if (kind === 'use' && averageTotal !== null && bracket === m.brackets[0]) return averageTotal;
     if (s && kind === 'rate') return s.rate * gst;
     if (s && kind === 'use' && printed(k) === null) return s.kwh * scale;
     const v = withGst(k, printed(k));
@@ -250,10 +260,8 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
 
   const days = value('days');
   const spanDays = days && days > 0 ? days : 91;
-  // the usage lines may cover only part of the billing period (a bill with a price change runs over several pages): scale what we can see up to the whole bill
-  const covered = m.usage_lines_days ?? 0;
-  // A model flag alone is not enough to challenge the visitor: require known usage-line days that are shorter than the bill period.
-  const partialUse = m.usage_covers_whole_period === false && covered > 0 && days !== null && days > 0 && covered < days;
+  // Scale a confirmed partial usage block only when no printed whole-period average can replace it.
+  const partialUse = confirmedPartial && averageTotal === null;
   if (partialUse) scale = days! / covered;
   const checks: BillCheck[] = [];
   const ask = (key: FigureKey, v: number | null, note: string) => {
@@ -282,7 +290,7 @@ export function interpret(raw: ModelOutput): { fields?: BillFields; checks: Bill
       ask(key, v, f?.note?.trim() && !sure(key) ? f.note.trim() : v < meta.lo ? 'This is lower than a normal bill shows.' : 'This is higher than a normal bill shows.');
       continue;
     }
-    if (!sure(key) && !(key.startsWith('rate_') && stepped.has(bracket))) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
+    if (!sure(key) && !(averageTotal !== null && key.startsWith('use_')) && !(key.startsWith('rate_') && stepped.has(bracket))) ask(key, v, f?.note?.trim() || 'The print was hard to read.');
   }
 
   const startDate = m.period_start && /^\d{4}-\d{2}-\d{2}$/.test(m.period_start) ? m.period_start : undefined;
