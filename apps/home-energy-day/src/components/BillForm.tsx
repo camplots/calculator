@@ -102,6 +102,10 @@ function House({ panels, unsure }: { panels?: boolean; unsure?: boolean }) {
   );
 }
 
+function ChoiceMark({ selected }: { selected: boolean }) {
+  return <span aria-hidden="true" className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full border-2 border-foreground bg-background text-[11px] font-black">{selected ? '✓' : ''}</span>;
+}
+
 function SolarQuestion({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
   const [unsure, setUnsure] = useState(false);
   // an uploaded bill that shows solar exports has already answered this
@@ -117,20 +121,20 @@ function SolarQuestion({ b, up }: { b: Bill; up: (p: Partial<Bill>) => void }) {
       </div>
     );
   }
-  const card = (on: boolean) => cn('rounded-2xl border-[3px] border-[#13204b] bg-white p-2.5 sm:p-3 text-center transition-colors touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [&_*]:pointer-events-none', on ? 'bg-[#ffc93c] shadow-[4px_4px_0_#13204b]' : '[@media(hover:hover)]:hover:bg-[#fff7d1]');
+  const card = () => 'wb-choice relative min-h-[6rem] rounded-2xl p-2.5 pt-5 sm:p-3 text-center transition-all touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [&_*]:pointer-events-none';
   return (
     <div className="relative overflow-hidden rounded-2xl border bg-card p-3.5 sm:p-5 shadow-[var(--shadow-soft)]" role="group" aria-label="Do you have solar panels?" {...(b.hasSolar == null ? { 'data-needs-answer': '' } : {})}>
       <p className="font-serif text-xl sm:text-2xl font-bold text-[#13204b]">{b.solarFromBill === 'none' ? 'Your bill shows no solar exports. Do you have solar panels?' : 'Do you have solar panels on your roof?'}</p>
       {b.solarFromBill === 'none' && <p className="text-xs text-muted-foreground mt-1">Some homes use every bit of their solar and export nothing, so it’s worth checking.</p>}
       <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-3">
-        <button type="button" aria-pressed={b.hasSolar === true} className={card(b.hasSolar === true)} onClick={() => { setUnsure(false); up({ hasSolar: true }); }}>
-          <House panels /><span className="block mt-1 text-sm font-extrabold text-[#13204b]">Yes</span>
+        <button type="button" aria-pressed={b.hasSolar === true} className={card()} onClick={() => { setUnsure(false); up({ hasSolar: true }); }}>
+          <ChoiceMark selected={b.hasSolar === true} /><House panels /><span className="block mt-1 text-sm font-extrabold">Yes</span>
         </button>
-        <button type="button" aria-pressed={b.hasSolar === false} className={card(b.hasSolar === false)} onClick={() => { setUnsure(false); up({ hasSolar: false, existingPv: 0, exported: 0, pvSizeEstimated: false }); }}>
-          <House /><span className="block mt-1 text-sm font-extrabold text-[#13204b]">No</span>
+        <button type="button" aria-pressed={b.hasSolar === false} className={card()} onClick={() => { setUnsure(false); up({ hasSolar: false, existingPv: 0, exported: 0, pvSizeEstimated: false }); }}>
+          <ChoiceMark selected={b.hasSolar === false} /><House /><span className="block mt-1 text-sm font-extrabold">No</span>
         </button>
-        <button type="button" aria-pressed={unsure && b.hasSolar == null} className={card(unsure && b.hasSolar == null)} onClick={() => { setUnsure(true); up({ hasSolar: null }); }}>
-          <House unsure /><span className="block mt-1 text-sm font-extrabold text-[#13204b]">Not sure</span>
+        <button type="button" aria-pressed={unsure && b.hasSolar == null} className={card()} onClick={() => { setUnsure(true); up({ hasSolar: null }); }}>
+          <ChoiceMark selected={unsure && b.hasSolar == null} /><House unsure /><span className="block mt-1 text-sm font-extrabold">Not sure</span>
         </button>
       </div>
       {unsure && b.hasSolar == null && (
@@ -223,10 +227,10 @@ function UsageBlock({ b, up, upT }: { b: Bill; up: (p: Partial<Bill>) => void; u
           <div className="grid sm:grid-cols-3 gap-2">
             {PATTERNS.map((p) => (
               <button key={p.key} type="button" onClick={() => up({ pattern: p.key })} aria-pressed={(b.pattern ?? 'balanced') === p.key}
-                className={cn('relative rounded-xl border-2 p-3 text-left transition-all', (b.pattern ?? 'balanced') === p.key ? 'border-[#13204b] bg-[#ffc93c] text-[#13204b] shadow-[3px_3px_0_#13204b]' : 'border-transparent bg-muted/40 hover:bg-muted')}>
-                {(b.pattern ?? 'balanced') === p.key && <span className="absolute top-2 right-2 grid place-items-center w-5 h-5 rounded-full bg-[#13204b] text-white text-[11px] font-bold">✓</span>}
-                <p className="text-sm font-semibold leading-tight pr-6">{p.label}</p>
-                <p className={cn('text-[11px] mt-1', (b.pattern ?? 'balanced') === p.key ? 'text-[#13204b]/80' : 'text-muted-foreground')}>{p.note}</p>
+                className="wb-choice relative min-h-[7.25rem] rounded-2xl p-3.5 pr-10 text-left transition-all">
+                <ChoiceMark selected={(b.pattern ?? 'balanced') === p.key} />
+                <p className="text-sm font-extrabold leading-tight">{p.label}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{p.note}</p>
               </button>
             ))}
           </div>

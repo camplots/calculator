@@ -302,6 +302,28 @@ input.border-input:focus-visible, textarea.border-input:focus-visible { outline:
 .spin-slow { animation: spin-slow 60s linear infinite; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .marquee-track, .spin-slow { animation: none; } }
 
+/* Watts Better choice cards: make every option read as a tappable control, not a passive panel. */
+button.wb-choice {
+  border: 2px solid hsl(var(--foreground));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 3px 3px 0 hsl(var(--foreground));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.wb-choice[aria-pressed='true'] {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+  box-shadow: 4px 4px 0 hsl(var(--foreground));
+  transform: translate(-1px, -1px);
+}
+@media (hover: hover) {
+  button.wb-choice:not([aria-pressed='true']):hover { background: hsl(var(--muted)); transform: translateY(-1px); }
+}
+button.wb-choice:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 4px; }
+button.wb-choice:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 hsl(var(--foreground)); }
+@media (prefers-reduced-motion: reduce) { button.wb-choice { transition: none !important; } }
+
 /* Slow fluoro glow for questions that need an answer */
 @keyframes glow-pulse {
   0%, 100% { box-shadow: 0 0 0 2px #ff8a00, 0 0 10px 2px rgba(255, 138, 0, 0.35); border-color: #ff8a00; }

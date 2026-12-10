@@ -19,9 +19,10 @@ export default function ControlledLoadCard({ tariff, onChange, yearly, className
   const worth = typeof yearly === 'number' && Number.isFinite(yearly) ? Math.round(yearly) : null;
   const choice = (on: boolean, Icon: typeof Moon, title: string, sub: string) => (
     <button type="button" onClick={() => onChange(on)} aria-pressed={timer === on}
-      className={cn('rounded-xl border-[3px] border-[#13204b] p-3 text-left transition-colors flex-1', timer === on ? 'bg-[#ffc93c] shadow-[3px_3px_0_#13204b]' : 'bg-white hover:bg-[#fff0a8]')}>
-      <span className="flex items-center gap-2 font-bold text-sm text-[#13204b]"><Icon className="w-4 h-4 shrink-0" />{title}</span>
-      <span className="block text-xs text-[#13204b]/80 mt-1">{sub}</span>
+      className="wb-choice relative min-h-20 flex-1 rounded-xl p-3 pr-10 text-left transition-all">
+      <span className="flex items-center gap-2 font-bold text-sm"><Icon className="w-4 h-4 shrink-0" />{title}</span>
+      <span className="mt-1 block text-xs text-muted-foreground">{sub}</span>
+      <span aria-hidden="true" className="absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full border-2 border-foreground bg-background text-[11px] font-black">{timer === on ? '✓' : ''}</span>
     </button>
   );
   return (
