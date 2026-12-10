@@ -3,7 +3,7 @@ import { Button } from '@project/components/ui/button';
 
 export default function CompareSolutions({ onCustomize }: { onCustomize: () => void }) {
   return (
-    <section className="sim-card relative w-full overflow-hidden rounded-2xl border border-primary/15 bg-white p-5 sm:p-6">
+    <section className="relative w-full overflow-hidden rounded-2xl border border-primary/15 bg-white p-5 shadow-[0_8px_26px_-18px_rgba(19,32,75,0.42)] sm:p-6">
       <div className="absolute inset-y-0 left-0 w-1.5 bg-accent" aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-5 pl-1 sm:flex-row sm:items-center sm:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-4">

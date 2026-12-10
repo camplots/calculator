@@ -198,7 +198,7 @@ export function PowerDayPanel({ steps, tariff, t, hasSolar, hasBattery, exportLi
   const peakExport = Math.max(0, ...steps.map((step) => step.exportKw));
   const curtailedAndClipped = steps.reduce((sum, step) => sum + (step.curtailed + step.clipped) * DT, 0);
   return (
-    <div className="nb-card sim-card bg-white p-4 sm:p-5">
+    <div className="nb-card bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <h4 className="font-display text-2xl leading-none text-[#13204b]">Power through the day</h4>
         <p className="max-w-sm text-xs text-muted-foreground">Tap or drag to jump to a time. The filled curve is solar actually generated after home use, battery charging and export limits; the dashed curve is the panel estimate before those limits. Real output varies with weather, roof direction and shade.</p>
