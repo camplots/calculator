@@ -159,11 +159,11 @@
 }
 
 /* =====================================================================
-   Watts Better look: navy + sun yellow on sky blue, thick navy outlines,
+   Watts Better look: mint + purple with thick purple outlines,
    hard offset shadows, condensed Anton headlines and Space Mono labels.
    ===================================================================== */
 :root {
-  --navy: #13204b;
+  --brand-purple: #4f316a;
   --sun: #ffc93c;
   --nb-shadow: #ff8fb1;
 }
@@ -187,75 +187,75 @@ body { font-weight: 500; }
 /* eyebrow pill */
 .nb-pill {
   display: inline-flex; align-items: center; gap: 0.4rem;
-  border: 2.5px solid var(--navy); border-radius: 999px;
+  border: 2.5px solid var(--brand-purple); border-radius: 999px;
   padding: 0.18rem 0.75rem;
   font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
-  letter-spacing: 0.14em; text-transform: uppercase; color: var(--navy);
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand-purple);
   background: #fff;
 }
 @media (min-width: 640px) { .nb-pill { font-size: 0.74rem; } }
 
 /* cards */
-.nb-card { border: 3px solid var(--navy); border-radius: 1.5rem; box-shadow: 6px 6px 0 var(--nb-shadow); color: var(--navy); }
+.nb-card { border: 3px solid var(--brand-purple); border-radius: 1.5rem; box-shadow: 6px 6px 0 var(--nb-shadow); color: var(--brand-purple); }
 .bg-card {
   background-image: none;
   background-color: #fff;
   border-width: 3px;
-  border-color: var(--navy);
+  border-color: var(--brand-purple);
   box-shadow: 5px 5px 0 var(--nb-shadow);
 }
 .sh-sun { --nb-shadow: #ffc93c; } .sh-pink { --nb-shadow: #ff8fb1; } .sh-lav { --nb-shadow: #b7a4f4; }
-.sh-mint { --nb-shadow: #6fe0b0; } .sh-peach { --nb-shadow: #ffb482; } .sh-navy { --nb-shadow: #13204b; }
+.sh-mint { --nb-shadow: #6fe0b0; } .sh-peach { --nb-shadow: #ffb482; } .sh-navy { --nb-shadow: #4f316a; }
 .bg-muted, .bg-secondary { box-shadow: none; }
 
-/* buttons: navy pills with a yellow hard shadow; yellow ones with a navy outline */
+/* Buttons use mint and purple, with the tactile offset shadows retained. */
 button.inline-flex.rounded-md, a.inline-flex.rounded-md { border-radius: 999px; font-weight: 800; }
 button.inline-flex.bg-primary, a.inline-flex.bg-primary {
-  background-color: var(--navy); color: #fff;
-  border: 3px solid var(--navy);
+  background-color: #6fe0b0; color: var(--brand-purple);
+  border: 3px solid var(--brand-purple);
   box-shadow: 4px 4px 0 var(--sun);
   transition: transform 0.12s, box-shadow 0.12s;
 }
 button.inline-flex.bg-accent, a.inline-flex.bg-accent {
-  background-color: var(--sun); color: var(--navy);
-  border: 3px solid var(--navy);
-  box-shadow: 4px 4px 0 var(--navy);
+  background-color: var(--sun); color: var(--brand-purple);
+  border: 3px solid var(--brand-purple);
+  box-shadow: 4px 4px 0 var(--brand-purple);
   transition: transform 0.12s, box-shadow 0.12s;
 }
 button.inline-flex.border-input, a.inline-flex.border-input {
-  background-color: #fff; color: var(--navy);
-  border: 3px solid var(--navy);
-  box-shadow: 3px 3px 0 var(--navy);
+  background-color: #fff; color: var(--brand-purple);
+  border: 3px solid var(--brand-purple);
+  box-shadow: 3px 3px 0 var(--brand-purple);
   transition: transform 0.12s, box-shadow 0.12s;
 }
 button.inline-flex.border-input:hover { background-color: var(--sun); }
 button.inline-flex.bg-primary:hover:not(:disabled), button.inline-flex.bg-accent:hover:not(:disabled), button.inline-flex.border-input:hover:not(:disabled) { transform: translate(-1px, -1px); }
-button.inline-flex.bg-primary:active:not(:disabled), button.inline-flex.bg-accent:active:not(:disabled), button.inline-flex.border-input:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--navy); }
-button.inline-flex.bg-primary:disabled { background-color: #8a93b4; border-color: #8a93b4; box-shadow: none; }
+button.inline-flex.bg-primary:active:not(:disabled), button.inline-flex.bg-accent:active:not(:disabled), button.inline-flex.border-input:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--brand-purple); }
+button.inline-flex.bg-primary:disabled { background-color: #b6ddc9; border-color: #b6ddc9; box-shadow: none; }
 .nb-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-  border: 3px solid var(--navy); border-radius: 999px; color: var(--navy);
+  border: 3px solid var(--brand-purple); border-radius: 999px; color: var(--brand-purple);
   font-weight: 800; font-size: 0.875rem; white-space: nowrap;
-  box-shadow: 3px 3px 0 var(--navy);
+  box-shadow: 3px 3px 0 var(--brand-purple);
   transition: transform 0.12s, box-shadow 0.12s;
 }
-.nb-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--navy); }
-.nb-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+.nb-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--brand-purple); }
+.nb-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--brand-purple); }
 .nb-btn svg { width: 1rem; height: 1rem; }
 
-/* The "do this next" button: electric orange with a slow pulse, so it's obvious what to press to carry on.
+/* The "do this next" button: mint with a slow pulse, so it's obvious what to press to carry on.
    .btn-wait = something still needs answering first: paler and still, but it stays tappable and takes the visitor to the gap. */
 button.inline-flex.btn-go, a.inline-flex.btn-go {
-  background-color: #ff6a13; color: var(--navy);
-  border: 3px solid var(--navy); box-shadow: 4px 4px 0 var(--navy);
+  background-color: #6fe0b0; color: var(--brand-purple);
+  border: 3px solid var(--brand-purple); box-shadow: 4px 4px 0 var(--brand-purple);
   animation: go-pulse 2.2s ease-out infinite;
 }
-button.inline-flex.btn-go:hover:not(:disabled), a.inline-flex.btn-go:hover { background-color: #ff8238; }
+button.inline-flex.btn-go:hover:not(:disabled), a.inline-flex.btn-go:hover { background-color: #56c895; }
 button.inline-flex.btn-go:disabled { animation: none; }
-button.inline-flex.btn-go.btn-wait { background-color: #ffe3d0; color: rgba(19, 32, 75, 0.7); border-style: dashed; box-shadow: 3px 3px 0 rgba(19, 32, 75, 0.35); animation: none; }
+button.inline-flex.btn-go.btn-wait { background-color: #dff5e9; color: rgba(79, 49, 106, 0.78); border-style: dashed; box-shadow: 3px 3px 0 rgba(79, 49, 106, 0.35); animation: none; }
 @keyframes go-pulse {
-  0% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 0 rgba(255, 106, 19, 0.7); }
-  70%, 100% { box-shadow: 4px 4px 0 var(--navy), 0 0 0 14px rgba(255, 106, 19, 0); }
+  0% { box-shadow: 4px 4px 0 var(--brand-purple), 0 0 0 0 rgba(111, 224, 176, 0.7); }
+  70%, 100% { box-shadow: 4px 4px 0 var(--brand-purple), 0 0 0 14px rgba(111, 224, 176, 0); }
 }
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
 .nudge { animation: nudge 0.55s ease-in-out; }
@@ -263,35 +263,35 @@ button.inline-flex.btn-go.btn-wait { background-color: #ffe3d0; color: rgba(19, 
 
 /* fields */
 input.border-input, textarea.border-input, select.border-input {
-  background-color: #fff; border: 3px solid var(--navy); border-radius: 0.9rem; box-shadow: none; font-weight: 700;
+  background-color: #fff; border: 3px solid var(--brand-purple); border-radius: 0.9rem; box-shadow: none; font-weight: 700;
 }
 input.border-input:focus-visible, textarea.border-input:focus-visible { outline: none; box-shadow: 3px 3px 0 hsl(var(--ring)); }
 
-/* tabs become a navy-outlined pill switch */
+/* tabs become a purple-outlined pill switch */
 [role='tablist'] {
-  background: #fff; border: 3px solid var(--navy); border-radius: 999px;
-  padding: 3px; height: auto; box-shadow: 3px 3px 0 var(--navy); color: var(--navy);
+  background: #fff; border: 3px solid var(--brand-purple); border-radius: 999px;
+  padding: 3px; height: auto; box-shadow: 3px 3px 0 var(--brand-purple); color: var(--brand-purple);
 }
-[role='tab'] { border-radius: 999px; font-weight: 800; color: var(--navy); padding-top: 0.3rem; padding-bottom: 0.3rem; }
-[role='tablist'] [role='tab'][data-state='active'] { background-color: var(--navy); color: #fff; box-shadow: none; }
+[role='tab'] { border-radius: 999px; font-weight: 800; color: var(--brand-purple); padding-top: 0.3rem; padding-bottom: 0.3rem; }
+[role='tablist'] [role='tab'][data-state='active'] { background-color: #b7a4f4; color: var(--brand-purple); box-shadow: none; }
 
 /* the rate-bracket cards on the rate clock */
-.rate-card { border: 3px solid var(--navy); border-radius: 1rem; background: #fff; color: var(--navy); transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
+.rate-card { border: 3px solid var(--brand-purple); border-radius: 1rem; background: #fff; color: var(--brand-purple); transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
 .rate-card:hover { background: #fff7d1; }
-.rate-card.is-active { background: #fff0a8; transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--navy); }
+.rate-card.is-active { background: #fff0a8; transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--brand-purple); }
 
 /* sliders */
-.slider-track { background: #fff; border: 3px solid var(--navy); height: 14px; }
+.slider-track { background: #fff; border: 3px solid var(--brand-purple); height: 14px; }
 .slider-range { background: var(--sun); box-shadow: none; }
-.slider-thumb { background: var(--sun); border: 3px solid var(--navy); box-shadow: 2px 3px 0 var(--navy); }
+.slider-thumb { background: var(--sun); border: 3px solid var(--brand-purple); box-shadow: 2px 3px 0 var(--brand-purple); }
 .flow-scrub { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; cursor: pointer; }
 .flow-scrub:focus-visible { outline: none; }
-.flow-scrub::-webkit-slider-runnable-track { box-sizing: border-box; height: 14px; border: 3px solid var(--navy); border-radius: 999px; background: #fff; }
-.flow-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -6px; border-radius: 50%; background: var(--sun); border: 3px solid var(--navy); box-shadow: 2px 3px 0 var(--navy); }
-.flow-scrub::-moz-range-track { box-sizing: border-box; height: 14px; border: 3px solid var(--navy); border-radius: 999px; background: #fff; }
-.flow-scrub::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--sun); border: 3px solid var(--navy); box-shadow: 2px 3px 0 var(--navy); }
+.flow-scrub::-webkit-slider-runnable-track { box-sizing: border-box; height: 14px; border: 3px solid var(--brand-purple); border-radius: 999px; background: #fff; }
+.flow-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -6px; border-radius: 50%; background: var(--sun); border: 3px solid var(--brand-purple); box-shadow: 2px 3px 0 var(--brand-purple); }
+.flow-scrub::-moz-range-track { box-sizing: border-box; height: 14px; border: 3px solid var(--brand-purple); border-radius: 999px; background: #fff; }
+.flow-scrub::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--sun); border: 3px solid var(--brand-purple); box-shadow: 2px 3px 0 var(--brand-purple); }
 
-/* accent text: raspberry on light surfaces, sun yellow on navy ones */
+/* accent text: raspberry on light surfaces, sun yellow on purple ones */
 .text-accent { color: hsl(var(--accent-ink)); }
 .bg-primary .text-accent, .bg-navy .text-accent, .on-navy .text-accent { color: hsl(var(--accent)); }
 

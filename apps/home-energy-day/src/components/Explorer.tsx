@@ -26,7 +26,7 @@ import { DT, STEPS, Settings, fmtTime, isTweaked } from '../lib/sim';
 export function Section({ title, note, tone = 'chart-4', children }: { title: string; note?: string; tone?: string; children: React.ReactNode }) {
   return (
     <section className="relative overflow-hidden rounded-2xl bg-card border p-3.5 sm:p-4 lg:p-5 pt-5 sm:pt-6">
-      <div className="absolute inset-x-0 top-0 h-3 border-b-[3px] border-[#13204b]" style={{ background: `hsl(var(--${tone}))` }} />
+      <div className="absolute inset-x-0 top-0 h-3 border-b-[3px] border-[#4f316a]" style={{ background: `hsl(var(--${tone}))` }} />
       <h2 className="font-serif text-lg sm:text-xl font-bold">{title}</h2>
       {note ? <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 mb-3 sm:mb-4">{note}</p> : <div className="mb-3 sm:mb-4" />}
       {children}
@@ -45,15 +45,15 @@ function PlayBtn({ playing, toggle, className }: { playing: boolean; toggle: () 
 function ViewToggle({ view, setView }: { view: 'flow' | 'house'; setView: (v: 'flow' | 'house') => void }) {
   return (
     <div className="flex flex-col items-center gap-1.5 text-center">
-      <div className="inline-flex rounded-full border-[3px] border-[#13204b] bg-white p-0.5 shadow-[3px_3px_0_#13204b]" role="group" aria-label="Choose how to show your day">
+      <div className="inline-flex rounded-full border-[3px] border-[#4f316a] bg-white p-0.5 shadow-[3px_3px_0_#4f316a]" role="group" aria-label="Choose how to show your day">
         {([['flow', 'Energy flow', Workflow], ['house', 'House view', HouseIcon]] as const).map(([k, label, Icon]) => (
           <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
-            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#ffc93c] text-[#13204b]' : 'text-[#13204b]/70 hover:text-[#13204b]')}>
+            className={cn('inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-extrabold transition-colors', view === k ? 'bg-[#6fe0b0] text-[#4f316a]' : 'text-[#4f316a]/70 hover:text-[#4f316a]')}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
       </div>
-      <span className="text-[11px] font-semibold text-[#13204b]/70">{view === 'flow' ? 'One dot for every kWh that moves' : 'Your home, half-hour by half-hour'}</span>
+      <span className="text-[11px] font-semibold text-[#4f316a]/70">{view === 'flow' ? 'One dot for every kWh that moves' : 'Your home, half-hour by half-hour'}</span>
     </div>
   );
 }
@@ -68,7 +68,7 @@ function SystemSummary({ s, prices, recalculating }: { s: Settings; prices: Pric
     { label: 'Power supply', value: s.threePhase ? '3-phase' : 'Single-phase', detail: 'Home connection' },
   ];
   return (
-    <section className="mb-2.5 rounded-2xl border-[3px] border-[#13204b] bg-card px-3 py-2.5 shadow-[3px_3px_0_#13204b] sm:mb-4 sm:p-3" aria-label="Proposed system">
+    <section className="mb-2.5 rounded-2xl border-[3px] border-[#4f316a] bg-card px-3 py-2.5 shadow-[3px_3px_0_#4f316a] sm:mb-4 sm:p-3" aria-label="Proposed system">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[9px] font-black uppercase tracking-[0.14em] text-muted-foreground">System you’re exploring</p>
@@ -258,7 +258,7 @@ function ExplorerContent({ s, setS, onReset, onTimer, rec, home, prices, billDai
           <div className={show('live')}><Section tone="chart-5" title="Key moments today" note="Tap a moment to jump there.">
             {momentsOpen && <Timeline items={stages} hour={step.hour} onJump={(h) => { if (flow) { setJump({ h: (h - START * DT + 24) % 24, k: Date.now() }); return; } setIdx(Math.min(STEPS - 1, Math.max(0, Math.round(h / DT)))); setPlaying(false); setPlayed(0); }} />}
             <button type="button" onClick={() => setMomentsOpen((open) => !open)} aria-expanded={momentsOpen}
-              className="mx-auto mt-2 flex w-fit items-center justify-center gap-2 rounded-lg border border-[#13204b]/35 bg-transparent px-3 py-1.5 text-xs font-semibold text-[#13204b] transition-colors hover:bg-muted/60">
+              className="mx-auto mt-2 flex w-fit items-center justify-center gap-2 rounded-lg border border-[#4f316a]/35 bg-transparent px-3 py-1.5 text-xs font-semibold text-[#4f316a] transition-colors hover:bg-muted/60">
               <span>{momentsOpen ? 'Hide key moments' : `See ${stages.length} key moments`}</span>
               <ChevronDown className={cn('h-4 w-4 transition-transform', momentsOpen && 'rotate-180')} />
             </button>

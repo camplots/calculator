@@ -3,7 +3,7 @@ export const STEPS = 480;
 export const DT = 24 / STEPS;
 export const MAX_PV = 13.3;
 export const MAX_PV_BATT = 15;
-export const NAVY = '#13204b';
+export const NAVY = '#4f316a';
 export const DEFAULT_WINDOW = { start: 11, end: 14 };
 export const DEFAULT_HOURS: Period[] = Array.from({ length: 24 }, (_, h) =>
   h >= 16 && h < 21 ? 'peak' : h >= 11 && h < 16 ? 'offpeak' : 'shoulder',
